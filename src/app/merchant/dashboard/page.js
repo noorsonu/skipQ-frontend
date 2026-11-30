@@ -1117,6 +1117,24 @@ export default function MerchantDashboardPage() {
     });
   };
 
+  // Persistent check helper to ensure completed/billed tokens are NEVER revived or displayed on desk
+  const isCompletedToken = (t) => {
+    if (!t) return false;
+    if (t.status === 'COMPLETED') return true;
+    if (t.status === 'WAITING') return false;
+    if (completedListRef.current && completedListRef.current.some(c => isTokenMatch(c, t))) return true;
+    if (completedList && completedList.some(c => isTokenMatch(c, t))) return true;
+    if (activeShop && loadShopCompleted(activeShop).some(c => isTokenMatch(c, t))) return true;
+    try {
+      const hStr = typeof window !== 'undefined' ? localStorage.getItem('ak_customer_history') : null;
+      if (hStr) {
+        const hist = JSON.parse(hStr);
+        if (Array.isArray(hist) && hist.some(h => isTokenMatch(h, t) && (h.status === 'COMPLETED' || h.completedAt))) return true;
+      }
+    } catch (e) { }
+    return false;
+  };
+
   // Format token number to guarantee single '#' prefix without duplicate '##'
   const formatTokenNum = (num) => {
     if (num === null || num === undefined) return '#';
