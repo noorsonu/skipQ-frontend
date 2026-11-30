@@ -445,7 +445,7 @@ export default function MyTokensPage() {
         }
 
         // Check individual token status on backend (public endpoint, works with or without token)
-        if (lt.id && String(lt.id).length > 20 && !backendActiveTokens.some(bt => String(bt.id) === String(lt.id))) {
+        if (lt.id && String(lt.id).length > 20 && !String(lt.id).includes('-comp-') && !backendActiveTokens.some(bt => String(bt.id) === String(lt.id))) {
           try {
             const checkRes = await queueApi.getTokenById(lt.id);
             const bToken = checkRes?.data?.data;
@@ -1554,6 +1554,14 @@ export default function MyTokensPage() {
                   const shopBroadcast = getActiveShopBroadcast(token.shopSlug, token.shopName);
                   const extraDelay = shopBroadcast?.delayMinutes || 0;
                   const finalWaitMin = Math.max(0, (token.estimatedWaitMin ?? 0) + extraDelay);
+                  const allPartyTokens = token.allTokens || (
+                    (token.groupId || (token.groupSize > 1 && token.customerPhone))
+                      ? tokens.filter(sibling => (token.groupId && sibling.groupId === token.groupId) || (token.groupSize > 1 && sibling.customerPhone === token.customerPhone && sibling.shopSlug === token.shopSlug)).map((s, sIdx) => ({
+                          displayToken: s.displayToken || `#${s.tokenNumber}`,
+                          customerName: s.customerName || `Person #${sIdx + 1}`
+                        }))
+                      : []
+                  );
 
                   return (
                     <motion.div
@@ -1574,7 +1582,9 @@ export default function MyTokensPage() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-[#176B65] bg-[#DCE9E3] px-3 py-1 rounded-lg">
-                              {token.groupSize > 1 ? `Group (${token.groupSize} Persons)` : 'Single Ticket'}
+                              {token.groupSize > 1 || token.totalGroupSize > 1 || (allPartyTokens && allPartyTokens.length > 1)
+                                ? `Group (${token.totalGroupSize || allPartyTokens?.length || token.groupSize} Persons)`
+                                : 'Single Ticket'}
                             </span>
                             <button
                               type="button"
@@ -1620,10 +1630,41 @@ export default function MyTokensPage() {
                               {token.displayToken || `#${token.tokenNumber || '1'}`}
                             </span>
                             <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                              Your Token
+                              {token.groupMemberIndex ? `Pass (Person #${token.groupMemberIndex})` : 'Your Token'}
                             </span>
                           </div>
                         </div>
+
+                        {/* All Group / Party Passes Display */}
+                        {allPartyTokens && allPartyTokens.length > 1 && (
+                          <div className="p-3 bg-[#F3F1E9]/80 rounded-2xl border border-[#DCE9E3] space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-black uppercase text-[#176B65] tracking-wider block">
+                                🎟️ Party Passes ({allPartyTokens.length} Tokens Issued):
+                              </span>
+                              <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3] px-2 py-0.5 rounded-md">
+                                Current Pass: {token.displayToken}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {allPartyTokens.map((gt, gIdx) => {
+                                const isCurrent = String(gt.displayToken) === String(token.displayToken);
+                                return (
+                                  <span
+                                    key={gIdx}
+                                    className={`px-2.5 py-1 rounded-xl text-xs font-black border transition-all ${
+                                      isCurrent
+                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                        : 'bg-white text-[#283B3D] border-[#DCE9E3]'
+                                    }`}
+                                  >
+                                    {gt.displayToken}: {gt.customerName || `Person ${gIdx + 1}`}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
 
                         {/* Assigned Station / Counter Banner (BRD FR-709) */}
                         {token.assignedStation && (

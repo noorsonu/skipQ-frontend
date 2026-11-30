@@ -1197,13 +1197,17 @@ export default function MerchantDashboardPage() {
           currentStations.some(st => st.active && st.currentToken && isTokenMatch(st.currentToken, bt));
 
         // Maintain terminal state if locally completed/absent or if backend says completed
-        let effectiveStatus = bt.status || 'WAITING';
+        let effectiveStatus = 'WAITING';
         if (isLocallyCompleted || existing?.status === 'COMPLETED' || bt.status === 'COMPLETED') {
           effectiveStatus = 'COMPLETED';
         } else if (isLocallyAbsent || existing?.status === 'NO_SHOW' || bt.status === 'NO_SHOW' || bt.status === 'SKIPPED') {
           effectiveStatus = 'NO_SHOW';
-        } else if (isLocallyServing || existing?.status === 'SERVING' || existing?.status === 'CALLED' || bt.status === 'CALLED' || bt.status === 'SERVING') {
+        } else if (isLocallyServing) {
           effectiveStatus = 'SERVING';
+        } else {
+          // If customer is not seated at any active chair/station and not at main cashier desk,
+          // and not completed/absent, they MUST remain in WAITING queue!
+          effectiveStatus = 'WAITING';
         }
 
         const rawServices = bt.selectedServices || existing?.selectedServices || existing?.customerPurpose || existing?.service || bt.serviceName || bt.service || 'General Service';
@@ -2741,7 +2745,9 @@ export default function MerchantDashboardPage() {
       assignedStation: station.name
     });
 
-    if (activeShop?.id) {
+    // Advance backend FIFO queue ONLY IF targetToken is the very first waiting customer
+    const isFirstInQueue = !targetToken || (waitingQueue.length > 0 && isTokenMatch(targetToken, waitingQueue[0]));
+    if (isFirstInQueue && activeShop?.id) {
       queueApi.callNext(activeShop.id).catch(() => { });
     }
 

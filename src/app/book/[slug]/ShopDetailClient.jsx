@@ -922,6 +922,20 @@ export default function ShopDetailClient() {
       const cleanPhoneForTokens = phone ? phone.replace(/\D/g, '').slice(-10) : '';
       const sharedGroupId = `grp-${finalToken.id || primaryNum}-${Date.now()}`;
 
+      // Helper to format companion displayToken matching primary token format (e.g. #7 -> #8, or AK-007 -> AK-008)
+      const formatCompanionDisplayToken = (baseDisplay, num, prefix) => {
+        if (baseDisplay && baseDisplay.startsWith('#')) {
+          return `#${num}`;
+        }
+        if (baseDisplay && baseDisplay.includes('-')) {
+          const parts = baseDisplay.split('-');
+          const pre = parts.slice(0, -1).join('-');
+          const digits = parts[parts.length - 1];
+          return `${pre}-${String(num).padStart(digits.length, '0')}`;
+        }
+        return `${prefix || 'AK'}-${String(num).padStart(3, '0')}`;
+      };
+
       const primaryTokenEnhanced = {
         ...finalToken,
         groupId: sharedGroupId,
@@ -939,7 +953,7 @@ export default function ShopDetailClient() {
           const cPurp = comp?.purpose?.trim() || customerPurpose || 'General Service';
           const companionToken = {
             id: `${finalToken.id || Date.now()}-comp-${i + 1}`,
-            displayToken: `${shop.tokenPrefix || 'AK'}-${String(compNum).padStart(3, '0')}`,
+            displayToken: formatCompanionDisplayToken(finalToken.displayToken, compNum, shop.tokenPrefix),
             tokenNumber: compNum,
             customerName: cName,
             customerPhone: cleanPhoneForTokens,
@@ -961,6 +975,20 @@ export default function ShopDetailClient() {
           tokensToSave.push(companionToken);
         }
       }
+
+      // Attach complete party tokens summary so each ticket card can see all group passes
+      const allGroupTokensSummary = tokensToSave.map(t => ({
+        id: t.id,
+        tokenNumber: t.tokenNumber,
+        displayToken: t.displayToken,
+        customerName: t.customerName,
+        service: t.service || t.customerPurpose || 'General Service',
+        groupMemberIndex: t.groupMemberIndex
+      }));
+
+      tokensToSave.forEach(t => {
+        t.allTokens = allGroupTokensSummary;
+      });
 
       if (typeof window !== 'undefined') {
         const existingStr = localStorage.getItem('ak_customer_tokens');
@@ -990,7 +1018,10 @@ export default function ShopDetailClient() {
         window.dispatchEvent(new Event('storage'));
       }
 
-      setBookedToken(finalToken);
+      setBookedToken({
+        ...primaryTokenEnhanced,
+        allTokens: allGroupTokensSummary
+      });
     } catch (err) {
       setErrorMsg(err.message || 'Error occurred while generating token');
     } finally {
@@ -1079,7 +1110,9 @@ export default function ShopDetailClient() {
           <div className="flex items-center justify-between border-b border-white/15 pb-4">
             <div>
               <span className="text-[10px] uppercase font-bold tracking-widest text-[#DCE9E3]">
-                {bookedToken.groupSize > 1 ? `Group Booking (${bookedToken.groupSize} Persons)` : 'Single Ticket'}
+                {bookedToken.allTokens?.length > 1 || bookedToken.groupSize > 1
+                  ? `Group Booking (${bookedToken.allTokens?.length || bookedToken.groupSize} Persons)`
+                  : 'Single Ticket'}
               </span>
               <p className="text-lg font-bold text-white">{customerName || 'Customer'}</p>
               {customerPurpose && (
@@ -1091,13 +1124,36 @@ export default function ShopDetailClient() {
             <Ticket className="w-8 h-8 text-[#DCE9E3]" />
           </div>
 
-          <div className="text-center py-4">
-            <span className="text-xs uppercase font-bold text-[#DCE9E3] block mb-1">
-              Your Live Token Number
+          <div className="text-center py-4 space-y-3">
+            <span className="text-xs uppercase font-extrabold text-[#DCE9E3] tracking-widest block mb-2">
+              {bookedToken.allTokens?.length > 1
+                ? `🎟️ Your Live Token Numbers (${bookedToken.allTokens.length} Passes Issued)`
+                : 'Your Live Token Number'}
             </span>
-            <div className="font-token text-6xl sm:text-7xl font-bold tracking-tight text-white drop-shadow-md">
-              {bookedToken.displayToken}
-            </div>
+            {bookedToken.allTokens?.length > 1 ? (
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                {bookedToken.allTokens.map((t, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white/15 border-2 border-white/30 rounded-2xl px-5 py-3 text-center shadow-lg backdrop-blur-xs flex-1 min-w-[120px] max-w-[170px]"
+                  >
+                    <span className="block text-[10px] uppercase font-black tracking-wider text-[#DCE9E3] mb-0.5">
+                      {idx === 0 ? 'Member 1 (Primary)' : `Member ${idx + 1}`}
+                    </span>
+                    <div className="font-token text-4xl sm:text-5xl font-black text-white tracking-tight drop-shadow-md">
+                      {t.displayToken}
+                    </div>
+                    <span className="block text-[11px] font-bold text-white/90 truncate mt-1">
+                      {t.customerName}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="font-token text-6xl sm:text-7xl font-bold tracking-tight text-white drop-shadow-md">
+                {bookedToken.displayToken}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-3 gap-2 bg-black/15 rounded-2xl p-4 text-center border border-white/10">
@@ -1116,7 +1172,26 @@ export default function ShopDetailClient() {
           </div>
 
           {/* Group Members & Purpose Breakdown */}
-          {bookedToken.companions && bookedToken.companions.length > 0 && (
+          {bookedToken.allTokens && bookedToken.allTokens.length > 1 ? (
+            <div className="pt-2 border-t border-white/15 space-y-2">
+              <span className="text-[10px] uppercase font-bold text-[#DCE9E3] block">
+                Group Member Tokens & Services:
+              </span>
+              <div className="space-y-1.5">
+                {bookedToken.allTokens.map((t, idx) => (
+                  <div key={idx} className="text-xs bg-white/10 px-3 py-2 rounded-xl text-white flex items-center justify-between border border-white/10">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-extrabold text-emerald-300 text-sm bg-black/30 px-2 py-0.5 rounded-md">
+                        {t.displayToken}
+                      </span>
+                      <span className="font-bold">{t.customerName || `Person #${idx + 1}`} {idx === 0 ? '(Primary)' : ''}</span>
+                    </div>
+                    <span className="text-[#DCE9E3] font-medium text-[11px]">{t.service || 'General Service'}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (bookedToken.companions && bookedToken.companions.length > 0 && (
             <div className="pt-2 border-t border-white/15 space-y-2">
               <span className="text-[10px] uppercase font-bold text-[#DCE9E3] block">
                 Group Member Services:
@@ -1134,7 +1209,7 @@ export default function ShopDetailClient() {
                 ))}
               </div>
             </div>
-          )}
+          ))}
 
           <div className="pt-2 border-t border-white/15 text-xs text-[#DCE9E3] flex items-center justify-between">
             <span>Pass Code: #{bookedToken.id ? String(bookedToken.id).slice(0, 8) : 'AK-PASS'}</span>
