@@ -5175,83 +5175,53 @@ export default function MerchantDashboardPage() {
                   </div>
                 </div>
 
-                {/* Live Multi-Staff Chairs Service: Dropdown + Mini Free Badges with 1-Tap Quick Send */}
+                {/* Live Multi-Staff Chairs Service: Clean Status Display (Free / Busy) */}
                 {stationsList.filter(s => s.active).length > 0 && (() => {
                   const activeStList = stationsList.filter(s => s.active);
-                  const freeStList = activeStList.filter(s => !s.currentToken);
+                  const freeCount = activeStList.filter(s => !s.currentToken).length;
 
                   return (
                     <div className="bg-black/25 rounded-2xl p-2.5 sm:p-3 border border-white/10 space-y-2">
-                      {/* Top Header & Mini Free Counter Badges */}
+                      {/* Top Header */}
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-bold text-slate-300 px-0.5">
                         <div className="flex items-center gap-1.5 text-emerald-300">
                           <Clock className="w-3.5 h-3.5 text-amber-400" />
                           <span>Chairs Status:</span>
                           <span className="text-[10px] text-slate-400">
-                            ({freeStList.length} Free / {activeStList.length} Total)
+                            ({freeCount} Free / {activeStList.length} Total)
                           </span>
                         </div>
-
-                        {/* Ekdum Chota Sa: Mini Free Counter Badges (Click to Send Customer Immediately!) */}
-                        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                          <span className="text-[10px] text-slate-400 font-medium shrink-0">Free Now:</span>
-                          {freeStList.length === 0 ? (
-                            <span className="text-[10px] text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-lg border border-amber-400/30 shrink-0 font-bold">
-                              All Busy (0 Free)
-                            </span>
-                          ) : (
-                            freeStList.map(st => (
-                              <button
-                                key={st.id}
-                                type="button"
-                                onClick={() => handleSendCustomerToStation(st)}
-                                className="px-2.5 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shrink-0 shadow-2xs"
-                                title={`Click to send customer directly to ${st.name}`}
-                              >
-                                <span>{st.name}</span>
-                                <span className="text-[9px] font-black text-emerald-200">🟢 Free ➔</span>
-                              </button>
-                            ))
-                          )}
-                        </div>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {freeCount > 0 ? `${freeCount} Free` : '0 Free (All Busy)'}
+                        </span>
                       </div>
 
-                      {/* Dropdown Selector to assign or view chair status */}
-                      <div className="relative">
-                        <select
-                          value=""
-                          onChange={(e) => {
-                            const selectedId = e.target.value;
-                            if (!selectedId) return;
-                            const st = stationsList.find(s => s.id === selectedId);
-                            if (st) handleSendCustomerToStation(st);
-                          }}
-                          className="w-full appearance-none bg-[#123936] hover:bg-[#0e2f2c] text-white text-xs font-bold py-2.5 pl-3 pr-9 rounded-xl border border-white/15 focus:border-emerald-400 focus:outline-none transition-all cursor-pointer shadow-xs"
-                        >
-                          <option value="" disabled className="bg-[#283B3D] text-slate-300">
-                            -- 💈 Select Free Counter to Send Customer --
-                          </option>
-                          {activeStList.map(st => {
-                            const isBusy = !!st.currentToken;
-                            return (
-                              <option
-                                key={st.id}
-                                value={st.id}
-                                disabled={isBusy}
-                                className={isBusy ? "bg-slate-700 text-slate-400 py-1.5 cursor-not-allowed" : "bg-[#283B3D] text-white font-bold py-1.5"}
-                              >
-                                {st.name} {st.role ? `(${st.role})` : ''} — [
-                                {isBusy
-                                  ? `🔴 Busy: ${st.currentToken.customerName || 'Customer'} (${formatTokenNum(st.currentToken.tokenNumber)})`
-                                  : "🟢 Free & Ready — Send Customer ➔"
-                                }]
-                              </option>
-                            );
-                          })}
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-emerald-300">
-                          <ChevronDown className="w-4 h-4" />
-                        </div>
+                      {/* Chairs Free / Busy Status Chips (Pure Display - No Send Action) */}
+                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                        {activeStList.map(st => {
+                          const isBusy = !!st.currentToken;
+                          return (
+                            <div
+                              key={st.id}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 border select-none ${
+                                isBusy
+                                  ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
+                                  : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                              }`}
+                            >
+                              <span className="text-white font-extrabold">{st.name}</span>
+                              {isBusy ? (
+                                <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded">
+                                  🔴 Busy ({formatTokenNum(st.currentToken.tokenNumber)})
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded">
+                                  🟢 Free
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   );
@@ -5421,43 +5391,8 @@ export default function MerchantDashboardPage() {
                             </div>
                           </div>
 
-                          {/* 1-Tap Counter Dispatch Buttons for Next Customer */}
-                          {stationsList.filter(s => s.active).length > 0 ? (
-                            <div className="space-y-2">
-                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                {stationsList.filter(s => s.active).map(st => {
-                                  const isBusy = !!st.currentToken;
-                                  return (
-                                    <button
-                                      key={st.id}
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => handleCallNextForStation(st.id)}
-                                      className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between gap-1.5 shadow-sm ${isBusy
-                                          ? 'bg-white/5 border-white/10 opacity-40 text-slate-400 cursor-not-allowed'
-                                          : 'bg-gradient-to-br from-emerald-600/90 to-[#176B65] hover:from-emerald-500 hover:to-[#125550] border-emerald-400 text-white shadow-md hover:shadow-lg cursor-pointer active:scale-95'
-                                        }`}
-                                    >
-                                      <div className="flex items-center justify-between gap-1">
-                                        <span className="font-black text-xs text-white">{st.name}</span>
-                                        <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${isBusy ? 'bg-rose-500/20 text-rose-300 border border-rose-400/30' : 'bg-emerald-300 text-emerald-950 animate-pulse font-extrabold'
-                                          }`}>
-                                          {isBusy ? `🔴 Busy (#${st.currentToken.tokenNumber})` : 'Free • Send Here 🟢'}
-                                        </span>
-                                      </div>
-                                      <div className="text-[11px] text-slate-200 truncate font-semibold">
-                                        {st.currentToken ? `👤 ${st.currentToken.customerName || 'Customer'}` : (st.role || 'Service Station')}
-                                      </div>
-                                      <div className="text-[10px] font-bold text-amber-200/90 pt-1 border-t border-white/10 flex items-center justify-between">
-                                        <span>{isBusy ? `In Service (${formatTimer(st.timerSeconds || 0)})` : '👉 1-Tap Send Next'}</span>
-                                        <ArrowRight className="w-3 h-3 text-emerald-300" />
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          ) : allChairsFull ? (
+                          {/* Call Next Button / Chairs Full indicator for Next Customer */}
+                          {allChairsFull ? (
                             <div className="w-full py-3.5 px-4 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-between gap-3 text-amber-200">
                               <div className="flex items-center gap-2.5">
                                 <div className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
@@ -5476,7 +5411,7 @@ export default function MerchantDashboardPage() {
                             <button
                               type="button"
                               onClick={handleCallNext}
-                              className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                              className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
                             >
                               <Volume2 className="w-5 h-5 text-[#F2A15A]" />
                               <span>Call Next Customer ({waitingQueue[0].tokenNumber})</span>
