@@ -1180,9 +1180,9 @@ export default function MerchantDashboardPage() {
         if (t.status === 'COMPLETED') return true;
         // Brand new / active WAITING tokens are definitely NOT completed
         if (t.status === 'WAITING') return false;
-        if (t.id && completedListRef.current.some(c => c.id && String(c.id) === String(t.id))) return true;
-        if (t.id && savedCompleted.some(c => c.id && String(c.id) === String(t.id))) return true;
-        if (t.id && customerHistory.some(h => h.id && String(h.id) === String(t.id) && (h.status === 'COMPLETED' || h.completedAt))) return true;
+        if (completedListRef.current.some(c => isTokenMatch(c, t))) return true;
+        if (savedCompleted.some(c => isTokenMatch(c, t))) return true;
+        if (customerHistory.some(h => isTokenMatch(h, t) && (h.status === 'COMPLETED' || h.completedAt))) return true;
         return false;
       };
 
@@ -1265,9 +1265,9 @@ export default function MerchantDashboardPage() {
       setWaitingQueue(waitingOnly);
 
       // 2. Currently Serving Token: only if there is an unassigned serving customer not seated at a station
-      const isShopIdle = waitingOnly.length === 0 && stationsList.every(st => !st.currentToken) && (!readyForBillingListRef.current || readyForBillingListRef.current.length === 0);
+      const isShopIdle = waitingOnly.length === 0 && currentStations.every(st => !st.currentToken) && (!readyForBillingListRef.current || readyForBillingListRef.current.length === 0);
       const servingItem = shopTokens.find(t => (t.status === 'SERVING' || t.status === 'CALLED') && !isCompletedToken(t));
-      const isServingAtStation = servingItem && isCustomerSeatedAtStation(servingItem, stationsList);
+      const isServingAtStation = servingItem && isCustomerSeatedAtStation(servingItem, currentStations);
 
       if (isShopIdle) {
         // When queue has 0 customers and all chairs are free and no billing is pending:
@@ -3688,7 +3688,9 @@ export default function MerchantDashboardPage() {
     }
 
     const completedRecord = {
+      id: tokenToFinalize.id || `token-${tokenToFinalize.tokenNumber}`,
       tokenNumber: tokenToFinalize.tokenNumber,
+      displayToken: tokenToFinalize.displayToken || tokenToFinalize.tokenNumber,
       customerName: (billingScope === 'SINGLE' && isMultiPersonGroup)
         ? `${(tokenToFinalize.customerName || 'Customer').replace(/\s*\(Party of \d+\)/, '')} (Person 1)`
         : tokenToFinalize.customerName,
@@ -3771,7 +3773,7 @@ export default function MerchantDashboardPage() {
         return st;
       });
       saveStationsList(updatedStations);
-      if (servingToken?.tokenNumber === tokenToFinalize.tokenNumber) {
+      if (servingToken && (isTokenMatch(servingToken, tokenToFinalize) || remainingReady.length === 0)) {
         if (remainingReady.length > 0) {
           setServingToken(remainingReady[0]);
         } else {
@@ -3956,7 +3958,9 @@ export default function MerchantDashboardPage() {
 
     // 3. Create completed records
     const newCompleted = tokens.map((t, idx) => ({
+      id: t.id || `token-${t.tokenNumber}`,
       tokenNumber: t.tokenNumber,
+      displayToken: t.displayToken || t.tokenNumber,
       customerName: t.customerName || 'Customer',
       customerPhone: t.customerPhone || 'Offline',
       completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -3979,8 +3983,8 @@ export default function MerchantDashboardPage() {
     setReadyForBillingList(remaining);
     saveReadyForBillingList(remaining);
 
-    // 5. If desk servingToken was one of them, clear/update
-    if (servingToken && selectedIds.has(String(servingToken.id || servingToken.tokenNumber))) {
+    // 5. If desk servingToken was one of them or no more billing pending, clear/update
+    if (servingToken && (selectedIds.has(String(servingToken.id || servingToken.tokenNumber)) || tokens.some(t => isTokenMatch(t, servingToken)) || remaining.length === 0)) {
       setServingToken(remaining.length > 0 ? remaining[0] : null);
       setCounterSeconds(0);
     }
@@ -5323,15 +5327,24 @@ export default function MerchantDashboardPage() {
                   // Resolve which customer should be active on the Reception / Billing Desk
                   // 1. If any customer is ready for billing (completed at chair), show them for cashier checkout
                   // 2. Else if an intake customer is called from waiting queue and NOT yet seated, show them to assign chair
-                  // 3. Customers currently seated at chairs are NEVER shown on this card.
+                  // 3. If shop is idle/empty, or customer is completed or seated at a chair, NEVER show on desk!
                   const billingCustCandidate = (servingToken && readyForBillingList.some(rb => isTokenMatch(rb, servingToken)))
                     ? readyForBillingList.find(rb => isTokenMatch(rb, servingToken))
                     : (readyForBillingList.length > 0 ? readyForBillingList[0] : null);
 
+                  const isServingTokenCompleted = servingToken && (
+                    isCompletedToken(servingToken) ||
+                    completedList.some(c => isTokenMatch(c, servingToken)) ||
+                    loadShopCompleted(activeShop).some(c => isTokenMatch(c, servingToken))
+                  );
                   const isSeatedAtChair = servingToken && isCustomerSeatedAtStation(servingToken, stationsList);
-                  const intakeCustCandidate = (!billingCustCandidate && servingToken && !isSeatedAtChair) ? servingToken : null;
+                  const isShopEmpty = waitingQueue.length === 0 && stationsList.every(st => !st.currentToken) && readyForBillingList.length === 0;
 
-                  const deskCustomer = billingCustCandidate || intakeCustCandidate;
+                  const intakeCustCandidate = (!billingCustCandidate && servingToken && !isSeatedAtChair && !isServingTokenCompleted && !isShopEmpty)
+                    ? servingToken
+                    : null;
+
+                  const deskCustomer = (!isShopEmpty && (billingCustCandidate || intakeCustCandidate)) ? (billingCustCandidate || intakeCustCandidate) : null;
                   const isReadyForBilling = !!billingCustCandidate;
                   const hasActiveStations = stationsList.filter(s => s.active).length > 0;
 
@@ -5652,19 +5665,23 @@ export default function MerchantDashboardPage() {
                                 </span>
                               </div>
                             ) : (
-                              <button
-                                type="button"
-                                onClick={handleCallNext}
-                                className={`${hasActiveStations ? 'sm:col-span-3' : 'sm:col-span-2'} py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-sm shadow-lg shadow-[#176B65]/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
-                              >
-                                <Volume2 className="w-5 h-5 text-[#F2A15A]" />
-                                <span>
-                                  {waitingQueue.length > 0
-                                    ? `Call Next Customer (${formatTokenNum(waitingQueue[0].tokenNumber)})`
-                                    : "Call Next (Queue Empty)"
-                                  }
-                                </span>
-                              </button>
+                              waitingQueue.length > 0 ? (
+                                <button
+                                  type="button"
+                                  onClick={handleCallNext}
+                                  className={`${hasActiveStations ? 'sm:col-span-3' : 'sm:col-span-2'} py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-sm shadow-lg shadow-[#176B65]/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98`}
+                                >
+                                  <Volume2 className="w-5 h-5 text-[#F2A15A]" />
+                                  <span>Call Next Customer ({formatTokenNum(waitingQueue[0].tokenNumber)})</span>
+                                </button>
+                              ) : (
+                                <div
+                                  className={`${hasActiveStations ? 'sm:col-span-3' : 'sm:col-span-2'} py-3.5 px-4 rounded-2xl bg-white/5 border border-white/10 text-slate-400 font-semibold text-xs flex items-center justify-center gap-2 select-none`}
+                                >
+                                  <Store className="w-4 h-4 text-slate-400" />
+                                  <span>Queue is Clear • No other customers waiting in line</span>
+                                </div>
+                              )
                             )}
 
                             {/* If shop does NOT have chairs, show Done & Bill directly */}
