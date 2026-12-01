@@ -334,6 +334,11 @@ export default function MerchantDashboardPage() {
   const [photosModalOpen, setPhotosModalOpen] = useState(false);
   const [shopPhotosList, setShopPhotosList] = useState([]);
   const [photoFeedbackMsg, setPhotoFeedbackMsg] = useState('');
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const profilePhotoInputRef = useRef(null);
+  const workPhotosInputRef = useRef(null);
+  const shopPhotosListRef = useRef([]);
+  shopPhotosListRef.current = shopPhotosList;
 
   // BRD FR-704 / FR-402: 1-Tap Customer WhatsApp Call & Turn Reminder State
   const [whatsappSentMap, setWhatsappSentMap] = useState({});
@@ -672,107 +677,164 @@ export default function MerchantDashboardPage() {
     return [];
   };
 
-  const saveShopPhotos = (updatedList) => {
-    setShopPhotosList(updatedList);
-    if (activeShop) {
-      try {
-        localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(updatedList));
-        window.dispatchEvent(new Event('storage'));
-      } catch (e) { }
-      if (activeShop.id && String(activeShop.id).includes('-')) {
-        shopApi.updatePhotos(activeShop.id, updatedList).catch(() => { });
-      }
-    }
-  };
-
   const compressImageFile = (file) => new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const rawUrl = ev.target.result;
-      const img = new window.Image();
-      img.onload = () => {
-        const maxW = 720;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.72));
+    try {
+      const reader = new FileReader();
+      reader.onerror = () => resolve(null);
+      reader.onabort = () => resolve(null);
+      reader.onload = (ev) => {
+        const rawUrl = ev?.target?.result;
+        if (!rawUrl || typeof rawUrl !== 'string') {
+          resolve(null);
+          return;
+        }
+        const img = new window.Image();
+        img.onload = () => {
+          try {
+            const encodeAt = (maxDim, quality) => {
+              const scale = img.width > maxDim ? maxDim / img.width : 1;
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return null;
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              return canvas.toDataURL('image/jpeg', quality);
+            };
+            let compressed = encodeAt(720, 0.72);
+            if (compressed && compressed.length > 350000) {
+              compressed = encodeAt(540, 0.58);
+            }
+            resolve(compressed || rawUrl);
+          } catch (err) {
+            resolve(rawUrl);
+          }
+        };
+        img.onerror = () => resolve(rawUrl.startsWith('data:image/') ? rawUrl : null);
+        img.src = rawUrl;
       };
-      img.onerror = () => resolve(rawUrl);
-      img.src = rawUrl;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    } catch (err) {
+      resolve(null);
+    }
   });
 
-  const persistPhotosState = (next) => {
+  const persistPhotosState = async (next) => {
+    let storageSaved = false;
+    let apiSaved = true;
     if (activeShop) {
       try {
         localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(next));
         window.dispatchEvent(new Event('storage'));
-      } catch (err) { }
+        storageSaved = true;
+      } catch (err) {
+        storageSaved = false;
+      }
       if (activeShop.id && String(activeShop.id).includes('-')) {
-        shopApi.updatePhotos(activeShop.id, next).catch(() => { });
+        try {
+          await shopApi.updatePhotos(activeShop.id, next);
+          apiSaved = true;
+        } catch (err) {
+          apiSaved = false;
+        }
       }
     }
+    return { storageSaved, apiSaved };
+  };
+
+  const saveShopPhotos = (updatedList) => {
+    shopPhotosListRef.current = updatedList;
+    setShopPhotosList(updatedList);
+    persistPhotosState(updatedList);
+  };
+
+  const showPhotoToast = (msg, ms = 4000) => {
+    setPhotoFeedbackMsg(msg);
+    setTimeout(() => setPhotoFeedbackMsg(prev => (prev === msg ? '' : prev)), ms);
   };
 
   const handleUploadProfilePhoto = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const dataUrl = await compressImageFile(file);
-    const profileObj = {
-      id: 'profile-' + Date.now(),
-      type: 'PROFILE',
-      url: dataUrl,
-      dataUrl: dataUrl,
-      caption: 'Shop Profile Photo',
-      createdAt: new Date().toISOString()
-    };
-    setShopPhotosList(prev => {
-      const withoutOldProfile = prev.filter(p => p.type !== 'PROFILE');
-      const next = [profileObj, ...withoutOldProfile];
-      persistPhotosState(next);
-      return next;
-    });
     e.target.value = '';
-    setPhotoFeedbackMsg('✅ Shop Profile Photo updated!');
-    setTimeout(() => setPhotoFeedbackMsg(''), 3500);
+    if (!file) return;
+
+    setPhotoUploading(true);
+    try {
+      const dataUrl = await compressImageFile(file);
+      if (!dataUrl) {
+        showPhotoToast('⚠️ Photo read nahi ho payi. Agar image OneDrive/cloud me hai to pehle device par download karein ya valid JPG/PNG file chunein.', 6000);
+        return;
+      }
+      const profileObj = {
+        id: 'profile-' + Date.now(),
+        type: 'PROFILE',
+        url: dataUrl,
+        dataUrl: dataUrl,
+        caption: 'Shop Profile Photo',
+        createdAt: new Date().toISOString()
+      };
+      const withoutOldProfile = shopPhotosListRef.current.filter(p => p.type !== 'PROFILE');
+      const next = [profileObj, ...withoutOldProfile];
+      shopPhotosListRef.current = next;
+      setShopPhotosList(next);
+      const { apiSaved } = await persistPhotosState(next);
+      showPhotoToast(
+        apiSaved
+          ? '✅ Shop Profile Photo updated!'
+          : '⚠️ Profile photo preview me updated hai, lekin server sync fail hua. Dobara try karein.'
+      );
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
   const handleUploadPhotoFiles = async (e) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = '';
     if (files.length === 0) return;
 
-    const uploadedObjs = await Promise.all(files.map(async (file, idx) => {
-      const dataUrl = await compressImageFile(file);
-      return {
-        id: 'work-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).substr(2, 4),
-        type: 'WORK',
-        url: dataUrl,
-        dataUrl: dataUrl,
-        caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Work Showcase',
-        createdAt: new Date().toISOString()
-      };
-    }));
+    setPhotoUploading(true);
+    try {
+      const results = await Promise.all(files.map(async (file, idx) => {
+        const dataUrl = await compressImageFile(file);
+        if (!dataUrl) return null;
+        return {
+          id: 'work-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).substr(2, 4),
+          type: 'WORK',
+          url: dataUrl,
+          dataUrl: dataUrl,
+          caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Work Showcase',
+          createdAt: new Date().toISOString()
+        };
+      }));
 
-    setShopPhotosList(prev => {
-      const next = [...uploadedObjs, ...prev];
-      persistPhotosState(next);
-      return next;
-    });
+      const uploadedObjs = results.filter(Boolean);
+      if (uploadedObjs.length === 0) {
+        showPhotoToast('⚠️ Selected photo(s) load nahi ho payi. Agar files OneDrive/cloud par hain to pehle download karein ya JPG/PNG image chunein.', 6000);
+        return;
+      }
 
-    e.target.value = '';
-    setPhotoFeedbackMsg(`✅ ${files.length} Work Photo(s) uploaded successfully!`);
-    setTimeout(() => setPhotoFeedbackMsg(''), 4000);
+      const next = [...uploadedObjs, ...shopPhotosListRef.current];
+      shopPhotosListRef.current = next;
+      setShopPhotosList(next);
+      const { apiSaved } = await persistPhotosState(next);
+      const failedCount = files.length - uploadedObjs.length;
+      if (!apiSaved) {
+        showPhotoToast(`⚠️ ${uploadedObjs.length} photo(s) preview me add hui, par server save fail hua. Dobara try karein.`, 5000);
+      } else if (failedCount > 0) {
+        showPhotoToast(`✅ ${uploadedObjs.length} Work Photo(s) uploaded! (${failedCount} file read nahi ho payi)`, 5000);
+      } else {
+        showPhotoToast(`✅ ${uploadedObjs.length} Work Photo(s) uploaded successfully!`, 4000);
+      }
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
   const handleDeletePhoto = (id) => {
-    const next = shopPhotosList.filter(p => p.id !== id);
+    const next = shopPhotosListRef.current.filter(p => p.id !== id);
     saveShopPhotos(next);
-    setPhotoFeedbackMsg('🗑️ Photo removed.');
-    setTimeout(() => setPhotoFeedbackMsg(''), 3000);
+    showPhotoToast('🗑️ Photo removed.', 3000);
   };
 
   const getStorageKey = (shop) => `ak_merchant_history_${(shop?.slug || 'shop').toLowerCase()}`;
@@ -11689,9 +11751,19 @@ export default function MerchantDashboardPage() {
 
               {/* Feedback Alert */}
               {photoFeedbackMsg && (
-                <div className="mx-6 mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between">
+                <div className={`mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${
+                  photoFeedbackMsg.startsWith('⚠️')
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                }`}>
                   <span>{photoFeedbackMsg}</span>
-                  <button type="button" onClick={() => setPhotoFeedbackMsg('')} className="text-emerald-600 hover:text-emerald-900 text-xs">✕</button>
+                  <button
+                    type="button"
+                    onClick={() => setPhotoFeedbackMsg('')}
+                    className={photoFeedbackMsg.startsWith('⚠️') ? 'text-amber-700 hover:text-amber-950 text-xs shrink-0' : 'text-emerald-600 hover:text-emerald-900 text-xs shrink-0'}
+                  >
+                    ✕
+                  </button>
                 </div>
               )}
 
@@ -11728,17 +11800,25 @@ export default function MerchantDashboardPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                          <label
-                            htmlFor="shop-profile-photo-input"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+                          <button
+                            type="button"
+                            disabled={photoUploading}
+                            onClick={() => profilePhotoInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
                           >
                             <ImageIcon className="w-3.5 h-3.5" />
-                            <span>{profilePhoto ? 'Change Profile Photo' : 'Upload Profile Photo'}</span>
-                          </label>
+                            <span>
+                              {photoUploading
+                                ? 'Uploading...'
+                                : (profilePhoto ? 'Change Profile Photo' : 'Upload Profile Photo')}
+                            </span>
+                          </button>
                           <input
+                            ref={profilePhotoInputRef}
                             id="shop-profile-photo-input"
                             type="file"
                             accept="image/*"
+                            onClick={(e) => { e.target.value = ''; }}
                             onChange={handleUploadProfilePhoto}
                             className="hidden"
                           />
@@ -11766,18 +11846,22 @@ export default function MerchantDashboardPage() {
                       </div>
 
                       <div className="flex flex-col sm:flex-row items-center gap-3">
-                        <label
-                          htmlFor="shop-multi-photo-input"
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+                        <button
+                          type="button"
+                          disabled={photoUploading}
+                          onClick={() => workPhotosInputRef.current?.click()}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
                         >
                           <ImageIcon className="w-4 h-4" />
-                          <span>📸 Choose Work Photos / Camera</span>
-                        </label>
+                          <span>{photoUploading ? 'Uploading Photos...' : '📸 Choose Work Photos / Camera'}</span>
+                        </button>
                         <input
+                          ref={workPhotosInputRef}
                           id="shop-multi-photo-input"
                           type="file"
                           multiple
                           accept="image/*"
+                          onClick={(e) => { e.target.value = ''; }}
                           onChange={handleUploadPhotoFiles}
                           className="hidden"
                         />

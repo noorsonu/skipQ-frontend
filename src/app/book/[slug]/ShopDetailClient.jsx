@@ -94,7 +94,7 @@ export default function ShopDetailClient() {
 
   // Group Token State (1, 2, or Custom Count)
   const [selectedGroupMode, setSelectedGroupMode] = useState('1'); // '1', '2', 'custom'
-  const [customCount, setCustomCount] = useState(3);
+  const [customCount, setCustomCount] = useState('3');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerAge, setCustomerAge] = useState('');
@@ -530,7 +530,12 @@ export default function ShopDetailClient() {
   };
 
   // Effective group size calculated from selection
-  const effectiveGroupSize = selectedGroupMode === '1' ? 1 : selectedGroupMode === '2' ? 2 : Math.max(3, customCount);
+  const parsedCustomCount = parseInt(customCount, 10);
+  const effectiveGroupSize = selectedGroupMode === '1'
+    ? 1
+    : selectedGroupMode === '2'
+      ? 2
+      : Math.max(3, Number.isNaN(parsedCustomCount) ? 3 : Math.min(50, parsedCustomCount));
 
   // Sync companionDetails array whenever group size changes
   useEffect(() => {
@@ -1968,33 +1973,44 @@ export default function ShopDetailClient() {
                     >
                       <div>
                         <span className="text-xs font-bold text-[#283B3D] block">Enter Total People Count:</span>
-                        <span className="text-[11px] text-[#283B3D]/60 font-medium">For families, groups, or multiple persons</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setCustomCount(prev => Math.max(3, prev - 1))}
+                          onClick={() => setCustomCount(prev => {
+                            const n = parseInt(prev, 10);
+                            return String(Math.max(3, (Number.isNaN(n) ? 3 : n) - 1));
+                          })}
                           className="w-8 h-8 rounded-xl bg-white border border-[#DCE9E3] flex items-center justify-center font-bold text-[#176B65] hover:bg-[#DCE9E3] transition-colors"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
 
                         <input
-                          type="number"
-                          min={3}
-                          max={10}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
                           value={customCount}
                           onChange={(e) => {
-                            const val = parseInt(e.target.value) || 3;
-                            setCustomCount(Math.min(10, Math.max(3, val)));
+                            const cleaned = e.target.value.replace(/[^0-9]/g, '');
+                            setCustomCount(cleaned);
+                          }}
+                          onBlur={() => {
+                            const n = parseInt(customCount, 10);
+                            if (Number.isNaN(n) || n < 3) setCustomCount('3');
+                            else if (n > 50) setCustomCount('50');
+                            else setCustomCount(String(n));
                           }}
                           className="w-14 text-center font-token font-bold text-base bg-white border border-[#DCE9E3] rounded-xl py-1 focus:outline-none focus:border-[#176B65]"
                         />
 
                         <button
                           type="button"
-                          onClick={() => setCustomCount(prev => Math.min(10, prev + 1))}
+                          onClick={() => setCustomCount(prev => {
+                            const n = parseInt(prev, 10);
+                            return String(Math.min(50, Math.max(3, Number.isNaN(n) ? 3 : n) + 1));
+                          })}
                           className="w-8 h-8 rounded-xl bg-white border border-[#DCE9E3] flex items-center justify-center font-bold text-[#176B65] hover:bg-[#DCE9E3] transition-colors"
                         >
                           <Plus className="w-3.5 h-3.5" />
