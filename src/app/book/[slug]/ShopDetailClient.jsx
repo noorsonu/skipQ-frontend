@@ -407,6 +407,14 @@ export default function ShopDetailClient() {
   const [reviewPage, setReviewPage] = useState(1);
   const reviewsPerPage = 3;
 
+  const formatServicesSummary = (list) => {
+    if (!Array.isArray(list) || list.length === 0) return '';
+    const namesStr = list.map(u => u.price > 0 ? `${u.name} (₹${u.price})` : u.name).join(', ');
+    const total = list.reduce((s, u) => s + (u.price || 0), 0);
+    const totalTime = list.reduce((s, u) => s + (u.duration || u.durationMin || 15), 0);
+    return `${namesStr}${total > 0 ? ` • Total: ₹${total}` : ''} • ~${totalTime}m`;
+  };
+
   const handleToggleServiceSelection = (srv) => {
     const sName = typeof srv === 'string' ? srv : srv.name;
     const sPrice = typeof srv === 'object' && srv.price ? Number(srv.price) : 0;
@@ -414,18 +422,10 @@ export default function ShopDetailClient() {
 
     setSelectedServicesList(prev => {
       const exists = prev.find(item => item.name.toLowerCase() === sName.toLowerCase());
-      let next;
-      if (exists) {
-        next = prev.filter(item => item.name.toLowerCase() !== sName.toLowerCase());
-      } else {
-        next = [...prev, { id: 'srv-' + Date.now() + Math.random(), name: sName, price: sPrice, duration: sDuration }];
-      }
-
-      // Update customerPurpose text with items, total price and total duration
-      const namesStr = next.map(u => u.price > 0 ? `${u.name} (₹${u.price})` : u.name).join(', ');
-      const total = next.reduce((s, u) => s + (u.price || 0), 0);
-      const totalTime = next.reduce((s, u) => s + (u.duration || 15), 0);
-      setCustomerPurpose(namesStr ? `${namesStr}${total > 0 ? ` • Total: ₹${total}` : ''} • ~${totalTime}m` : '');
+      const next = exists
+        ? prev.filter(item => item.name.toLowerCase() !== sName.toLowerCase())
+        : [...prev, { id: 'srv-' + Date.now() + Math.random(), name: sName, price: sPrice, duration: sDuration }];
+      setCustomerPurpose(formatServicesSummary(next));
       return next;
     });
   };
@@ -436,10 +436,7 @@ export default function ShopDetailClient() {
     const name = customServiceInput.trim();
     setSelectedServicesList(prev => {
       const next = [...prev, { id: 'custom-' + Date.now(), name, price: 0, duration: 15 }];
-      const namesStr = next.map(u => u.price > 0 ? `${u.name} (₹${u.price})` : u.name).join(', ');
-      const total = next.reduce((s, u) => s + (u.price || 0), 0);
-      const totalTime = next.reduce((s, u) => s + (u.duration || 15), 0);
-      setCustomerPurpose(namesStr ? `${namesStr}${total > 0 ? ` • Total: ₹${total}` : ''} • ~${totalTime}m` : '');
+      setCustomerPurpose(formatServicesSummary(next));
       return next;
     });
     setCustomServiceInput('');
@@ -448,12 +445,45 @@ export default function ShopDetailClient() {
   const handleRemoveServiceFromList = (id) => {
     setSelectedServicesList(prev => {
       const next = prev.filter(item => item.id !== id);
-      const namesStr = next.map(u => u.price > 0 ? `${u.name} (₹${u.price})` : u.name).join(', ');
-      const total = next.reduce((s, u) => s + (u.price || 0), 0);
-      const totalTime = next.reduce((s, u) => s + (u.duration || 15), 0);
-      setCustomerPurpose(namesStr ? `${namesStr}${total > 0 ? ` • Total: ₹${total}` : ''} • ~${totalTime}m` : '');
+      setCustomerPurpose(formatServicesSummary(next));
       return next;
     });
+  };
+
+  const handleToggleCompanionService = (compIdx, srv) => {
+    const sName = typeof srv === 'string' ? srv : srv.name;
+    const sPrice = typeof srv === 'object' && srv.price ? Number(srv.price) : 0;
+    const sDuration = typeof srv === 'object' && (srv.duration || srv.durationMin) ? Number(srv.duration || srv.durationMin) : 15;
+
+    setCompanionDetails(prev => prev.map((comp, i) => {
+      if (i !== compIdx) return comp;
+      const cur = Array.isArray(comp.selectedServices) ? comp.selectedServices : [];
+      const exists = cur.some(item => item.name.toLowerCase() === sName.toLowerCase());
+      const next = exists
+        ? cur.filter(item => item.name.toLowerCase() !== sName.toLowerCase())
+        : [...cur, { id: 'comp-srv-' + Date.now() + Math.random(), name: sName, price: sPrice, duration: sDuration }];
+      return { ...comp, selectedServices: next, purpose: formatServicesSummary(next) };
+    }));
+  };
+
+  const handleAddCompanionCustomService = (compIdx) => {
+    setCompanionDetails(prev => prev.map((comp, i) => {
+      if (i !== compIdx) return comp;
+      const name = (comp.customInput || '').trim();
+      if (!name) return comp;
+      const cur = Array.isArray(comp.selectedServices) ? comp.selectedServices : [];
+      const next = [...cur, { id: 'comp-custom-' + Date.now() + Math.random(), name, price: 0, duration: 15 }];
+      return { ...comp, selectedServices: next, purpose: formatServicesSummary(next), customInput: '' };
+    }));
+  };
+
+  const handleRemoveCompanionService = (compIdx, id) => {
+    setCompanionDetails(prev => prev.map((comp, i) => {
+      if (i !== compIdx) return comp;
+      const cur = Array.isArray(comp.selectedServices) ? comp.selectedServices : [];
+      const next = cur.filter(item => item.id !== id);
+      return { ...comp, selectedServices: next, purpose: formatServicesSummary(next) };
+    }));
   };
 
   useEffect(() => {
@@ -478,7 +508,7 @@ export default function ShopDetailClient() {
     setCompanionDetails(prev => {
       const next = [];
       for (let i = 0; i < companionCount; i++) {
-        next.push(prev[i] || { name: '', purpose: '' });
+        next.push(prev[i] || { name: '', purpose: '', selectedServices: [], customInput: '' });
       }
       return next;
     });
@@ -945,7 +975,11 @@ export default function ShopDetailClient() {
           const comp = companionDetails[i];
           const compNum = primaryNum + (i + 1);
           const cName = comp?.name?.trim() || `${mainName} (Companion #${i + 2})`;
-          const cPurp = comp?.purpose?.trim() || customerPurpose || 'General Service';
+          const compList = Array.isArray(comp?.selectedServices) ? comp.selectedServices : [];
+          const cPurp = comp?.purpose?.trim() || formatServicesSummary(compList) || customerPurpose || 'General Service';
+          const cDuration = compList.length > 0
+            ? compList.reduce((acc, s) => acc + (s.duration || s.durationMin || 15), 0)
+            : totalServiceTime;
           const companionToken = {
             id: `${finalToken.id || Date.now()}-comp-${i + 1}`,
             displayToken: formatCompanionDisplayToken(finalToken.displayToken, compNum, shop.tokenPrefix),
@@ -958,6 +992,8 @@ export default function ShopDetailClient() {
             groupId: sharedGroupId,
             service: cPurp,
             customerPurpose: cPurp,
+            selectedServices: compList.length > 0 ? compList.map(s => s.price > 0 ? `${s.name} (₹${s.price})` : s.name) : undefined,
+            serviceDurationMin: cDuration,
             status: 'WAITING',
             shopName: shop.name,
             shopSlug: shop.slug,
@@ -2120,11 +2156,31 @@ export default function ShopDetailClient() {
                   </div>
 
                   <div className="space-y-3">
-                    {companionDetails.map((comp, idx) => (
-                      <div key={idx} className="p-3.5 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3] space-y-2">
-                        <span className="text-[11px] font-bold text-[#283B3D]">
-                          Person #{idx + 2} Details:
-                        </span>
+                    {companionDetails.map((comp, idx) => {
+                      const compSelected = Array.isArray(comp.selectedServices) ? comp.selectedServices : [];
+                      const compOptions = customServices.length > 0
+                        ? customServices
+                        : getCategoryServices(shop?.categoryName).map((name, i) => ({
+                            id: `comp-cat-${idx}-${i}`,
+                            name,
+                            price: 0,
+                            duration: shop?.defaultServiceMin || 15
+                          }));
+                      const compTotal = compSelected.reduce((s, item) => s + (item.price || 0), 0);
+                      const compDur = compSelected.reduce((s, item) => s + (item.duration || 15), 0);
+
+                      return (
+                      <div key={idx} className="p-3.5 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3] space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#283B3D]">
+                            Person #{idx + 2} Details:
+                          </span>
+                          {compSelected.length > 0 && (
+                            <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2 py-0.5 rounded-lg border border-[#176B65]/20">
+                              {compSelected.length} Selected • ~{compDur}m{compTotal > 0 ? ` • ₹${compTotal}` : ''}
+                            </span>
+                          )}
+                        </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <input
@@ -2141,7 +2197,7 @@ export default function ShopDetailClient() {
 
                           <input
                             type="text"
-                            placeholder="What do they need? (e.g. Shave, Checkup...)"
+                            placeholder="Selected / Custom Services..."
                             value={comp.purpose}
                             onChange={(e) => {
                               const updated = [...companionDetails];
@@ -2152,25 +2208,97 @@ export default function ShopDetailClient() {
                           />
                         </div>
 
-                        {/* Quick preset chips for this companion */}
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {serviceSuggestions.slice(0, 3).map((srv, sIdx) => (
-                            <button
-                              key={sIdx}
-                              type="button"
-                              onClick={() => {
-                                const updated = [...companionDetails];
-                                updated[idx] = { ...updated[idx], purpose: srv };
-                                setCompanionDetails(updated);
-                              }}
-                              className="text-[10px] px-2 py-0.5 rounded-lg bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:text-[#176B65] hover:border-[#176B65]"
-                            >
-                              + {srv}
-                            </button>
-                          ))}
+                        {/* Multi-Service Selection Chips for Companion */}
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                            Select Multiple Services for Person #{idx + 2}:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {compOptions.map((srv, sIdx) => {
+                              const isSelected = compSelected.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
+                              const dur = srv.duration || srv.durationMin || 15;
+                              return (
+                                <button
+                                  key={srv.id || sIdx}
+                                  type="button"
+                                  onClick={() => handleToggleCompanionService(idx, srv)}
+                                  className={`text-[11px] px-2.5 py-1 rounded-xl transition-all border flex items-center gap-1 cursor-pointer active:scale-95 ${
+                                    isSelected
+                                      ? 'bg-[#176B65] text-white border-[#176B65] font-bold shadow-xs'
+                                      : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65] font-semibold'
+                                  }`}
+                                >
+                                  <span className="font-bold">{isSelected ? '✓' : '+'}</span>
+                                  <span>{srv.name}</span>
+                                  <span className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
+                                    ~{dur}m
+                                  </span>
+                                  {srv.price > 0 && (
+                                    <span className={`text-[10px] px-1 rounded ${
+                                      isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65] font-bold'
+                                    }`}>
+                                      ₹{srv.price}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
+
+                        {/* Custom Service Add Input for Companion */}
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder={`Add custom service for Person #${idx + 2}...`}
+                            value={comp.customInput || ''}
+                            onChange={(e) => {
+                              const updated = [...companionDetails];
+                              updated[idx] = { ...updated[idx], customInput: e.target.value };
+                              setCompanionDetails(updated);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleAddCompanionCustomService(idx);
+                              }
+                            }}
+                            className="flex-1 px-3 py-1.5 rounded-xl border border-[#DCE9E3] focus:border-[#176B65] focus:outline-none text-xs text-[#283B3D] bg-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddCompanionCustomService(idx)}
+                            disabled={!(comp.customInput || '').trim()}
+                            className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-[11px] disabled:opacity-40 cursor-pointer shrink-0"
+                          >
+                            + Add
+                          </button>
+                        </div>
+
+                        {/* Companion Selected Services Removable Pills */}
+                        {compSelected.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {compSelected.map((item, cIdx) => (
+                              <span
+                                key={item.id || cIdx}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[11px] font-semibold text-[#283B3D]"
+                              >
+                                <span>{item.name}{item.price > 0 ? ` (₹${item.price})` : ''}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveCompanionService(idx, item.id)}
+                                  className="text-slate-400 hover:text-rose-600 font-bold cursor-pointer"
+                                  title="Remove item"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}

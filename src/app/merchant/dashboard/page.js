@@ -153,7 +153,11 @@ export default function MerchantDashboardPage() {
   const [walkinPhone, setWalkinPhone] = useState('');
   const [walkinGroupSize, setWalkinGroupSize] = useState(1);
   const [tokenGenerationMode, setTokenGenerationMode] = useState('INDIVIDUAL'); // 'INDIVIDUAL' | 'GROUP'
-  const [walkinService, setWalkinService] = useState('General Service');
+  const [walkinService, setWalkinService] = useState('');
+  const [walkinSelectedServices, setWalkinSelectedServices] = useState([]);
+  const [walkinPersonServices, setWalkinPersonServices] = useState({});
+  const [walkinActivePersonIdx, setWalkinActivePersonIdx] = useState('ALL');
+  const [walkinCustomServiceInput, setWalkinCustomServiceInput] = useState('');
 
   // BRD FR-605 / FR-302: Printable Counter QR Standee Generator State
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -4013,6 +4017,52 @@ export default function MerchantDashboardPage() {
     setTimeout(() => setAnnouncementMsg(''), 4000);
   };
 
+  // Helper to format a multi-service array into standard dashboard string
+  const formatWalkinServiceString = (list, fallbackText = '') => {
+    if (!Array.isArray(list) || list.length === 0) {
+      return fallbackText.trim() || 'General Service';
+    }
+    const names = list.map(s => (Number(s.price) > 0 ? `${s.name} (₹${s.price})` : s.name)).join(', ');
+    const total = list.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+    const totalDur = list.reduce((sum, s) => sum + (Number(s.durationMin || s.duration) || 15), 0);
+    return `${names}${total > 0 ? ` • Total: ₹${total}` : ''} • ~${totalDur}m`;
+  };
+
+  // Toggle service in Walk-in modal (either for 'ALL' or specific person index)
+  const handleToggleWalkinService = (srv) => {
+    const item = {
+      id: srv.id || `srv-${srv.name}`,
+      name: srv.name,
+      price: Number(srv.price) || 0,
+      durationMin: Number(srv.durationMin || srv.duration) || 15
+    };
+    const toggleList = (prevList) => {
+      const exists = prevList.some(s => s.name.toLowerCase() === item.name.toLowerCase());
+      return exists
+        ? prevList.filter(s => s.name.toLowerCase() !== item.name.toLowerCase())
+        : [...prevList, item];
+    };
+    if (walkinActivePersonIdx === 'ALL') {
+      setWalkinSelectedServices(prev => {
+        const next = toggleList(prev);
+        setWalkinService(next.length > 0 ? formatWalkinServiceString(next) : '');
+        return next;
+      });
+    } else {
+      setWalkinPersonServices(prev => {
+        const current = prev[walkinActivePersonIdx] || [];
+        return { ...prev, [walkinActivePersonIdx]: toggleList(current) };
+      });
+    }
+  };
+
+  const handleAddCustomWalkinService = () => {
+    const trimmed = walkinCustomServiceInput.trim();
+    if (!trimmed) return;
+    handleToggleWalkinService({ id: `custom-${Date.now()}`, name: trimmed, price: 0, durationMin: 15 });
+    setWalkinCustomServiceInput('');
+  };
+
   // Action: Add Walk-in Token
   const handleAddWalkin = (e) => {
     e.preventDefault();
@@ -4020,7 +4070,12 @@ export default function MerchantDashboardPage() {
     const count = Number(walkinGroupSize) || 1;
     const baseName = walkinName.trim() || 'Walk-in Guest';
     const basePhone = walkinPhone.trim() || 'Offline';
-    const baseService = walkinService.trim() || 'General Service';
+    const baseService = walkinSelectedServices.length > 0
+      ? formatWalkinServiceString(walkinSelectedServices)
+      : (walkinService.trim() || 'General Service');
+    const baseDuration = walkinSelectedServices.length > 0
+      ? walkinSelectedServices.reduce((s, i) => s + (Number(i.durationMin) || 15), 0)
+      : (activeShop?.avgWaitMin || 12);
     const currentQueueCount = waitingQueue.length + (servingToken ? 1 : 0);
 
     // Calculate next sequential token number guaranteed not to collide with any existing/completed token today
@@ -4072,6 +4127,15 @@ export default function MerchantDashboardPage() {
       const newTokens = [];
       for (let i = 0; i < count; i++) {
         const tokenNum = `${prefix}-${(startNum + i).toString().padStart(3, '0')}`;
+        const personList = Array.isArray(walkinPersonServices[i]) && walkinPersonServices[i].length > 0
+          ? walkinPersonServices[i]
+          : walkinSelectedServices;
+        const personServiceStr = personList.length > 0
+          ? formatWalkinServiceString(personList)
+          : baseService;
+        const personDuration = personList.length > 0
+          ? personList.reduce((sum, s) => sum + (Number(s.durationMin) || 15), 0)
+          : baseDuration;
         newTokens.push({
           id: `walkin-${Date.now()}-${i}`,
           tokenNumber: tokenNum,
@@ -4080,7 +4144,8 @@ export default function MerchantDashboardPage() {
           groupSize: 1,
           totalGroupSize: count,
           groupIndex: i + 1,
-          service: baseService,
+          service: personServiceStr,
+          serviceDurationMin: personDuration,
           status: 'WAITING',
           createdAt: nowIso,
           date: todayDate,
@@ -4128,6 +4193,7 @@ export default function MerchantDashboardPage() {
         customerPhone: basePhone,
         groupSize: count,
         service: baseService,
+        serviceDurationMin: baseDuration,
         status: 'WAITING',
         createdAt: nowIso,
         date: todayDate,
@@ -4168,6 +4234,11 @@ export default function MerchantDashboardPage() {
     setWalkinPhone('');
     setWalkinGroupSize(1);
     setTokenGenerationMode('INDIVIDUAL');
+    setWalkinService('');
+    setWalkinSelectedServices([]);
+    setWalkinPersonServices({});
+    setWalkinActivePersonIdx('ALL');
+    setWalkinCustomServiceInput('');
 
     setTimeout(() => setAnnouncementMsg(''), 4500);
   };
@@ -8653,36 +8724,147 @@ export default function MerchantDashboardPage() {
                     )}
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-[#283B3D] mb-1">Service Note (Optional)</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Haircut / Beard Grooming / OPD Checkup"
-                      value={walkinService}
-                      onChange={(e) => setWalkinService(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
+                  {(() => {
+                    const activeWalkinList = walkinActivePersonIdx === 'ALL'
+                      ? walkinSelectedServices
+                      : (walkinPersonServices[walkinActivePersonIdx] || []);
+                    const activeTotal = activeWalkinList.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+                    const activeDur = activeWalkinList.reduce((sum, s) => sum + (Number(s.durationMin) || 15), 0);
+                    const activeRateCards = shopServicesList.filter(s => s.active);
 
-                    {/* Quick Service Selection Chips from Shop Rate Card */}
-                    {shopServicesList.filter(s => s.active).length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-                        <span className="text-[10px] text-slate-400 font-bold">Rate Card:</span>
-                        {shopServicesList.filter(s => s.active).slice(0, 6).map((srv) => (
-                          <button
-                            key={srv.id}
-                            type="button"
-                            onClick={() => setWalkinService(srv.name)}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${walkinService === srv.name
+                    return (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-bold text-[#283B3D]">
+                            Services Selection <span className="text-slate-400 font-normal">(Select Multiple)</span>
+                          </label>
+                          {activeWalkinList.length > 0 && (
+                            <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2 py-0.5 rounded-lg border border-[#176B65]/20">
+                              {activeWalkinList.length} Selected{activeDur > 0 ? ` • ~${activeDur}m` : ''}{activeTotal > 0 ? ` • ₹${activeTotal}` : ''}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Optional Per-Person Tabs when Party Size > 1 */}
+                        {walkinGroupSize > 1 && tokenGenerationMode === 'INDIVIDUAL' && (
+                          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                            <button
+                              type="button"
+                              onClick={() => setWalkinActivePersonIdx('ALL')}
+                              className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === 'ALL'
                                 ? 'bg-[#176B65] text-white border-[#176B65]'
-                                : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
-                              }`}
+                                : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                }`}
+                            >
+                              All ({walkinSelectedServices.length})
+                            </button>
+                            {Array.from({ length: Math.min(walkinGroupSize, 12) }, (_, pIdx) => {
+                              const pCount = (walkinPersonServices[pIdx] || []).length;
+                              return (
+                                <button
+                                  key={pIdx}
+                                  type="button"
+                                  onClick={() => setWalkinActivePersonIdx(pIdx)}
+                                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === pIdx
+                                    ? 'bg-[#176B65] text-white border-[#176B65]'
+                                    : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                    }`}
+                                >
+                                  Person #{pIdx + 1}{pCount > 0 ? ` (${pCount})` : ''}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Multi-Select Rate Card Chips */}
+                        {activeRateCards.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5 max-h-36 overflow-y-auto pr-1">
+                            {activeRateCards.map((srv) => {
+                              const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
+                              return (
+                                <button
+                                  key={srv.id}
+                                  type="button"
+                                  onClick={() => handleToggleWalkinService(srv)}
+                                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1 active:scale-95 ${isSelected
+                                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                    : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                    }`}
+                                >
+                                  <span>{isSelected ? '✓' : '+'}</span>
+                                  <span>{srv.name}</span>
+                                  {srv.price > 0 && (
+                                    <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                                      ₹{srv.price}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Add Custom Service Input */}
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Add custom service or note (e.g. Hair Color)..."
+                            value={walkinCustomServiceInput}
+                            onChange={(e) => setWalkinCustomServiceInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleAddCustomWalkinService();
+                              }
+                            }}
+                            className="flex-1 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleAddCustomWalkinService}
+                            disabled={!walkinCustomServiceInput.trim()}
+                            className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
                           >
-                            {srv.name} {srv.price > 0 ? `(₹${srv.price})` : ''}
+                            + Add
                           </button>
-                        ))}
+                        </div>
+
+                        {/* Selected Services Pill Breakdown */}
+                        {activeWalkinList.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 p-2.5 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3]">
+                            {activeWalkinList.map((item, idx) => (
+                              <span
+                                key={item.id || idx}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[11px] font-bold text-[#283B3D]"
+                              >
+                                <span>{item.name}{item.price > 0 ? ` (₹${item.price})` : ''}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleWalkinService(item)}
+                                  className="text-slate-400 hover:text-rose-600 font-black cursor-pointer"
+                                  title="Remove service"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Optional Freeform Service Note (when not using Rate Card chips) */}
+                        {activeRateCards.length === 0 && activeWalkinList.length === 0 && (
+                          <input
+                            type="text"
+                            placeholder="Service Note (Optional, e.g. Haircut, Checkup)"
+                            value={walkinService}
+                            onChange={(e) => setWalkinService(e.target.value)}
+                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                          />
+                        )}
                       </div>
-                    )}
-                  </div>
+                    );
+                  })()}
                 </div>
 
                 <button
