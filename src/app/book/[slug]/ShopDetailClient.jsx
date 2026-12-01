@@ -387,12 +387,21 @@ export default function ShopDetailClient() {
   useEffect(() => {
     const loadPhotos = () => {
       if (typeof window === 'undefined' || !slug) return;
+      if (shop?.photosJson) {
+        try {
+          const parsedCloud = JSON.parse(shop.photosJson);
+          if (Array.isArray(parsedCloud)) {
+            setShopPhotos(parsedCloud.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2'));
+            return;
+          }
+        } catch (e) { }
+      }
       try {
         const saved = localStorage.getItem(`ak_shop_photos_${slug.toLowerCase()}`);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setShopPhotos(parsed);
+          if (Array.isArray(parsed)) {
+            setShopPhotos(parsed.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2'));
             return;
           }
         }
@@ -402,7 +411,7 @@ export default function ShopDetailClient() {
     loadPhotos();
     window.addEventListener('storage', loadPhotos);
     return () => window.removeEventListener('storage', loadPhotos);
-  }, [slug]);
+  }, [slug, shop?.photosJson]);
 
   // Multi-service selection & Custom list states
   const [selectedServicesList, setSelectedServicesList] = useState([]);
@@ -658,7 +667,14 @@ export default function ShopDetailClient() {
         .then(async (res) => {
           if (res?.data?.data) {
             const data = res.data.data;
-            data.imageUrl = data.imageUrl || resolveShopImage(data);
+            if (!data.imageUrl && data.photosJson) {
+              try {
+                const parsedPhotos = JSON.parse(data.photosJson);
+                if (Array.isArray(parsedPhotos) && parsedPhotos.length > 0) {
+                  data.imageUrl = parsedPhotos[0].url || parsedPhotos[0].dataUrl || null;
+                }
+              } catch (e) { }
+            }
             try {
               const qRes = await shopApi.getQueueStatus(data.id);
               if (qRes?.data?.data) {
@@ -1357,25 +1373,41 @@ export default function ShopDetailClient() {
         {/* Left Side: Place Details */}
         <div className="md:col-span-5 space-y-6">
           <div className="urban-card rounded-3xl overflow-hidden border border-[#DCE9E3]">
-            <div className="h-44 w-full relative overflow-hidden bg-slate-100">
-              <img
-                src={shop.imageUrl || "/images/clinic.jpg"}
-                alt={shop.name}
-                className="w-full h-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={handleToggleFavorite}
-                className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer backdrop-blur-md shadow-xs active:scale-90 ${isFavorite ? 'bg-rose-500 text-white' : 'bg-[#283B3D]/65 hover:bg-[#283B3D]/85 text-white'
-                  }`}
-                title={isFavorite ? "Saved in Favorites" : "Save Place"}
-              >
-                <Heart className={`w-4 h-4 ${isFavorite ? 'fill-white' : ''}`} />
-              </button>
-              <div className="absolute top-3 right-3 bg-[#176B65] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm">
-                {shop.status || 'OPEN'}
-              </div>
-            </div>
+            {(() => {
+              const coverPhoto = shopPhotos[0]?.url || shopPhotos[0]?.dataUrl || shop.imageUrl;
+              return (
+                <div className="h-44 w-full relative overflow-hidden bg-gradient-to-br from-[#DCE9E3] via-[#F3F1E9] to-[#DCE9E3]">
+                  {coverPhoto ? (
+                    <img
+                      src={coverPhoto}
+                      alt={shop.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#176B65]/70">
+                      <div className="w-12 h-12 rounded-2xl bg-white/80 border border-[#DCE9E3] flex items-center justify-center shadow-2xs">
+                        <Store className="w-6 h-6 text-[#176B65]" />
+                      </div>
+                      <span className="text-[11px] font-bold text-[#283B3D]/60">
+                        Shop photo will appear once uploaded by shopkeeper
+                      </span>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleToggleFavorite}
+                    className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer backdrop-blur-md shadow-xs active:scale-90 ${isFavorite ? 'bg-rose-500 text-white' : 'bg-[#283B3D]/65 hover:bg-[#283B3D]/85 text-white'
+                      }`}
+                    title={isFavorite ? "Saved in Favorites" : "Save Place"}
+                  >
+                    <Heart className={`w-4 h-4 ${isFavorite ? 'fill-white' : ''}`} />
+                  </button>
+                  <div className="absolute top-3 right-3 bg-[#176B65] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm">
+                    {shop.status || 'OPEN'}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="p-6 space-y-4">
               <div>

@@ -514,13 +514,26 @@ export default function CategoryShopDirectoryModal({
                       <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
                         <div
                           onClick={() => onSelectShopForDetails && onSelectShopForDetails(shop)}
-                          className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-slate-100 shrink-0 border border-[#DCE9E3] cursor-pointer group"
+                          className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-[#DCE9E3]/50 shrink-0 border border-[#DCE9E3] cursor-pointer group flex items-center justify-center"
                         >
-                          <img
-                            src={shop.imageUrl || '/images/clinic.jpg'}
-                            alt={shop.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          />
+                          {(() => {
+                            let thumb = shop.imageUrl;
+                            if (!thumb && shop.photosJson) {
+                              try {
+                                const arr = JSON.parse(shop.photosJson);
+                                if (Array.isArray(arr) && arr.length > 0) thumb = arr[0].url || arr[0].dataUrl;
+                              } catch (e) {}
+                            }
+                            return thumb ? (
+                              <img
+                                src={thumb}
+                                alt={shop.name}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            ) : (
+                              <Store className="w-7 h-7 text-[#176B65]" />
+                            );
+                          })()}
                           <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                             <Eye className="w-5 h-5" />
                           </div>

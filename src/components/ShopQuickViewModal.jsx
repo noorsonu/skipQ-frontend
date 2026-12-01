@@ -82,21 +82,29 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
       }
       setShopServices(loadedServices);
 
-      // 2. Load Photos uploaded by shopkeeper
-      try {
-        const photoKey = `ak_shop_photos_${slug}`;
-        const savedPhotos = localStorage.getItem(photoKey);
-        if (savedPhotos) {
-          const parsed = JSON.parse(savedPhotos);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setShopPhotos(parsed);
-          } else {
-            setShopPhotos([]);
+      // 2. Load Photos uploaded by shopkeeper (Cloud DB photosJson first, then local storage)
+      let loadedPhotos = [];
+      if (shop.photosJson) {
+        try {
+          const parsedCloud = JSON.parse(shop.photosJson);
+          if (Array.isArray(parsedCloud)) {
+            loadedPhotos = parsedCloud.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2');
           }
-        } else {
-          setShopPhotos([]);
-        }
-      } catch (e) { setShopPhotos([]); }
+        } catch (e) {}
+      }
+      if (loadedPhotos.length === 0) {
+        try {
+          const photoKey = `ak_shop_photos_${slug}`;
+          const savedPhotos = localStorage.getItem(photoKey);
+          if (savedPhotos) {
+            const parsed = JSON.parse(savedPhotos);
+            if (Array.isArray(parsed)) {
+              loadedPhotos = parsed.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2');
+            }
+          }
+        } catch (e) {}
+      }
+      setShopPhotos(loadedPhotos);
 
       // 3. Load Real Reviews & Comments
       const loadAllReviews = async () => {
@@ -310,12 +318,19 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
           </button>
 
           {/* Shop Photo Header with Badges */}
-          <div className="relative h-56 sm:h-64 w-full overflow-hidden bg-slate-900">
-            <img
-              src={shop.imageUrl || '/images/clinic.jpg'}
-              alt={shop.name}
-              className="w-full h-full object-cover opacity-90"
-            />
+          <div className="relative h-56 sm:h-64 w-full overflow-hidden bg-gradient-to-br from-[#176B65] via-[#283B3D] to-[#125550]">
+            {(shopPhotos[0]?.url || shopPhotos[0]?.dataUrl || shop.imageUrl) ? (
+              <img
+                src={shopPhotos[0]?.url || shopPhotos[0]?.dataUrl || shop.imageUrl}
+                alt={shop.name}
+                className="w-full h-full object-cover opacity-90"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white/75 pb-8">
+                <Store className="w-10 h-10 text-[#F2A15A]" />
+                <span className="text-xs font-bold">No photo uploaded by shopkeeper yet</span>
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
 
             {/* Top Badges */}

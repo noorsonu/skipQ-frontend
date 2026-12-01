@@ -333,8 +333,6 @@ export default function MerchantDashboardPage() {
   // Shop Photos & Work Showcase State
   const [photosModalOpen, setPhotosModalOpen] = useState(false);
   const [shopPhotosList, setShopPhotosList] = useState([]);
-  const [photoUrlInput, setPhotoUrlInput] = useState('');
-  const [photoCaptionInput, setPhotoCaptionInput] = useState('');
   const [photoFeedbackMsg, setPhotoFeedbackMsg] = useState('');
 
   // BRD FR-704 / FR-402: 1-Tap Customer WhatsApp Call & Turn Reminder State
@@ -662,13 +660,16 @@ export default function MerchantDashboardPage() {
       const saved = localStorage.getItem(key);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) {
+          const realPhotos = parsed.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2');
+          if (realPhotos.length !== parsed.length) {
+            localStorage.setItem(key, JSON.stringify(realPhotos));
+          }
+          return realPhotos;
+        }
       }
     } catch (e) { }
-    return [
-      { id: 'def-1', url: shop.imageUrl || '/images/clinic.jpg', caption: 'Shop Front & Counter' },
-      { id: 'def-2', url: '/images/barber-real.jpg', caption: 'Styling & Work Station' }
-    ];
+    return [];
   };
 
   const saveShopPhotos = (updatedList) => {
@@ -678,56 +679,64 @@ export default function MerchantDashboardPage() {
         localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(updatedList));
         window.dispatchEvent(new Event('storage'));
       } catch (e) { }
+      if (activeShop.id && String(activeShop.id).includes('-')) {
+        shopApi.updatePhotos(activeShop.id, updatedList).catch(() => { });
+      }
     }
   };
 
-  const handleUploadPhotoFiles = (e) => {
+  const compressImageFile = (file) => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const rawUrl = ev.target.result;
+      const img = new window.Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const handleUploadPhotoFiles = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (uploadEvent) => {
-        const dataUrl = uploadEvent.target.result;
-        const newPhotoObj = {
-          id: 'photo-' + Date.now() + Math.random().toString(36).substr(2, 4),
-          url: dataUrl,
-          dataUrl: dataUrl,
-          caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Work Showcase',
-          createdAt: new Date().toISOString()
-        };
-        setShopPhotosList(prev => {
-          const next = [newPhotoObj, ...prev];
-          if (activeShop) {
-            try {
-              localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(next));
-              window.dispatchEvent(new Event('storage'));
-            } catch (err) { }
-          }
-          return next;
-        });
+    const uploadedObjs = await Promise.all(files.map(async (file) => {
+      const dataUrl = await compressImageFile(file);
+      return {
+        id: 'photo-' + Date.now() + Math.random().toString(36).substr(2, 4),
+        url: dataUrl,
+        dataUrl: dataUrl,
+        caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Work Showcase',
+        createdAt: new Date().toISOString()
       };
-      reader.readAsDataURL(file);
+    }));
+
+    setShopPhotosList(prev => {
+      const next = [...uploadedObjs, ...prev];
+      if (activeShop) {
+        try {
+          localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (err) { }
+        if (activeShop.id && String(activeShop.id).includes('-')) {
+          shopApi.updatePhotos(activeShop.id, next).catch(() => { });
+        }
+      }
+      return next;
     });
 
+    e.target.value = '';
     setPhotoFeedbackMsg(`✅ ${files.length} Photo(s) uploaded successfully!`);
-    setTimeout(() => setPhotoFeedbackMsg(''), 4000);
-  };
-
-  const handleAddPhotoByUrl = (e) => {
-    if (e) e.preventDefault();
-    if (!photoUrlInput.trim()) return;
-    const newPhoto = {
-      id: 'photo-' + Date.now(),
-      url: photoUrlInput.trim(),
-      caption: photoCaptionInput.trim() || 'Work Showcase',
-      createdAt: new Date().toISOString()
-    };
-    const next = [newPhoto, ...shopPhotosList];
-    saveShopPhotos(next);
-    setPhotoUrlInput('');
-    setPhotoCaptionInput('');
-    setPhotoFeedbackMsg('✅ Photo added to showcase gallery!');
     setTimeout(() => setPhotoFeedbackMsg(''), 4000);
   };
 
@@ -1419,7 +1428,7 @@ export default function MerchantDashboardPage() {
           const servs = loadShopServices(parsed);
           setShopServicesList(servs);
 
-          // Sync Rate Card & Prices bidirectionally with Cloud Database
+          // Sync Rate Card & Photos bidirectionally with Cloud Database
           if (parsed.slug) {
             shopApi.getShopBySlug(parsed.slug).then(sRes => {
               const cloudShop = sRes?.data?.data;
@@ -1430,12 +1439,23 @@ export default function MerchantDashboardPage() {
                   if (Array.isArray(cloudServs) && cloudServs.length > 0) {
                     setShopServicesList(cloudServs);
                     localStorage.setItem(getServicesStorageKey(parsed), JSON.stringify(cloudServs));
-                    return;
                   }
                 } catch (e) {}
-              }
-              if (cloudShop.id && Array.isArray(servs) && servs.length > 0) {
+              } else if (cloudShop.id && Array.isArray(servs) && servs.length > 0) {
                 shopApi.updateServices(cloudShop.id, servs).catch(() => {});
+              }
+
+              if (cloudShop.photosJson) {
+                try {
+                  const cloudPhotos = JSON.parse(cloudShop.photosJson);
+                  if (Array.isArray(cloudPhotos)) {
+                    const realPhotos = cloudPhotos.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2');
+                    setShopPhotosList(realPhotos);
+                    localStorage.setItem(getPhotosStorageKey(parsed), JSON.stringify(realPhotos));
+                  }
+                } catch (e) {}
+              } else if (cloudShop.id && Array.isArray(photos) && photos.length > 0) {
+                shopApi.updatePhotos(cloudShop.id, photos).catch(() => {});
               }
             }).catch(() => {});
           }
@@ -11676,35 +11696,6 @@ export default function MerchantDashboardPage() {
                       className="hidden"
                     />
                     <span className="text-[11px] text-slate-400 font-medium">Supports JPG, PNG, WEBP (multiple files at once)</span>
-                  </div>
-
-                  {/* Divider or Link Option */}
-                  <div className="pt-2 border-t border-slate-200">
-                    <p className="text-[11px] font-bold text-slate-500 mb-2">Or add photo by online image link:</p>
-                    <div className="flex flex-col sm:flex-row items-center gap-2">
-                      <input
-                        type="url"
-                        value={photoUrlInput}
-                        onChange={(e) => setPhotoUrlInput(e.target.value)}
-                        placeholder="https://images.unsplash.com/... or image link"
-                        className="w-full sm:flex-1 px-3 py-2 rounded-xl bg-white border border-[#DCE9E3] text-xs text-[#283B3D] focus:outline-none focus:ring-2 focus:ring-[#176B65]/30"
-                      />
-                      <input
-                        type="text"
-                        value={photoCaptionInput}
-                        onChange={(e) => setPhotoCaptionInput(e.target.value)}
-                        placeholder="Caption (e.g. Modern Barber Chair)"
-                        className="w-full sm:w-48 px-3 py-2 rounded-xl bg-white border border-[#DCE9E3] text-xs text-[#283B3D] focus:outline-none focus:ring-2 focus:ring-[#176B65]/30"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddPhotoByUrl}
-                        disabled={!photoUrlInput.trim()}
-                        className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#283B3D] hover:bg-[#1f2e30] disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
-                      >
-                        + Add Link
-                      </button>
-                    </div>
                   </div>
                 </div>
 

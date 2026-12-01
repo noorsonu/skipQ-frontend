@@ -238,10 +238,18 @@ export default function HomePage() {
             );
           });
 
-          const liveList = validBackendShops.map(sh => ({
-            ...sh,
-            imageUrl: resolveShopImage(sh)
-          }));
+          const liveList = validBackendShops.map(sh => {
+            let cover = sh.imageUrl || null;
+            if (!cover && sh.photosJson) {
+              try {
+                const parsedPhotos = JSON.parse(sh.photosJson);
+                if (Array.isArray(parsedPhotos) && parsedPhotos.length > 0) {
+                  cover = parsedPhotos[0].url || parsedPhotos[0].dataUrl || null;
+                }
+              } catch (e) {}
+            }
+            return { ...sh, imageUrl: cover };
+          });
           setShops(liveList);
         } else {
           setShops([]);
