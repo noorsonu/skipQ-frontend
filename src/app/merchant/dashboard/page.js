@@ -9048,37 +9048,34 @@ export default function MerchantDashboardPage() {
                           )}
                         </div>
 
-                        {/* Optional Per-Person Tabs when Party Size > 1 */}
+                        {/* Optional Per-Person Dropdown Selector when Party Size > 1 */}
                         {walkinGroupSize > 1 && (
                           <div className="space-y-2.5">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => setWalkinActivePersonIdx('ALL')}
-                                className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === 'ALL'
-                                  ? 'bg-[#176B65] text-white border-[#176B65]'
-                                  : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                  }`}
+                            <div className="relative">
+                              <select
+                                value={walkinActivePersonIdx === 'ALL' ? 'ALL' : String(walkinActivePersonIdx)}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setWalkinActivePersonIdx(val === 'ALL' ? 'ALL' : parseInt(val, 10));
+                                }}
+                                className="w-full appearance-none bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 pr-9 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer"
                               >
-                                All ({walkinSelectedServices.length})
-                              </button>
-                              {Array.from({ length: Math.min(Number(walkinGroupSize) || 1, 99) }, (_, pIdx) => {
-                                const pCount = (walkinPersonServices[pIdx] || []).length;
-                                const pName = walkinPersonDetails[pIdx]?.name?.trim();
-                                return (
-                                  <button
-                                    key={pIdx}
-                                    type="button"
-                                    onClick={() => setWalkinActivePersonIdx(pIdx)}
-                                    className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === pIdx
-                                      ? 'bg-[#176B65] text-white border-[#176B65]'
-                                      : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                      }`}
-                                  >
-                                    {pName ? `#${pIdx + 1} ${pName}` : `Person #${pIdx + 1}`}{pCount > 0 ? ` (${pCount})` : ''}
-                                  </button>
-                                );
-                              })}
+                                <option value="ALL">
+                                  All Members ({walkinSelectedServices.length} services)
+                                </option>
+                                {Array.from({ length: Math.min(Number(walkinGroupSize) || 1, 99) }, (_, pIdx) => {
+                                  const pCount = (walkinPersonServices[pIdx] || []).length;
+                                  const pName = walkinPersonDetails[pIdx]?.name?.trim();
+                                  return (
+                                    <option key={pIdx} value={String(pIdx)}>
+                                      {pName ? `Person #${pIdx + 1} (${pName})` : `Person #${pIdx + 1}`}{pCount > 0 ? ` • ${pCount} services` : ''}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
+                                <ChevronDown className="w-4 h-4" />
+                              </div>
                             </div>
 
                             {/* Optional Name & Mobile for Selected Person */}
