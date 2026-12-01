@@ -222,6 +222,7 @@ export default function MerchantDashboardPage() {
   const [billPaidAmount, setBillPaidAmount] = useState('');
   const [billNotes, setBillNotes] = useState('');
   const [billingScope, setBillingScope] = useState('SINGLE'); // 'SINGLE' | 'PARTIAL' | 'GROUP'
+  const [billingScopeDropdownOpen, setBillingScopeDropdownOpen] = useState(false);
 
   // BRD FR-712: Customer Khata / Udhaar & Balance Ledger State
   const [khataList, setKhataList] = useState([]);
@@ -3958,6 +3959,7 @@ export default function MerchantDashboardPage() {
     }
 
     setBillingScope(initialScope);
+    setBillingScopeDropdownOpen(false);
     applyScopeToBillFields(initialScope, target, groupStatus.readyMembers, allReadyIds);
     setCustomExtraService('');
     setCustomExtraAmount('');
@@ -10139,35 +10141,87 @@ export default function MerchantDashboardPage() {
                       </span>
                     </div>
 
-                    {/* Mobile: Compact Dropdown for Billing Scope */}
-                    <div className="sm:hidden relative">
-                      <select
-                        value={billingScope}
-                        onChange={(e) => {
-                          const nextScope = e.target.value;
-                          if (nextScope === 'GROUP' && !groupStatus.canFullGroupBill) return;
-                          setBillingScope(nextScope);
-                          applyScopeToBillFields(nextScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                        }}
-                        className="w-full appearance-none bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 pr-9 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs"
+                    {/* Mobile: Custom Responsive Dropdown for Billing Scope (Never overflows) */}
+                    <div className="sm:hidden relative w-full">
+                      <button
+                        type="button"
+                        onClick={() => setBillingScopeDropdownOpen(prev => !prev)}
+                        className="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs flex items-center justify-between gap-2 text-left"
                       >
-                        <option value="SINGLE">
-                          👤 Single Member (Bill 1 • {Math.max(0, totalGroupCount - 1)} separate)
-                        </option>
-                        {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
-                          <option value="PARTIAL">
-                            🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`})
-                          </option>
-                        )}
-                        <option value="GROUP" disabled={!groupStatus.canFullGroupBill}>
-                          {groupStatus.canFullGroupBill
-                            ? `👥 Full Group (${totalGroupCount}) — All Ready`
-                            : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
-                        </option>
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
+                        <span className="truncate">
+                          {billingScope === 'SINGLE'
+                            ? `👤 Single Member (1/${totalGroupCount})`
+                            : billingScope === 'PARTIAL'
+                              ? `🧩 Partial Group (${groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})`
+                              : `👥 Full Group (${totalGroupCount})`}
+                        </span>
+                        <ChevronDown className={`w-4 h-4 text-[#176B65] shrink-0 transition-transform ${billingScopeDropdownOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {billingScopeDropdownOpen && (
+                        <div className="mt-1.5 w-full bg-white rounded-xl border border-amber-300 shadow-lg overflow-hidden divide-y divide-amber-100">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBillingScope('SINGLE');
+                              setBillingScopeDropdownOpen(false);
+                              applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                            }}
+                            className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
+                              billingScope === 'SINGLE' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
+                            }`}
+                          >
+                            <span className="truncate">👤 Single Member (1/{totalGroupCount})</span>
+                            {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                          </button>
+
+                          {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBillingScope('PARTIAL');
+                                setBillingScopeDropdownOpen(false);
+                                applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                              }}
+                              className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
+                                billingScope === 'PARTIAL' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
+                              }`}
+                            >
+                              <span className="truncate">
+                                🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})
+                              </span>
+                              {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={!groupStatus.canFullGroupBill}
+                            onClick={() => {
+                              if (!groupStatus.canFullGroupBill) return;
+                              setBillingScope('GROUP');
+                              setBillingScopeDropdownOpen(false);
+                              applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                            }}
+                            className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold transition-colors ${
+                              !groupStatus.canFullGroupBill
+                                ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                                : billingScope === 'GROUP'
+                                  ? 'bg-emerald-50 text-[#176B65] cursor-pointer'
+                                  : 'text-[#283B3D] hover:bg-amber-50/50 cursor-pointer'
+                            }`}
+                          >
+                            <span className="truncate">
+                              {groupStatus.canFullGroupBill
+                                ? `👥 Full Group (${totalGroupCount}) — All Ready`
+                                : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
+                            </span>
+                            {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
+                              <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>
+                            )}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Desktop / Laptop: Card Grid */}
