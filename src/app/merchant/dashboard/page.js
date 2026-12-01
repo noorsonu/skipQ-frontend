@@ -4510,7 +4510,7 @@ export default function MerchantDashboardPage() {
     const todayDate = nowIso.slice(0, 10);
     const currentHour = new Date().getHours();
 
-    if (tokenGenerationMode === 'INDIVIDUAL' && count > 1) {
+    if (count > 1) {
       // Generate multiple individual consecutive tokens linked by a shared groupId
       const walkinGroupId = `wg-${Date.now()}-${startNum}`;
       const newTokens = [];
@@ -8869,36 +8869,45 @@ export default function MerchantDashboardPage() {
       })()}
 
       {/* ========================================================= */}
-      {/* MODAL 1: ADD WALK-IN OFFLINE CUSTOMER                    */}
+      {/* ========================================================= */}
+      {/* FULL-PAGE ISSUE WALK-IN PASS                              */}
       {/* ========================================================= */}
       <AnimatePresence>
         {walkinModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setWalkinModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-[#DCE9E3] space-y-5 z-10"
-            >
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#F3F1E9] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Top Bar */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] shadow-2xs">
+              <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setWalkinModalOpen(false)}
+                    className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>← Back</span>
+                  </button>
+                  <div className="w-8 h-8 rounded-xl bg-[#DCE9E3] text-[#176B65] hidden sm:flex items-center justify-center shrink-0">
                     <UserPlus className="w-4 h-4" />
                   </div>
-                  <h3 className="font-black text-base text-[#283B3D]">Issue Walk-in Pass</h3>
+                  <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">Issue Walk-in Pass</h3>
                 </div>
-                <button onClick={() => setWalkinModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                  <X className="w-5 h-5" />
+                <button
+                  type="button"
+                  onClick={() => setWalkinModalOpen(false)}
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
+              <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-[#DCE9E3] space-y-5">
 
               <form onSubmit={handleAddWalkin} className="space-y-4">
                 <div>
@@ -8985,51 +8994,20 @@ export default function MerchantDashboardPage() {
                       </div>
                     </div>
 
-                    {/* Group Mode Switcher when Party Size > 1 */}
+                    {/* Separate Tokens Info Banner when Party Size > 1 */}
                     {walkinGroupSize > 1 && (
-                      <div className="mt-3 p-3 bg-[#DCE9E3]/40 border border-[#176B65]/20 rounded-2xl space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[11px] font-black text-[#176B65]">
-                            Token Generation for {walkinGroupSize} Customers:
-                          </label>
-                          <span className="text-[10px] font-bold text-amber-700 bg-amber-100/70 px-1.5 py-0.2 rounded border border-amber-300">
-                            Consecutive Turns
+                      <div className="mt-3 p-3 bg-[#DCE9E3]/40 border border-[#176B65]/20 rounded-2xl flex items-center justify-between gap-2 flex-wrap">
+                        <div className="min-w-0">
+                          <span className="block text-xs font-black text-[#176B65]">
+                            🎫 {walkinGroupSize} Separate Tokens
+                          </span>
+                          <span className="block text-[10px] text-slate-600 font-medium mt-0.5">
+                            1 token per person (called sequentially)
                           </span>
                         </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setTokenGenerationMode('INDIVIDUAL')}
-                            className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${tokenGenerationMode === 'INDIVIDUAL'
-                                ? 'bg-white border-[#176B65] text-[#176B65] shadow-xs'
-                                : 'bg-white/60 border-slate-200 text-[#283B3D]/70 hover:bg-white'
-                              }`}
-                          >
-                            <span className="block text-xs font-black">
-                              {walkinGroupSize} Separate Tokens
-                            </span>
-                            <span className="block text-[10px] text-slate-500 leading-tight mt-0.5">
-                              1 token per person (called sequentially)
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setTokenGenerationMode('GROUP')}
-                            className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer ${tokenGenerationMode === 'GROUP'
-                                ? 'bg-white border-[#176B65] text-[#176B65] shadow-xs'
-                                : 'bg-white/60 border-slate-200 text-[#283B3D]/70 hover:bg-white'
-                              }`}
-                          >
-                            <span className="block text-xs font-black">
-                              1 Shared Group Pass
-                            </span>
-                            <span className="block text-[10px] text-slate-500 leading-tight mt-0.5">
-                              Single token for all {walkinGroupSize} together
-                            </span>
-                          </button>
-                        </div>
+                        <span className="text-[10px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-md border border-amber-300 shrink-0">
+                          Consecutive Turns
+                        </span>
                       </div>
                     )}
                   </div>
@@ -9056,7 +9034,7 @@ export default function MerchantDashboardPage() {
                         </div>
 
                         {/* Optional Per-Person Tabs when Party Size > 1 */}
-                        {walkinGroupSize > 1 && tokenGenerationMode === 'INDIVIDUAL' && (
+                        {walkinGroupSize > 1 && (
                           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                             <button
                               type="button"
@@ -9183,17 +9161,16 @@ export default function MerchantDashboardPage() {
                 >
                   <Ticket className="w-4 h-4 text-[#F2A15A]" />
                   <span>
-                    {walkinGroupSize > 1 && tokenGenerationMode === 'INDIVIDUAL'
+                    {walkinGroupSize > 1
                       ? `Generate ${walkinGroupSize} Consecutive Tokens (#1 to #${walkinGroupSize})`
-                      : walkinGroupSize > 1
-                        ? `Generate 1 Group Token (Party of ${walkinGroupSize})`
-                        : `Generate Token & Add to Line`
+                      : `Generate Token & Add to Line`
                     }
                   </span>
                 </button>
               </form>
-            </motion.div>
-          </div>
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
