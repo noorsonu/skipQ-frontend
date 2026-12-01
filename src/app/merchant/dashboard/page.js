@@ -10118,39 +10118,15 @@ export default function MerchantDashboardPage() {
               {/* Full-Page Sticky Top Bar */}
               <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] shadow-2xs">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBillingModalOpen(false);
-                        setActiveBillingCustomer(null);
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                    >
-                      <span>← Back</span>
-                    </button>
-                    <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 hidden sm:flex items-center justify-center border border-emerald-200 shrink-0">
-                      <Receipt className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-full border border-emerald-300/80 whitespace-nowrap">
-                        Service Complete • Billing & Ledger
-                      </span>
-                      <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
-                        Record Service Billing (Optional)
-                      </h3>
-                    </div>
-                  </div>
                   <button
                     type="button"
                     onClick={() => {
                       setBillingModalOpen(false);
                       setActiveBillingCustomer(null);
                     }}
-                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
-                    title="Close Billing"
+                    className="px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                   >
-                    <X className="w-5 h-5" />
+                    <span>← Back</span>
                   </button>
                 </div>
               </div>
@@ -10169,50 +10145,36 @@ export default function MerchantDashboardPage() {
 
                 {/* Customer Pass Summary Banner */}
                 {(() => {
-                  const parsedBilling = parseCustomerAndServices(activeBillingToken.customerName, activeBillingToken.service);
+                  const cleanCustName = getCleanGroupBaseName(activeBillingToken.customerName);
                   const tokenDisplay = formatTokenNum(activeBillingToken.tokenNumber);
+                  const billingCountNow = billingScope === 'GROUP'
+                    ? totalGroupCount
+                    : billingScope === 'PARTIAL'
+                      ? partialSelectedCount
+                      : 1;
+                  const countBadge = isGroupBooking ? `${billingCountNow}/${totalGroupCount}` : '1/1';
                   return (
-                    <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#283B3D] text-[#F3F1E9] flex flex-col items-center justify-center font-token font-bold text-xs sm:text-sm shadow-xs shrink-0">
-                          <span className="text-[8px] text-[#F2A15A] uppercase tracking-wider">Pass</span>
-                          <span>{tokenDisplay}</span>
+                    <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex items-center justify-between gap-3 flex-wrap">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="min-w-[3rem] px-2 h-11 sm:h-12 rounded-xl bg-[#283B3D] text-[#F3F1E9] flex flex-col items-center justify-center font-token font-bold text-xs shadow-xs shrink-0">
+                          <span className="text-[8px] text-[#F2A15A] uppercase tracking-wider leading-none">Pass</span>
+                          <span className="whitespace-nowrap mt-0.5">{tokenDisplay}</span>
                         </div>
                         <div className="min-w-0">
-                          <span className="font-black text-sm text-[#283B3D] block truncate">{parsedBilling.cleanName}</span>
+                          <span className="font-black text-sm text-[#283B3D] block truncate">
+                            {cleanCustName} {isGroupBooking ? `(${countBadge})` : ''}
+                          </span>
                           <span className="text-xs text-slate-500 font-medium block truncate">
-                            {activeBillingToken.customerPhone ? `+91 ${activeBillingToken.customerPhone}` : 'Walk-in Guest'} • Party of {totalGroupCount}
+                            {activeBillingToken.customerPhone && activeBillingToken.customerPhone !== 'Offline'
+                              ? `+91 ${activeBillingToken.customerPhone}`
+                              : 'Walk-in Guest'} • {isGroupBooking ? `Party of ${totalGroupCount}` : 'Single'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3] px-2.5 py-1 rounded-xl">
-                            {parsedBilling.items.length > 0
-                              ? `${parsedBilling.items.length} ${parsedBilling.items.length === 1 ? 'Service' : 'Services'}`
-                              : parsedBilling.servicesString}
-                          </span>
-                          {parsedBilling.totalCost && (
-                            <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg">
-                              Est: {parsedBilling.totalCost}
-                            </span>
-                          )}
-                        </div>
-                        {parsedBilling.items.length > 0 && (
-                          <details className="text-left sm:text-right group">
-                            <summary className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer list-none flex items-center sm:justify-end gap-1">
-                              <span>Services Breakdown</span>
-                              <span className="group-open:rotate-180 transition-transform">▾</span>
-                            </summary>
-                            <div className="mt-1 p-2 rounded-xl bg-white border border-[#DCE9E3] space-y-0.5 text-[10px] text-slate-700 text-left shadow-2xs">
-                              {parsedBilling.items.map((it, idx) => (
-                                <div key={idx}>• {it}</div>
-                              ))}
-                            </div>
-                          </details>
-                        )}
-                      </div>
+                      <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3] px-2.5 py-1 rounded-xl shrink-0">
+                        Billing {countBadge}
+                      </span>
                     </div>
                   );
                 })()}
@@ -10508,16 +10470,11 @@ export default function MerchantDashboardPage() {
 
                         <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
                           <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-[#176B65] text-white shrink-0">
-                                {selectedScopeMembers.length > 1
-                                  ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
-                                  : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
-                              </span>
-                              <span className="text-xs font-bold text-[#283B3D] truncate">
-                                {billServices ? billServices : 'No services selected yet (choose below)'}
-                              </span>
-                            </div>
+                            <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-[#176B65] text-white shrink-0">
+                              {selectedScopeMembers.length > 1
+                                ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
+                                : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
+                            </span>
                             <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
                           </summary>
 
@@ -10578,7 +10535,7 @@ export default function MerchantDashboardPage() {
                     {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
                     <div className="space-y-1.5 pt-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500 font-bold">1-Tap Services (Pre-booked fixed • Extra 1 click add / unadd):</span>
+                        <span className="text-[10px] text-slate-500 font-bold">Services</span>
                         <button
                           type="button"
                           onClick={() => setServicesModalOpen(true)}
@@ -10621,7 +10578,7 @@ export default function MerchantDashboardPage() {
                     {/* Optional Custom / Extra Service Input */}
                     <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
                       <span className="block text-[10px] font-bold text-[#176B65]">
-                        ➕ Custom / Extra Service (Optional — if anything extra was availed)
+                        Custom
                       </span>
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <input
@@ -10666,21 +10623,13 @@ export default function MerchantDashboardPage() {
                   <div className="lg:col-span-5 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm lg:sticky lg:top-20">
                   {/* 2. Total Amount (Auto-Calculated & Fixed) */}
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Total Bill Amount
-                      </label>
-                      <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
-                        🔒 Auto-Calculated (Fixed)
-                      </span>
-                    </div>
+                    <label className="block text-xs font-bold text-[#283B3D]">
+                      Total Bill Amount
+                    </label>
 
-                    <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center justify-between">
+                    <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center">
                       <span className="text-xl font-token font-black text-[#283B3D]">
                         ₹{Number(billAmount || 0).toLocaleString('en-IN')}
-                      </span>
-                      <span className="text-[10px] font-bold text-slate-500">
-                        Pre-booked + Extra Services
                       </span>
                     </div>
                   </div>
@@ -10810,16 +10759,15 @@ export default function MerchantDashboardPage() {
                   <div className="pt-2 space-y-2">
                     <button
                       type="submit"
-                      className="w-full py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                      className="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 text-center"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-200" />
-                      <span>
+                      <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
+                      <span className="leading-snug">
                         {(() => {
-                          const amtText = billAmount && Number(billAmount) > 0 ? ` (₹${Number(billAmount).toLocaleString('en-IN')})` : '';
-                          if (!isGroupBooking) return `Save Billing${amtText} & Mark Complete`;
-                          if (billingScope === 'SINGLE') return `Save Billing${amtText} for 1 Member & Complete`;
-                          if (billingScope === 'PARTIAL') return `Save Billing${amtText} for ${partialSelectedCount} Completed Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
-                          return `Save Billing${amtText} for Full Group (${totalGroupCount}) & Complete`;
+                          if (!isGroupBooking) return 'Save Billing & Mark Complete';
+                          if (billingScope === 'SINGLE') return 'Save Billing for 1 Member & Complete';
+                          if (billingScope === 'PARTIAL') return `Save Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
+                          return `Save Billing for Full Group (${totalGroupCount}) & Complete`;
                         })()}
                       </span>
                     </button>
