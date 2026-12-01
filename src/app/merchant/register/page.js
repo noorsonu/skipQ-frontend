@@ -114,7 +114,7 @@ export default function MerchantRegisterPage() {
         bookingUrl,
         qrDataUrl: registrationQrUrl,
         theme: 'EMERALD',
-        tagline: 'Line me khade mat raho, QR scan karo aur aaram se baithiye!',
+        tagline: 'Skip the waiting line—scan the QR and relax!',
         openTime: registeredShop.openTime || '09:30 AM',
         closeTime: registeredShop.closeTime || '08:30 PM',
         weeklyOff: registeredShop.weeklyOff || 'None',
@@ -1534,7 +1534,7 @@ export default function MerchantRegisterPage() {
                   लाइन में खड़े मत रहो, टोकन लो!
                 </h4>
                 <p className="text-[11px] text-[#283B3D] font-semibold leading-snug">
-                  Line me khade mat raho, QR scan karo aur aaram se baithiye!
+                  Skip the waiting line—scan the QR and relax!
                 </p>
               </div>
 

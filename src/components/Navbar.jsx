@@ -578,7 +578,7 @@ export default function Navbar() {
       console.error("Direct login error:", err);
       let msg = err.response?.data?.message || err.message || 'Login failed. Please check your credentials.';
       if (err.code === 'ECONNABORTED' || (typeof msg === 'string' && msg.toLowerCase().includes('timeout'))) {
-        msg = 'Server standby se connect ho raha hai. Kripya dubara click karein.';
+        msg = 'Connecting to server from standby. Please click again.';
       }
       setLoginError(msg);
     } finally {

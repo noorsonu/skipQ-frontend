@@ -766,7 +766,7 @@ export default function MerchantDashboardPage() {
     try {
       const dataUrl = await compressImageFile(file);
       if (!dataUrl) {
-        showPhotoToast('⚠️ Photo read nahi ho payi. Agar image OneDrive/cloud me hai to pehle device par download karein ya valid JPG/PNG file chunein.', 6000);
+        showPhotoToast('⚠️ Could not read photo. If the image is in OneDrive/cloud, please download it to your device first or choose a valid JPG/PNG file.', 6000);
         return;
       }
       const profileObj = {
@@ -785,7 +785,7 @@ export default function MerchantDashboardPage() {
       showPhotoToast(
         apiSaved
           ? '✅ Shop Profile Photo updated!'
-          : '⚠️ Profile photo preview me updated hai, lekin server sync fail hua. Dobara try karein.'
+          : '⚠️ Profile photo updated in preview, but server sync failed. Please try again.'
       );
     } finally {
       setPhotoUploading(false);
@@ -814,7 +814,7 @@ export default function MerchantDashboardPage() {
 
       const uploadedObjs = results.filter(Boolean);
       if (uploadedObjs.length === 0) {
-        showPhotoToast('⚠️ Selected photo(s) load nahi ho payi. Agar files OneDrive/cloud par hain to pehle download karein ya JPG/PNG image chunein.', 6000);
+        showPhotoToast('⚠️ Could not load selected photo(s). If files are in OneDrive/cloud, please download them first or choose JPG/PNG images.', 6000);
         return;
       }
 
@@ -824,9 +824,9 @@ export default function MerchantDashboardPage() {
       const { apiSaved } = await persistPhotosState(next);
       const failedCount = files.length - uploadedObjs.length;
       if (!apiSaved) {
-        showPhotoToast(`⚠️ ${uploadedObjs.length} photo(s) preview me add hui, par server save fail hua. Dobara try karein.`, 5000);
+        showPhotoToast(`⚠️ ${uploadedObjs.length} photo(s) added to preview, but server save failed. Please try again.`, 5000);
       } else if (failedCount > 0) {
-        showPhotoToast(`✅ ${uploadedObjs.length} Work Photo(s) uploaded! (${failedCount} file read nahi ho payi)`, 5000);
+        showPhotoToast(`✅ ${uploadedObjs.length} Work Photo(s) uploaded! (${failedCount} file(s) could not be read)`, 5000);
       } else {
         showPhotoToast(`✅ ${uploadedObjs.length} Work Photo(s) uploaded successfully!`, 4000);
       }
@@ -2642,7 +2642,7 @@ export default function MerchantDashboardPage() {
 
     // Strict Busy Protection: Cannot assign to a chair that is occupied by another customer!
     if (station.currentToken && !isTokenMatch(station.currentToken, token)) {
-      alert(`⚠️ ${station.name} abhi busy hai! Yahan pehle se ${station.currentToken.customerName || 'Customer'} (#${station.currentToken.tokenNumber}) baitha hai.\n\nKripya koi doosri Free 🟢 chair chunein ya is chair ka kaam pehle Done karein.`);
+      alert(`⚠️ ${station.name} is currently busy! ${station.currentToken.customerName || 'Customer'} (#${station.currentToken.tokenNumber}) is already seated here.\n\nPlease choose another Free 🟢 chair or mark this chair's service as Done first.`);
       return;
     }
 
@@ -2705,7 +2705,7 @@ export default function MerchantDashboardPage() {
   const handleSendCustomerToStation = (station) => {
     if (!station) return;
     if (station.currentToken) {
-      alert(`⚠️ ${station.name} abhi busy hai! Yahan pehle se ${station.currentToken.customerName || 'Customer'} (#${station.currentToken.tokenNumber}) baithe hain.\n\nKripya pehle unka kaam Done karein ya koi Free 🟢 chair chunein.`);
+      alert(`⚠️ ${station.name} is currently busy! ${station.currentToken.customerName || 'Customer'} (#${station.currentToken.tokenNumber}) is already seated here.\n\nPlease mark their service as Done first or choose another Free 🟢 chair.`);
       return;
     }
     if (servingToken) {
@@ -2713,7 +2713,7 @@ export default function MerchantDashboardPage() {
     } else if (waitingQueue.length > 0) {
       handleCallNextForStation(station.id, waitingQueue[0]);
     } else {
-      alert('Queue me koi customer nahi hai jise counter par bheja ja sake.');
+      alert('There are no customers in the queue to send to the counter.');
     }
   };
 
@@ -2723,11 +2723,11 @@ export default function MerchantDashboardPage() {
     const toStation = stationsList.find(s => s.id === toStationId);
     if (!fromStation || !toStation) return;
     if (!fromStation.currentToken) {
-      alert(`${fromStation.name} par koi active customer nahi hai jise transfer kiya ja sake.`);
+      alert(`There is no active customer at ${fromStation.name} to transfer.`);
       return;
     }
     if (toStation.currentToken) {
-      alert(`⚠️ ${toStation.name} abhi busy hai (#${toStation.currentToken.tokenNumber} ${toStation.currentToken.customerName || 'Customer'}). Kripya koi khaali (Free 🟢) chair chunein.`);
+      alert(`⚠️ ${toStation.name} is currently busy (#${toStation.currentToken.tokenNumber} ${toStation.currentToken.customerName || 'Customer'}). Please choose an empty (Free 🟢) chair.`);
       return;
     }
 
@@ -2832,7 +2832,7 @@ export default function MerchantDashboardPage() {
 
     // STRICT BUSY GUARD: If chair is already busy, NEVER bump or overwrite!
     if (station.currentToken) {
-      alert(`⚠️ ${station.name} abhi busy hai! Yahan pehle se ${station.currentToken.customerName || 'Customer'} (#${station.currentToken.tokenNumber}) baitha hai.\n\nKripya pehle unka kaam/bill Done karein ya koi doosri Free 🟢 chair chunein.`);
+      alert(`⚠️ ${station.name} is currently busy! ${station.currentToken.customerName || 'Customer'} (#${station.currentToken.tokenNumber}) is already seated here.\n\nPlease complete their service/bill first or choose another Free 🟢 chair.`);
       return;
     }
 
@@ -3977,7 +3977,7 @@ export default function MerchantDashboardPage() {
       const idSet = new Set(selectedPartialMemberIds || []);
       selectedReadyMembers = groupStatus.readyMembers.filter(m => idSet.has(getTokenUid(m)));
       if (selectedReadyMembers.length === 0) {
-        setAnnouncementMsg('⚠️ Partial billing ke liye kam se kam ek completed member select karein.');
+        setAnnouncementMsg('⚠️ Please select at least one completed member for partial billing.');
         setTimeout(() => setAnnouncementMsg(''), 4000);
         return;
       }
@@ -5898,7 +5898,7 @@ export default function MerchantDashboardPage() {
                                 </div>
                                 <div className="text-left">
                                   <p className="text-xs font-black text-white">All Chairs are Full ({activeStations.length}/{activeStations.length} Busy)</p>
-                                  <p className="text-[10px] text-slate-300">Sabhi chairs par service chal rahi hai. Chair free hone par Call Next show hoga.</p>
+                                  <p className="text-[10px] text-slate-300">All chairs are currently busy. Call Next will appear as soon as a chair is free.</p>
                                 </div>
                               </div>
                               <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 px-2.5 py-1 rounded-lg shrink-0 border border-amber-400/30">
@@ -6136,7 +6136,7 @@ export default function MerchantDashboardPage() {
                                   </div>
                                   <div className="text-left">
                                     <p className="text-xs font-black text-white">All Chairs are Full ({activeStations.length}/{activeStations.length} Busy)</p>
-                                    <p className="text-[10px] text-slate-300">Sabhi chairs busy hain. Chair free hone par Call Next button show hoga.</p>
+                                    <p className="text-[10px] text-slate-300">All chairs are busy. The Call Next button will appear once a chair becomes free.</p>
                                   </div>
                                 </div>
                                 <span className="text-[10px] font-bold bg-amber-400/20 text-amber-300 px-2.5 py-1 rounded-lg shrink-0 border border-amber-400/30">
@@ -10235,7 +10235,7 @@ export default function MerchantDashboardPage() {
                           {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
                         </div>
                         <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                          Sirf is 1 member ka bill karein. Baaki {Math.max(0, totalGroupCount - 1)} log alag rahenge.
+                          Bill only this 1 member. Remaining {Math.max(0, totalGroupCount - 1)} will stay separate.
                         </p>
                       </button>
 
@@ -10256,7 +10256,7 @@ export default function MerchantDashboardPage() {
                             {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
                           </div>
                           <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                            Sirf completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}) ka bill karein.
+                            Bill only completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}).
                           </p>
                         </button>
                       )}
@@ -10287,8 +10287,8 @@ export default function MerchantDashboardPage() {
                         </div>
                         <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
                           {groupStatus.canFullGroupBill
-                            ? `Sabhi ${totalGroupCount} logo ka combined ek sath payment finalize karein.`
-                            : `Abhi ${groupStatus.inProgressCount} member(s) service le rahe hain. Sabki service hone par unlock hoga.`}
+                            ? `Finalize combined payment for all ${totalGroupCount} members together.`
+                            : `${groupStatus.inProgressCount} member(s) still in service. Unlocks once all finish.`}
                         </p>
                       </button>
                     </div>
@@ -10298,7 +10298,7 @@ export default function MerchantDashboardPage() {
                       <div className="p-3 bg-white rounded-xl border border-amber-300 space-y-2 shadow-2xs">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-black text-[#176B65]">
-                            Completed Members Chunein ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
+                            Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
                           </span>
                           <button
                             type="button"
@@ -10310,7 +10310,7 @@ export default function MerchantDashboardPage() {
                             }}
                             className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer"
                           >
-                            {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Sirf 1 Rakhein' : 'Select All Ready'}
+                            {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
                           </button>
                         </div>
 
@@ -10357,7 +10357,7 @@ export default function MerchantDashboardPage() {
 
                         {groupStatus.hasPendingMembers && (
                           <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
-                            ⏳ Abhi service chal rahi hai (billing ke liye select nahi ho sakte):{' '}
+                            ⏳ Currently in service (cannot be selected for billing yet):{' '}
                             {[
                               ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
                               ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
@@ -10371,9 +10371,9 @@ export default function MerchantDashboardPage() {
                     {billingScope === 'PARTIAL' && groupStatus.readyMembers.length <= 1 && groupStatus.isMergedGroupToken && (
                       <div className="p-3 bg-white rounded-xl border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
                         <div>
-                          <span className="text-xs font-black text-[#176B65] block">Kitne Logo Ka Bill Karna Hai?</span>
+                          <span className="text-xs font-black text-[#176B65] block">How many members to bill now?</span>
                           <span className="text-[10px] text-slate-500 font-medium">
-                            Abhi {customBillCount} log bill honge, baaki {Math.max(0, totalGroupCount - customBillCount)} log queue me bane rahenge.
+                            {customBillCount} member(s) will be billed now, remaining {Math.max(0, totalGroupCount - customBillCount)} will stay in queue.
                           </span>
                         </div>
                         <div className="flex items-center gap-2 bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3]">
@@ -10423,7 +10423,7 @@ export default function MerchantDashboardPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-bold text-[#283B3D]">
-                        Customer Ne Kya-Kya Karaya? (Services Breakdown)
+                        Services Breakdown
                       </label>
                       {hasExtraAdded && (
                         <button
@@ -10445,7 +10445,7 @@ export default function MerchantDashboardPage() {
                                   : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
                               </span>
                               <span className="text-xs font-bold text-[#283B3D] truncate">
-                                {billServices ? billServices : 'Koi service selected nahi hai (neeche se chunein)'}
+                                {billServices ? billServices : 'No services selected yet (choose below)'}
                               </span>
                             </div>
                             <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
@@ -10527,7 +10527,7 @@ export default function MerchantDashboardPage() {
                               type="button"
                               disabled={isPrebooked}
                               onClick={() => handleAddRateCardService(srv, isPrebooked)}
-                              title={isPrebooked ? 'Customer ne pehle se book kiya hai (Fixed)' : isExtraAdded ? 'Click karke remove karein' : 'Click karke 1 baar add karein'}
+                              title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
                               className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${
                                 isPrebooked
                                   ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
@@ -10551,7 +10551,7 @@ export default function MerchantDashboardPage() {
                     {/* Optional Custom / Extra Service Input */}
                     <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
                       <span className="block text-[10px] font-bold text-[#176B65]">
-                        ➕ Custom / Extra Service (Optional — alag se kuch karaya ho)
+                        ➕ Custom / Extra Service (Optional — if anything extra was availed)
                       </span>
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <input
@@ -10594,62 +10594,31 @@ export default function MerchantDashboardPage() {
 
                   {/* RIGHT COLUMN: Amount, Payment Mode & Finalize */}
                   <div className="lg:col-span-5 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm lg:sticky lg:top-20">
-                  {/* 2. Total Amount Input */}
+                  {/* 2. Total Amount (Auto-Calculated & Fixed) */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-bold text-[#283B3D]">
-                        Total Bill Amount (Kitna Paisa Hua?)
+                        Total Bill Amount
                       </label>
-                      <span className="text-[11px] font-bold text-emerald-700">
-                        {billAmount ? `Total: ₹${Number(billAmount).toLocaleString('en-IN')}` : 'Optional / Can skip'}
+                      <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
+                        🔒 Auto-Calculated (Fixed)
                       </span>
                     </div>
 
-                    <div className="relative">
-                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
-                        ₹
-                      </div>
-                      <input
-                        type="number"
-                        min={0}
-                        max={500000}
-                        placeholder="0"
-                        value={billAmount}
-                        onChange={(e) => setBillAmount(e.target.value)}
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl pl-8 pr-4 py-3 text-lg font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    {/* Quick Preset Amount Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="text-[10px] text-slate-400 font-bold mr-1">Presets:</span>
-                      {[100, 150, 200, 250, 350, 500, 750, 1000].map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setBillAmount(String(amt))}
-                          className={`px-2.5 py-1 rounded-xl text-xs font-token font-bold transition-all cursor-pointer ${billAmount === String(amt)
-                              ? 'bg-[#176B65] text-white shadow-xs'
-                              : 'bg-white border border-[#DCE9E3] text-[#283B3D] hover:bg-slate-50'
-                            }`}
-                        >
-                          ₹{amt}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setBillAmount('')}
-                        className="px-2 py-1 rounded-xl text-[10px] font-bold text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                      >
-                        Clear
-                      </button>
+                    <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center justify-between">
+                      <span className="text-xl font-token font-black text-[#283B3D]">
+                        ₹{Number(billAmount || 0).toLocaleString('en-IN')}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-500">
+                        Pre-booked + Extra Services
+                      </span>
                     </div>
                   </div>
 
                   {/* 3. Payment Mode Selector with Udhaar / Khata Support (BRD FR-712) */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold text-[#283B3D]">
-                      Payment Mode (Paisa Kaise Diya?)
+                      Payment Mode
                     </label>
 
                     {/* Mobile: Compact Dropdown */}
@@ -10663,10 +10632,10 @@ export default function MerchantDashboardPage() {
                         }}
                         className="w-full appearance-none bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-3 pr-9 text-xs font-black text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
                       >
-                        <option value="CASH">💵 Cash (Naqad) — Direct cash handed</option>
+                        <option value="CASH">💵 Cash — Direct cash handed</option>
                         <option value="UPI">📱 UPI / QR — GPay / PhonePe / Paytm</option>
-                        <option value="PENDING">⏳ Full Udhaar — 100% Khata (Pay Later)</option>
-                        <option value="PARTIAL">⚖️ Partial + Udhaar — Kuch diya, baaki udhaar</option>
+                        <option value="PENDING">⏳ Credit / Pay Later — 100% Ledger Due</option>
+                        <option value="PARTIAL">⚖️ Partial + Credit — Paid part, rest due</option>
                       </select>
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
                         <ChevronDown className="w-4 h-4" />
@@ -10676,10 +10645,10 @@ export default function MerchantDashboardPage() {
                     {/* Laptop / Desktop: Card Grid */}
                     <div className="hidden sm:grid sm:grid-cols-2 gap-2">
                       {[
-                        { id: 'CASH', label: 'Cash (Naqad)', icon: '💵', desc: 'Direct cash handed' },
+                        { id: 'CASH', label: 'Cash', icon: '💵', desc: 'Direct cash handed' },
                         { id: 'UPI', label: 'UPI / QR', icon: '📱', desc: 'GPay / PhonePe / Paytm' },
-                        { id: 'PENDING', label: 'Full Udhaar', icon: '⏳', desc: '100% Khata (Pay Later)' },
-                        { id: 'PARTIAL', label: 'Partial + Udhaar', icon: '⚖️', desc: 'Kuch diya, baaki udhaar' }
+                        { id: 'PENDING', label: 'Credit (Pay Later)', icon: '⏳', desc: '100% Ledger Due' },
+                        { id: 'PARTIAL', label: 'Partial + Credit', icon: '⚖️', desc: 'Paid part, rest due' }
                       ].map((mode) => (
                         <button
                           key={mode.id}
@@ -10716,7 +10685,7 @@ export default function MerchantDashboardPage() {
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                              Amount Paid Now (₹ Abhi Diya) *
+                              Amount Paid Now (₹) *
                             </label>
                             <input
                               type="number"
@@ -10791,9 +10760,9 @@ export default function MerchantDashboardPage() {
                       className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
                     >
                       {(() => {
-                        if (!isGroupBooking) return "Skip Billing (Bina Bill / ₹0 Me Complete Karo)";
-                        if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (Baaki ${Math.max(0, totalGroupCount - 1)} Alag)`;
-                        if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (Baaki ${Math.max(0, totalGroupCount - partialSelectedCount)} Alag)`;
+                        if (!isGroupBooking) return "Skip Billing (Complete without Bill / ₹0)";
+                        if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (${Math.max(0, totalGroupCount - 1)} Remaining)`;
+                        if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (${Math.max(0, totalGroupCount - partialSelectedCount)} Remaining)`;
                         return `Skip Billing for Full Group (${totalGroupCount} Persons)`;
                       })()}
                     </button>
@@ -11668,7 +11637,7 @@ export default function MerchantDashboardPage() {
                     {[
                       'Thank you for your visit and kind feedback! We look forward to serving you again.',
                       'Thank you for your feedback! We have noted this and improved our pace.',
-                      'Shukriya ji! Aapki suvidha aur time bachana hamari priority hai.'
+                      'Thank you! Saving your time and providing great service is our priority.'
                     ].map((template) => (
                       <button
                         key={template}
@@ -12343,7 +12312,7 @@ export default function MerchantDashboardPage() {
                             Shop Profile / Cover Photo
                           </span>
                           <p className="text-xs text-slate-500 mt-1">
-                            Ye photo aapki shop card aur main cover banner par customers ko dikhegi.
+                            This photo will be displayed to customers on your shop card and main cover banner.
                           </p>
                         </div>
 
@@ -12389,7 +12358,7 @@ export default function MerchantDashboardPage() {
                       <div className="text-center sm:text-left">
                         <h4 className="text-xs font-black uppercase tracking-wider text-[#176B65]">Upload Work Showcase Photos (Multiple)</h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Apne kaam, haircuts, chairs aur services ki multiple photos gallery me add karein (ye profile photo par nahi jayengi).
+                          Add multiple photos of your work, haircuts, chairs, and services to the gallery (these won&apos;t replace your profile photo).
                         </p>
                       </div>
 
@@ -12936,11 +12905,11 @@ export default function MerchantDashboardPage() {
                 {khataEntryType === 'PAYMENT' && (
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold text-[#283B3D]">
-                      Payment Mode (Kisme Diya?)
+                      Payment Mode
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { id: 'CASH', label: 'Cash (Naqad)', icon: '💵' },
+                        { id: 'CASH', label: 'Cash', icon: '💵' },
                         { id: 'UPI', label: 'UPI (GPay/PhonePe)', icon: '📱' }
                       ].map((m) => (
                         <button
@@ -13925,7 +13894,7 @@ export default function MerchantDashboardPage() {
                       <div className="space-y-1">
                         <h4 className="font-bold text-sm text-[#283B3D]">Customer Has Not Submitted a Review Yet</h4>
                         <p className="text-xs text-slate-500 font-medium">
-                          Is customer ne abhi tak visit complete hone ke baad rating/feedback darj nahi kiya hai.
+                          This customer has not submitted a rating or feedback after completing their visit yet.
                         </p>
                       </div>
 

@@ -495,7 +495,7 @@ function ShopsDirectoryContent() {
                 <div className="space-y-1.5">
                   <h3 className="text-xl font-black text-[#283B3D]">No Favorite Places Yet</h3>
                   <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto leading-relaxed">
-                    Aapne abhi tak koi shop ya clinic favorite mark nahi kiya hai. Kisi bhi shop par heart (❤️) icon tap karke use yahan save kar sakte hain.
+                    You haven&apos;t marked any shop or clinic as a favorite yet. Tap the heart (❤️) icon on any shop to save it here.
                   </p>
                 </div>
                 <div className="pt-2">

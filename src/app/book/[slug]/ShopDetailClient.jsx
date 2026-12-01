@@ -847,7 +847,7 @@ export default function ShopDetailClient() {
     }
 
     if (!customerName.trim()) {
-      setErrorMsg("Kripya apna Pura Naam bharein.");
+      setErrorMsg("Please enter your full name.");
       return;
     }
 
@@ -856,7 +856,7 @@ export default function ShopDetailClient() {
     if (customerAge && String(customerAge).trim()) {
       const ageNum = parseInt(customerAge, 10);
       if (isNaN(ageNum) || ageNum < 5 || ageNum > 115) {
-        setErrorMsg("Kripya sahi age (umar) darj karein (5 se 115 saal).");
+        setErrorMsg("Please enter a valid age (5 to 115 years).");
         return;
       }
       finalAge = ageNum;
@@ -869,7 +869,7 @@ export default function ShopDetailClient() {
     // Strict customer authentication check: Block dummy number bookings without login!
     if (!isCustomerAuthenticated || !token || (!loggedIn && role !== 'CUSTOMER') || role === 'MERCHANT') {
       setIsCustomerAuthenticated(false);
-      setErrorMsg("Kripya token book karne ke liye pehle Login ya Register karein. Bina login ke dummy data se booking allowed nahi hai.");
+      setErrorMsg("Please login or register first to book a token. Dummy data bookings are not allowed.");
       return;
     }
 
@@ -1151,21 +1151,21 @@ export default function ShopDetailClient() {
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 bg-amber-100/70 px-2.5 py-0.5 rounded-full inline-block">
               Registration Pending
             </span>
-            <h2 className="text-xl font-black text-[#283B3D]">Dukan Abhi Darj (Register) Nahi Hui Hai</h2>
+            <h2 className="text-xl font-black text-[#283B3D]">Shop Not Registered Yet</h2>
             <p className="text-xs text-[#283B3D]/70 font-medium">
-              Aap jis dukan ka link khol rahe hain (<span className="font-mono font-bold text-[#176B65]">{slug}</span>), shopkeeper ne abhi uski details fill nahi ki hain.
+              The shop link you opened (<span className="font-mono font-bold text-[#176B65]">{slug}</span>) hasn&apos;t been set up by the shopkeeper yet.
             </p>
           </div>
           <div className="p-3.5 bg-[#F3F1E9]/70 rounded-2xl text-xs font-semibold text-[#283B3D]/80 border border-[#DCE9E3] text-left space-y-1">
             <span className="font-bold text-[#176B65] block">💡 Shopkeeper ke liye:</span>
-            <span>Agar aap is dukan ke maalik hain, toh pehle apni dukan ka naam, category, pata aur operating hours darj karein taaki grahak digital token le sakein.</span>
+            <span>If you own this shop, please register your shop name, category, address, and operating hours first so customers can book digital tokens.</span>
           </div>
           <div className="space-y-2 pt-2">
             <Link
               href="/merchant/register"
               className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
-              <span>+ Dukan Register Karein (Merchant)</span>
+              <span>+ Register Shop (Merchant)</span>
             </Link>
             <Link
               href="/"
@@ -1697,7 +1697,7 @@ export default function ShopDetailClient() {
                           <textarea
                             value={replyInputText}
                             onChange={(e) => setReplyInputText(e.target.value)}
-                            placeholder={replyAuthorRole === 'MERCHANT' ? "Dukan ki taraf se reply..." : "Apna comment likhein..."}
+                            placeholder={replyAuthorRole === 'MERCHANT' ? "Reply from shop..." : "Write your comment..."}
                             rows={2}
                             className="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-medium text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                           />
@@ -1754,7 +1754,7 @@ export default function ShopDetailClient() {
               </div>
             ) : (
               <div className="text-center py-5 px-3 bg-slate-50/70 rounded-2xl border border-dashed border-[#DCE9E3] space-y-1">
-                <p className="text-xs font-bold text-[#283B3D]">⭐ 0 Reviews (Abhi tak koi review nahi aaya)</p>
+                <p className="text-xs font-bold text-[#283B3D]">⭐ 0 Reviews (No reviews yet)</p>
                 <p className="text-[10px] text-slate-500 font-medium">
                   Service poori hone ke baad customer ka review aur live star rating yahan calculate hogi.
                 </p>
@@ -1821,7 +1821,7 @@ export default function ShopDetailClient() {
                   Log In to Book Your Digital Token
                 </h2>
                 <p className="text-xs text-[#283B3D]/70 font-medium max-w-md mx-auto leading-relaxed">
-                  Bina customer login ya registration ke dummy number se token pass generate nahi kiya ja sakta. Kripya continue karne ke liye apna account verify karein.
+                  Token passes cannot be generated without customer login or registration. Please verify your account to continue.
                 </p>
               </div>
 
@@ -2595,7 +2595,7 @@ export default function ShopDetailClient() {
                     rows={3}
                     value={newReviewComment}
                     onChange={(e) => setNewReviewComment(e.target.value)}
-                    placeholder="Service kesi lagi? Timing kesa raha? Apna feedback share karein..."
+                    placeholder="How was the service and wait time? Share your feedback..."
                     className="w-full p-3 rounded-xl border border-[#DCE9E3] bg-slate-50 text-xs font-medium text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                   />
                 </div>

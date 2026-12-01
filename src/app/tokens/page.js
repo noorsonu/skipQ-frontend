@@ -1454,7 +1454,7 @@ export default function MyTokensPage() {
           <button
             onClick={handleClearDeviceCache}
             className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl bg-white border border-rose-200 shadow-xs text-xs font-bold text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-            title="Phone me saved purana cache aur test tokens saaf karein"
+            title="Clear old cached and test tokens saved on this device"
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-500" />
             <span className="hidden sm:inline">Reset Storage</span>
@@ -1694,7 +1694,7 @@ export default function MyTokensPage() {
                               <span className="text-sm">📒</span>
                               <div>
                                 <span className="font-bold block">
-                                  Store Khata: ₹{getCustomerKhataDue(token).toLocaleString('en-IN')} pending balance
+                                  Store Credit: ₹{getCustomerKhataDue(token).toLocaleString('en-IN')} pending balance
                                 </span>
                                 <span className="text-[10px] text-rose-700 block">
                                   Can be settled at the counter via Cash or UPI
@@ -1702,7 +1702,7 @@ export default function MyTokensPage() {
                               </div>
                             </div>
                             <span className="text-[10px] font-black uppercase tracking-wider bg-white text-rose-700 px-2 py-0.5 rounded-full border border-rose-200 shrink-0">
-                              Khata Due
+                              Balance Due
                             </span>
                           </div>
                         )}
@@ -1920,7 +1920,7 @@ export default function MyTokensPage() {
                             type="button"
                             onClick={() => handleCompleteAndRate(token)}
                             className="col-span-2 py-2.5 px-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs active:scale-98"
-                            title="Aapki service complete ho gayi? Tap karke shop ko rating aur review dein"
+                            title="Service completed? Tap to rate and review this shop"
                           >
                             <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
                             <span>Service Ho Gayi? Rating Dein ⭐</span>
