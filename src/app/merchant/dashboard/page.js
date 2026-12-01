@@ -1419,6 +1419,27 @@ export default function MerchantDashboardPage() {
           const servs = loadShopServices(parsed);
           setShopServicesList(servs);
 
+          // Sync Rate Card & Prices bidirectionally with Cloud Database
+          if (parsed.slug) {
+            shopApi.getShopBySlug(parsed.slug).then(sRes => {
+              const cloudShop = sRes?.data?.data;
+              if (!cloudShop) return;
+              if (cloudShop.servicesJson) {
+                try {
+                  const cloudServs = JSON.parse(cloudShop.servicesJson);
+                  if (Array.isArray(cloudServs) && cloudServs.length > 0) {
+                    setShopServicesList(cloudServs);
+                    localStorage.setItem(getServicesStorageKey(parsed), JSON.stringify(cloudServs));
+                    return;
+                  }
+                } catch (e) {}
+              }
+              if (cloudShop.id && Array.isArray(servs) && servs.length > 0) {
+                shopApi.updateServices(cloudShop.id, servs).catch(() => {});
+              }
+            }).catch(() => {});
+          }
+
           // Load Shop & Work Photos
           const photos = loadShopPhotos(parsed);
           setShopPhotosList(photos);
@@ -2301,6 +2322,9 @@ export default function MerchantDashboardPage() {
         localStorage.setItem(getServicesStorageKey(activeShop), JSON.stringify(updated));
         window.dispatchEvent(new Event('storage'));
       } catch (e) { }
+      if (activeShop.id && String(activeShop.id).includes('-')) {
+        shopApi.updateServices(activeShop.id, updated).catch(() => {});
+      }
     }
   };
 

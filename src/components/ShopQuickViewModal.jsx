@@ -58,21 +58,29 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
 
       const slug = (shop.slug || 'shop').toLowerCase();
 
-      // 1. Load Services & Rate Card (Prices configured by shopkeeper)
-      try {
-        const servKey = `ak_shop_services_${slug}`;
-        const savedServs = localStorage.getItem(servKey);
-        if (savedServs) {
-          const parsed = JSON.parse(savedServs);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setShopServices(parsed.filter(s => s.active !== false));
-          } else {
-            setShopServices([]);
+      // 1. Load Services & Rate Card (Cloud DB servicesJson first, then local storage)
+      let loadedServices = [];
+      if (shop.servicesJson) {
+        try {
+          const parsedCloud = JSON.parse(shop.servicesJson);
+          if (Array.isArray(parsedCloud) && parsedCloud.length > 0) {
+            loadedServices = parsedCloud.filter(s => s.active !== false);
           }
-        } else {
-          setShopServices([]);
-        }
-      } catch (e) { setShopServices([]); }
+        } catch (e) {}
+      }
+      if (loadedServices.length === 0) {
+        try {
+          const servKey = `ak_shop_services_${slug}`;
+          const savedServs = localStorage.getItem(servKey);
+          if (savedServs) {
+            const parsed = JSON.parse(savedServs);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              loadedServices = parsed.filter(s => s.active !== false);
+            }
+          }
+        } catch (e) {}
+      }
+      setShopServices(loadedServices);
 
       // 2. Load Photos uploaded by shopkeeper
       try {
