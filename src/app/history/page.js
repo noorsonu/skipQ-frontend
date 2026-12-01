@@ -3,8 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { 
-  History, Store, Calendar, Clock, Ticket, ArrowRight, RotateCw, 
+import {
+  History, Store, Calendar, Clock, Ticket, ArrowRight, RotateCw,
   MapPin, CheckCircle2, ChevronRight, X, Sparkles, Star, AlertTriangle,
   Receipt, CreditCard, Banknote, ShieldAlert, Search, Heart
 } from 'lucide-react';
@@ -16,7 +16,7 @@ import { getFavoriteShopSlugs } from '@/lib/favorites';
 function getPaymentInfo(item) {
   const total = Number(item.amount || item.billAmount || item.totalAmount || 0);
   const mode = String(item.paymentMode || item.billPaymentMode || '').toUpperCase();
-  
+
   // Check if shop khata ledger has pending due for this customer
   let khataDue = 0;
   if (typeof window !== 'undefined') {
@@ -34,7 +34,7 @@ function getPaymentInfo(item) {
             }
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
   }
 
@@ -64,9 +64,11 @@ function getPaymentInfo(item) {
   let statusBadge = 'FULL_PAID'; // 'FULL_PAID' | 'PARTIAL' | 'UDHAAR' | 'FREE'
 
   if (due > 0 && paid > 0) {
+    statusLabel = 'Partially Paid (Udhaar)';
     statusLabel = 'Partially Paid (Balance Due)';
     statusBadge = 'PARTIAL';
   } else if (due > 0 && paid === 0) {
+    statusLabel = 'Full Udhaar (Unpaid)';
     statusLabel = 'Credit / Pay Later (Unpaid)';
     statusBadge = 'UDHAAR';
   } else if (total === 0) {
@@ -138,7 +140,7 @@ export default function ServiceHistoryPage() {
               });
             }
           }
-        } catch (e) {}
+        } catch (e) { }
 
         try {
           const raw = localStorage.getItem('ak_my_tokens');
@@ -152,7 +154,7 @@ export default function ServiceHistoryPage() {
               });
             }
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // Sort newest first
@@ -175,8 +177,8 @@ export default function ServiceHistoryPage() {
     const q = search.toLowerCase().trim();
     const sName = (item.shopName || '').toLowerCase();
     const tokenNo = (item.tokenNumber || '').toLowerCase();
-    const services = Array.isArray(item.servicesOpted) 
-      ? item.servicesOpted.join(' ').toLowerCase() 
+    const services = Array.isArray(item.servicesOpted)
+      ? item.servicesOpted.join(' ').toLowerCase()
       : String(item.servicesOpted || '').toLowerCase();
     return sName.includes(q) || tokenNo.includes(q) || services.includes(q);
   });
@@ -190,6 +192,7 @@ export default function ServiceHistoryPage() {
             My Service History
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+            Review your past shop visits, payments, udhaar ledger, and re-book with 1 click.
             Review your past shop visits, payments, credit ledger, and re-book with 1 click.
           </p>
         </div>
@@ -249,6 +252,7 @@ export default function ServiceHistoryPage() {
           <div className="space-y-1.5">
             <h3 className="text-xl font-black text-[#283B3D]">No Service History Yet</h3>
             <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto leading-relaxed">
+              Aapne abhi tak koi service visit complete nahi ki hai. Jab aap kisi shop ya clinic par token complete karwayenge to unki history yahan dikhegi.
               You haven&apos;t completed any service visits yet. Once you complete a token at any shop or clinic, your history will appear here.
             </p>
           </div>
@@ -285,12 +289,12 @@ export default function ServiceHistoryPage() {
           {filteredHistory.map((item, idx) => {
             const dateStr = item.completedAt || item.servedAt || item.createdAt
               ? new Date(item.completedAt || item.servedAt || item.createdAt).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                })
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })
               : 'Recent Visit';
 
             const shopSlug = item.shopSlug || (item.shopName || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -351,6 +355,7 @@ export default function ServiceHistoryPage() {
                       <div className="flex items-center justify-between text-xs font-bold pt-1.5 border-t border-rose-200 text-rose-800">
                         <span className="flex items-center gap-1">
                           <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                          <span>Udhaar / Due Remaining:</span>
                           <span>Pending Credit (Due Remaining):</span>
                         </span>
                         <span className="font-mono text-sm bg-rose-100 text-rose-900 px-2 py-0.5 rounded-lg border border-rose-200">
@@ -446,9 +451,9 @@ export default function ServiceHistoryPage() {
                   <span className="font-semibold text-[#283B3D]">
                     {selectedVisit.completedAt || selectedVisit.servedAt || selectedVisit.createdAt
                       ? new Date(selectedVisit.completedAt || selectedVisit.servedAt || selectedVisit.createdAt).toLocaleString('en-IN', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short'
-                        })
+                        dateStyle: 'medium',
+                        timeStyle: 'short'
+                      })
                       : 'Recent Visit'}
                   </span>
                 </div>
@@ -490,10 +495,12 @@ export default function ServiceHistoryPage() {
                     {pay.due > 0 ? (
                       <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
                         <div className="flex items-center justify-between text-rose-900 font-black">
+                          <span>Pending Udhaar (Due Amount):</span>
                           <span>Pending Credit (Due Amount):</span>
                           <span className="font-mono text-base">₹{pay.due.toLocaleString('en-IN')}</span>
                         </div>
                         <p className="text-[11px] text-rose-700 font-medium">
+                          ⚠️ This pending balance is recorded under your registered mobile in the shop's Khata ledger. You can settle it at the shop counter on your next visit.
                           ⚠️ This pending balance is recorded under your registered mobile in the shop&apos;s Credit ledger. You can settle it at the shop counter on your next visit.
                         </p>
                       </div>

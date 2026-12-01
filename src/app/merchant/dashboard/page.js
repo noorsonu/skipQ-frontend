@@ -3677,6 +3677,17 @@ export default function MerchantDashboardPage() {
     const pa = (a.customerPhone || '').replace(/\D/g, '').slice(-10);
     const pb = (b.customerPhone || '').replace(/\D/g, '').slice(-10);
     if (pa && pb && pa.length === 10 && pa !== '0000000000' && pa === pb) return true;
+
+    // Fallback for split walk-in group tokens like "Walk-in Guest (#1/4)" & "(#2/4)"
+    const ma = String(a.customerName || '').match(/\(#\d+\/(\d+)\)/);
+    const mb = String(b.customerName || '').match(/\(#\d+\/(\d+)\)/);
+    if (ma && mb && ma[1] === mb[1] && Number(ma[1]) > 1) {
+      const baseA = getCleanGroupBaseName(a.customerName).toLowerCase();
+      const baseB = getCleanGroupBaseName(b.customerName).toLowerCase();
+      if (baseA && baseA === baseB && (a.customerPhone || 'Offline') === (b.customerPhone || 'Offline')) {
+        return true;
+      }
+    }
     return false;
   };
 
@@ -3789,12 +3800,15 @@ export default function MerchantDashboardPage() {
     const inProgressCount = chairMembers.length + waitingMembers.length;
     const hasPendingMembers = inProgressCount > 0;
     const isMergedGroupToken = (targetToken.groupSize || 1) > 1;
+    const parsedGroupTotalMatch = String(targetToken.customerName || '').match(/\(#\d+\/(\d+)\)/);
+    const parsedGroupTotal = parsedGroupTotalMatch ? parseInt(parsedGroupTotalMatch[1], 10) : 0;
     const totalGroupCount = Math.max(
       readyMembers.length + inProgressCount,
       targetToken.totalGroupSize || 0,
+      parsedGroupTotal || 0,
       targetToken.groupSize || 1
     );
-    const isGroup = readyMembers.length > 1 || hasPendingMembers || isMergedGroupToken;
+    const isGroup = readyMembers.length > 1 || hasPendingMembers || isMergedGroupToken || totalGroupCount > 1;
     const canFullGroupBill = !hasPendingMembers && (readyMembers.length > 1 || isMergedGroupToken);
 
     return {
@@ -4497,7 +4511,8 @@ export default function MerchantDashboardPage() {
     const currentHour = new Date().getHours();
 
     if (tokenGenerationMode === 'INDIVIDUAL' && count > 1) {
-      // Generate multiple individual consecutive tokens
+      // Generate multiple individual consecutive tokens linked by a shared groupId
+      const walkinGroupId = `wg-${Date.now()}-${startNum}`;
       const newTokens = [];
       for (let i = 0; i < count; i++) {
         const tokenNum = `${prefix}-${(startNum + i).toString().padStart(3, '0')}`;
@@ -4512,6 +4527,7 @@ export default function MerchantDashboardPage() {
           : baseDuration;
         newTokens.push({
           id: `walkin-${Date.now()}-${i}`,
+          groupId: walkinGroupId,
           tokenNumber: tokenNum,
           customerName: `${baseName} (#${i + 1}/${count})`,
           customerPhone: basePhone,
@@ -4539,6 +4555,7 @@ export default function MerchantDashboardPage() {
         const currentTokens = storedStr ? JSON.parse(storedStr) : [];
         const walkinEntries = newTokens.map(tok => ({
           id: tok.id,
+          groupId: tok.groupId,
           shopSlug: activeShop?.slug,
           shopName: activeShop?.name,
           displayToken: tok.tokenNumber,
@@ -4546,6 +4563,7 @@ export default function MerchantDashboardPage() {
           customerName: tok.customerName,
           customerPhone: tok.customerPhone,
           groupSize: tok.groupSize,
+          totalGroupSize: tok.totalGroupSize,
           customerPurpose: tok.service,
           status: 'WAITING',
           createdAt: nowIso
