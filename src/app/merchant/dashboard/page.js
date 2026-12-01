@@ -8956,13 +8956,24 @@ export default function MerchantDashboardPage() {
                           -
                         </button>
                         <input
-                          type="number"
-                          min={1}
-                          max={99}
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={2}
                           value={walkinGroupSize}
                           onChange={(e) => {
-                            const val = parseInt(e.target.value, 10);
-                            setWalkinGroupSize(isNaN(val) || val < 1 ? 1 : Math.min(99, val));
+                            const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                            if (digits === '') {
+                              setWalkinGroupSize('');
+                              return;
+                            }
+                            const val = parseInt(digits, 10);
+                            setWalkinGroupSize(val < 1 ? 1 : Math.min(99, val));
+                          }}
+                          onBlur={() => {
+                            if (walkinGroupSize === '' || Number(walkinGroupSize) < 1) {
+                              setWalkinGroupSize(1);
+                            }
                           }}
                           className="w-12 text-center bg-transparent font-black text-sm text-[#283B3D] focus:outline-none"
                         />
