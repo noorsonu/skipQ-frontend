@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { 
-  Ticket, Clock, CheckCircle2, RefreshCw, Store, Users, 
+import {
+  Ticket, Clock, CheckCircle2, RefreshCw, Store, Users,
   MapPin, Zap, XCircle, AlertCircle, Compass, Volume2, VolumeX, Radio, BellRing,
   AlertTriangle, History, ArrowRight, Trash2, Phone, Hourglass, Plus, Minus,
   Navigation, ArrowUpRight, Share2, Star
@@ -69,7 +69,7 @@ const getCustomerKhataDue = (token) => {
         if (match && match.totalPending > 0) return match.totalPending;
       }
     }
-  } catch (e) {}
+  } catch (e) { }
   return 0;
 };
 
@@ -143,20 +143,20 @@ const AnimatedRatingFace = ({ rating }) => {
         <path d="M 72 32 Q 64 38 58 36" stroke="#9F1239" strokeWidth="3" strokeLinecap="round" fill="none" />
         <path d="M 30 42 Q 36 36 42 42" stroke="#9F1239" strokeWidth="3.5" strokeLinecap="round" fill="none" />
         <path d="M 58 42 Q 64 36 70 42" stroke="#9F1239" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-        <motion.ellipse 
-          cx="33" 
-          cy="52" 
-          rx="3" 
-          ry="6" 
+        <motion.ellipse
+          cx="33"
+          cy="52"
+          rx="3"
+          ry="6"
           fill="#38BDF8"
           animate={{ y: [0, 16, 22], opacity: [0, 1, 0] }}
           transition={{ repeat: Infinity, duration: 1.2, ease: "easeIn" }}
         />
-        <motion.ellipse 
-          cx="67" 
-          cy="52" 
-          rx="3" 
-          ry="6" 
+        <motion.ellipse
+          cx="67"
+          cy="52"
+          rx="3"
+          ry="6"
           fill="#38BDF8"
           animate={{ y: [0, 16, 22], opacity: [0, 1, 0] }}
           transition={{ repeat: Infinity, duration: 1.2, ease: "easeIn", delay: 0.3 }}
@@ -466,7 +466,7 @@ export default function MyTokensPage() {
                 lt.peopleAhead = bToken.waitingAhead;
               }
             }
-          } catch (e) {}
+          } catch (e) { }
         }
 
         remainingScopedLocal.push(lt);
@@ -642,7 +642,7 @@ export default function MyTokensPage() {
               }
             }
           }
-        } catch (err) {}
+        } catch (err) { }
       }
       loadTokens();
     };
@@ -685,7 +685,7 @@ export default function MyTokensPage() {
                   const myNum = tk.tokenNumber || 0;
 
                   const isMyTurnNow = (servingDisplay && servingDisplay === tk.displayToken) ||
-                                     (servingNum > 0 && myNum > 0 && servingNum === myNum);
+                    (servingNum > 0 && myNum > 0 && servingNum === myNum);
 
                   let newPeopleAhead = tk.peopleAhead;
                   if (myNum > 0 && servingNum > 0) {
@@ -798,8 +798,8 @@ export default function MyTokensPage() {
   const handleConfirmCancel = async () => {
     if (!tokenToCancel) return;
 
-    const finalReason = cancelReason === 'Other' 
-      ? (customReason.trim() || 'Other reason') 
+    const finalReason = cancelReason === 'Other'
+      ? (customReason.trim() || 'Other reason')
       : cancelReason;
 
     const targetToken = tokenToCancel;
@@ -1097,9 +1097,9 @@ export default function MyTokensPage() {
 
     try {
       if (token.shopId && token.id && String(token.id).length > 20) {
-        queueApi.completeToken(token.shopId, token.id).catch(() => {});
+        queueApi.completeToken(token.shopId, token.id).catch(() => { });
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const currentPhoneRaw = typeof window !== 'undefined' ? localStorage.getItem('ak_phone') : null;
     const cleanPhone = normalizePhone(currentPhoneRaw);
@@ -1240,7 +1240,7 @@ export default function MyTokensPage() {
           const updatedM = [newMReview, ...existingM.filter(r => String(r.tokenId) !== String(tokenToReview.id))];
           localStorage.setItem(mKey, JSON.stringify(updatedM));
           window.dispatchEvent(new Event('storage'));
-        } catch (e) {}
+        } catch (e) { }
       }
 
       setReviewSuccessMsg(`Thank you! Your ${ratingStars}-star rating for ${tokenToReview.shopName || 'the store'} was submitted.`);
@@ -1256,7 +1256,7 @@ export default function MyTokensPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 pb-16 pt-6">
-      
+
       {/* Offline Connectivity Warning Bar */}
       {!isOnline && (
         <motion.div
@@ -1273,7 +1273,7 @@ export default function MyTokensPage() {
           </span>
         </motion.div>
       )}
-      
+
       {/* High-Impact Alert Banner When Customer's Turn is Called */}
       <AnimatePresence>
         {calledTokenAlert && (
@@ -1421,11 +1421,10 @@ export default function MyTokensPage() {
               }
             }}
             title={soundEnabled ? "Turn Alerts: Sound ON (Click to Test / Mute)" : "Turn Alerts: Muted (Click to Turn ON)"}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-              soundEnabled
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-xs'
-                : 'bg-white text-slate-500 border-[#DCE9E3] hover:bg-slate-50'
-            }`}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${soundEnabled
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-xs'
+              : 'bg-white text-slate-500 border-[#DCE9E3] hover:bg-slate-50'
+              }`}
           >
             {soundEnabled ? (
               <>
@@ -1470,17 +1469,15 @@ export default function MyTokensPage() {
           <button
             type="button"
             onClick={() => setActiveTab('active')}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'active'
-                ? 'bg-[#176B65] text-white shadow-sm'
-                : 'bg-white text-[#283B3D] border border-[#DCE9E3] hover:border-[#176B65]'
-            }`}
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'active'
+              ? 'bg-[#176B65] text-white shadow-sm'
+              : 'bg-white text-[#283B3D] border border-[#DCE9E3] hover:border-[#176B65]'
+              }`}
           >
             <Ticket className="w-4 h-4 shrink-0" />
             <span className="truncate">Active In Queue</span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-black shrink-0 ${
-              activeTab === 'active' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-            }`}>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-black shrink-0 ${activeTab === 'active' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+              }`}>
               {tokens.length}
             </span>
           </button>
@@ -1488,17 +1485,15 @@ export default function MyTokensPage() {
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === 'history'
-                ? 'bg-[#176B65] text-white shadow-sm'
-                : 'bg-white text-[#283B3D] border border-[#DCE9E3] hover:border-[#176B65]'
-            }`}
+            className={`flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-5 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'history'
+              ? 'bg-[#176B65] text-white shadow-sm'
+              : 'bg-white text-[#283B3D] border border-[#DCE9E3] hover:border-[#176B65]'
+              }`}
           >
             <History className="w-4 h-4 shrink-0" />
             <span className="truncate">Visit History</span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-black shrink-0 ${
-              activeTab === 'history' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-            }`}>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-black shrink-0 ${activeTab === 'history' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+              }`}>
               {historyTokens.length}
             </span>
           </button>
@@ -1557,9 +1552,9 @@ export default function MyTokensPage() {
                   const allPartyTokens = token.allTokens || (
                     (token.groupId || (token.groupSize > 1 && token.customerPhone))
                       ? tokens.filter(sibling => (token.groupId && sibling.groupId === token.groupId) || (token.groupSize > 1 && sibling.customerPhone === token.customerPhone && sibling.shopSlug === token.shopSlug)).map((s, sIdx) => ({
-                          displayToken: s.displayToken || `#${s.tokenNumber}`,
-                          customerName: s.customerName || `Person #${sIdx + 1}`
-                        }))
+                        displayToken: s.displayToken || `#${s.tokenNumber}`,
+                        customerName: s.customerName || `Person #${sIdx + 1}`
+                      }))
                       : []
                   );
 
@@ -1570,13 +1565,12 @@ export default function MyTokensPage() {
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.9 }}
-                      className={`urban-card rounded-3xl p-6 shadow-sm transition-all space-y-5 flex flex-col justify-between border ${
-                        isServing 
-                          ? 'border-2 border-emerald-500 bg-emerald-50/20 shadow-lg' 
-                          : isSkipped
+                      className={`urban-card rounded-3xl p-6 shadow-sm transition-all space-y-5 flex flex-col justify-between border ${isServing
+                        ? 'border-2 border-emerald-500 bg-emerald-50/20 shadow-lg'
+                        : isSkipped
                           ? 'border-2 border-amber-400 bg-amber-50/20 shadow-md'
                           : 'border-[#DCE9E3]'
-                      }`}
+                        }`}
                     >
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
@@ -1597,13 +1591,12 @@ export default function MyTokensPage() {
                             </button>
                           </div>
 
-                          <span className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border flex items-center gap-1.5 ${
-                            isServing
-                              ? 'bg-emerald-600 text-white border-emerald-600 animate-pulse'
-                              : isSkipped
+                          <span className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border flex items-center gap-1.5 ${isServing
+                            ? 'bg-emerald-600 text-white border-emerald-600 animate-pulse'
+                            : isSkipped
                               ? 'bg-amber-600 text-white border-amber-600'
                               : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          }`}>
+                            }`}>
                             <span className={`w-2 h-2 rounded-full ${isServing ? 'bg-white animate-ping' : isSkipped ? 'bg-white' : 'bg-emerald-500 animate-ping'}`}></span>
                             <span>{isServing ? 'SERVING NOW' : isSkipped ? 'TURN PASSED' : (token.status || 'ACTIVE')}</span>
                           </span>
@@ -1624,9 +1617,8 @@ export default function MyTokensPage() {
                             )}
                           </div>
                           <div className="text-right">
-                            <span className={`font-token text-4xl font-bold tracking-tight ${
-                              isServing ? 'text-emerald-700' : isSkipped ? 'text-amber-700' : 'text-[#176B65]'
-                            }`}>
+                            <span className={`font-token text-4xl font-bold tracking-tight ${isServing ? 'text-emerald-700' : isSkipped ? 'text-amber-700' : 'text-[#176B65]'
+                              }`}>
                               {token.displayToken || `#${token.tokenNumber || '1'}`}
                             </span>
                             <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
@@ -1652,11 +1644,10 @@ export default function MyTokensPage() {
                                 return (
                                   <span
                                     key={gIdx}
-                                    className={`px-2.5 py-1 rounded-xl text-xs font-black border transition-all ${
-                                      isCurrent
-                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                                        : 'bg-white text-[#283B3D] border-[#DCE9E3]'
-                                    }`}
+                                    className={`px-2.5 py-1 rounded-xl text-xs font-black border transition-all ${isCurrent
+                                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                      : 'bg-white text-[#283B3D] border-[#DCE9E3]'
+                                      }`}
                                   >
                                     {gt.displayToken}: {gt.customerName || `Person ${gIdx + 1}`}
                                   </span>
@@ -1668,11 +1659,10 @@ export default function MyTokensPage() {
 
                         {/* Assigned Station / Counter Banner (BRD FR-709) */}
                         {token.assignedStation && (
-                          <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-2xs ${
-                            isServing 
-                              ? 'bg-gradient-to-r from-emerald-50 to-[#DCE9E3]/50 border-emerald-300' 
-                              : 'bg-[#F3F1E9]/80 border-[#DCE9E3]'
-                          }`}>
+                          <div className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-2xs ${isServing
+                            ? 'bg-gradient-to-r from-emerald-50 to-[#DCE9E3]/50 border-emerald-300'
+                            : 'bg-[#F3F1E9]/80 border-[#DCE9E3]'
+                            }`}>
                             <div className="flex items-center gap-2">
                               <span className="text-base">📍</span>
                               <div>
@@ -1722,7 +1712,7 @@ export default function MyTokensPage() {
                           <div className="flex items-center gap-1.5 line-clamp-1 pr-2">
                             <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0" />
                             <span className="line-clamp-1 text-[11px] font-medium">
-                              {token.address || 'Indira Nagar, Lucknow'}
+                              {token.address || 'Address Verified'}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
@@ -1737,7 +1727,7 @@ export default function MyTokensPage() {
                             </button>
                             <span className="text-slate-300">|</span>
                             <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((token.address || 'Indira Nagar, Lucknow') + ' ' + (token.shopName || ''))}`}
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(((token.address || '') + ' ' + (token.shopName || '')).trim())}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[11px] font-bold text-[#176B65] hover:text-[#125550] hover:underline cursor-pointer"
@@ -1799,14 +1789,14 @@ export default function MyTokensPage() {
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <button 
+                              <button
                                 onClick={() => handleOpenDelayModal(token)}
                                 className="text-[11px] font-bold text-amber-800 hover:text-amber-950 underline cursor-pointer"
                               >
                                 Edit
                               </button>
                               <span className="text-amber-300">•</span>
-                              <button 
+                              <button
                                 onClick={() => handleClearDelay(token.id)}
                                 className="text-[11px] font-bold text-slate-400 hover:text-rose-600 cursor-pointer"
                               >
@@ -1852,16 +1842,14 @@ export default function MyTokensPage() {
 
                         {/* Emergency Flash Queue Broadcast Notice (BRD FR-708 / FR-405) */}
                         {shopBroadcast && (
-                          <div className={`p-3.5 rounded-2xl border text-xs flex items-start gap-2.5 shadow-xs ${
-                            shopBroadcast.severity === 'CRITICAL'
-                              ? 'bg-rose-50 border-rose-300 text-rose-950'
-                              : shopBroadcast.severity === 'INFO'
+                          <div className={`p-3.5 rounded-2xl border text-xs flex items-start gap-2.5 shadow-xs ${shopBroadcast.severity === 'CRITICAL'
+                            ? 'bg-rose-50 border-rose-300 text-rose-950'
+                            : shopBroadcast.severity === 'INFO'
                               ? 'bg-teal-50 border-teal-300 text-teal-950'
                               : 'bg-amber-50 border-amber-300 text-amber-950'
-                          }`}>
-                            <Radio className={`w-4 h-4 shrink-0 mt-0.5 animate-pulse ${
-                              shopBroadcast.severity === 'CRITICAL' ? 'text-rose-600' : shopBroadcast.severity === 'INFO' ? 'text-teal-600' : 'text-amber-600'
-                            }`} />
+                            }`}>
+                            <Radio className={`w-4 h-4 shrink-0 mt-0.5 animate-pulse ${shopBroadcast.severity === 'CRITICAL' ? 'text-rose-600' : shopBroadcast.severity === 'INFO' ? 'text-teal-600' : 'text-amber-600'
+                              }`} />
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-black uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-black/10">
@@ -1940,11 +1928,10 @@ export default function MyTokensPage() {
 
                           <button
                             onClick={() => handleOpenDelayModal(token)}
-                            className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 ${
-                              hasDelay
-                                ? 'border-amber-300 bg-amber-50 text-amber-800'
-                                : 'border-[#DCE9E3] bg-white text-[#283B3D] hover:bg-[#DCE9E3]/40'
-                            }`}
+                            className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 ${hasDelay
+                              ? 'border-amber-300 bg-amber-50 text-amber-800'
+                              : 'border-[#DCE9E3] bg-white text-[#283B3D] hover:bg-[#DCE9E3]/40'
+                              }`}
                           >
                             <Hourglass className="w-3.5 h-3.5 text-[#176B65]" />
                             <span>{hasDelay ? `+${token.delayMinutes}m Late` : 'Running Late?'}</span>
@@ -2055,12 +2042,12 @@ export default function MyTokensPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {historyTokens.map((item, idx) => {
                 const isCancelled = item.status === 'CANCELLED';
-                const dateStr = item.cancelledAt 
+                const dateStr = item.cancelledAt
                   ? new Date(item.cancelledAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
                   : 'Recent Visit';
 
                 return (
-                  <div 
+                  <div
                     key={item.id || idx}
                     className="urban-card rounded-3xl p-5 border border-[#DCE9E3] space-y-4 flex flex-col justify-between"
                   >
@@ -2069,11 +2056,10 @@ export default function MyTokensPage() {
                         <span className="text-[10px] font-bold text-slate-400">
                           {dateStr}
                         </span>
-                        <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                          isCancelled
-                            ? 'bg-rose-100 text-rose-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}>
+                        <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${isCancelled
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                          }`}>
                           {isCancelled ? 'CANCELLED' : 'COMPLETED'}
                         </span>
                       </div>
@@ -2105,17 +2091,16 @@ export default function MyTokensPage() {
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-1">
                                 {[1, 2, 3, 4, 5].map((s) => (
-                                  <Star 
-                                    key={s} 
-                                    className={`w-3.5 h-3.5 ${
-                                      s <= item.reviewStars 
-                                        ? 'fill-amber-400 text-amber-500' 
-                                        : 'text-slate-300'
-                                    }`} 
+                                  <Star
+                                    key={s}
+                                    className={`w-3.5 h-3.5 ${s <= item.reviewStars
+                                      ? 'fill-amber-400 text-amber-500'
+                                      : 'text-slate-300'
+                                      }`}
                                   />
                                 ))}
                                 <span className="text-xs font-black text-amber-900 ml-1">
-                                  {item.reviewStars}.0
+                                  {Number(item.reviewStars || 0).toFixed(1)}
                                 </span>
                               </div>
                               <span className="text-[10px] font-bold uppercase text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-md">
@@ -2248,7 +2233,7 @@ export default function MyTokensPage() {
                 <label className="text-xs font-bold text-[#283B3D] block">
                   Select Delay Time (or enter Custom):
                 </label>
-                
+
                 {/* Quick Chips */}
                 <div className="grid grid-cols-4 gap-2">
                   {QUICK_DELAY_OPTIONS.map((mins) => {
@@ -2258,11 +2243,10 @@ export default function MyTokensPage() {
                         key={mins}
                         type="button"
                         onClick={() => setDelayMode(String(mins))}
-                        className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer border text-center ${
-                          isSelected
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                        }`}
+                        className={`py-2 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer border text-center ${isSelected
+                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                          : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                          }`}
                       >
                         +{mins} Min
                       </button>
@@ -2274,11 +2258,10 @@ export default function MyTokensPage() {
                 <button
                   type="button"
                   onClick={() => setDelayMode('custom')}
-                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center justify-between ${
-                    delayMode === 'custom'
-                      ? 'bg-[#DCE9E3] text-[#176B65] border-[#176B65]'
-                      : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:bg-slate-50'
-                  }`}
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center justify-between ${delayMode === 'custom'
+                    ? 'bg-[#DCE9E3] text-[#176B65] border-[#176B65]'
+                    : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:bg-slate-50'
+                    }`}
                 >
                   <span>Custom Delay Time</span>
                   <span className="text-[11px] font-extrabold uppercase">
@@ -2288,7 +2271,7 @@ export default function MyTokensPage() {
 
                 {/* Custom Minutes Input Box if selected */}
                 {delayMode === 'custom' && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     className="p-3 bg-[#F3F1E9] rounded-2xl border border-[#DCE9E3] space-y-2"
@@ -2349,11 +2332,10 @@ export default function MyTokensPage() {
                       key={r}
                       type="button"
                       onClick={() => setDelayNote(r)}
-                      className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                        delayNote === r
-                          ? 'bg-[#176B65] text-white border-[#176B65]'
-                          : 'bg-white text-[#283B3D]/80 border-[#DCE9E3] hover:bg-slate-50'
-                      }`}
+                      className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${delayNote === r
+                        ? 'bg-[#176B65] text-white border-[#176B65]'
+                        : 'bg-white text-[#283B3D]/80 border-[#DCE9E3] hover:bg-slate-50'
+                        }`}
                     >
                       {r}
                     </button>
@@ -2443,11 +2425,10 @@ export default function MyTokensPage() {
                   {CANCEL_REASONS.map((r) => (
                     <label
                       key={r}
-                      className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
-                        cancelReason === r
-                          ? 'border-[#176B65] bg-[#DCE9E3]/50 text-[#176B65]'
-                          : 'border-[#DCE9E3] bg-white text-[#283B3D] hover:bg-slate-50'
-                      }`}
+                      className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${cancelReason === r
+                        ? 'border-[#176B65] bg-[#DCE9E3]/50 text-[#176B65]'
+                        : 'border-[#DCE9E3] bg-white text-[#283B3D] hover:bg-slate-50'
+                        }`}
                     >
                       <input
                         type="radio"
@@ -2642,7 +2623,7 @@ export default function MyTokensPage() {
 
                 {/* Animated Face & Dynamic Rating Selector */}
                 <div className={`${theme.bg} rounded-3xl p-5 border ${theme.border} text-center space-y-3 transition-colors duration-300`}>
-                  
+
                   {/* Dynamic Emotional Face (Crying on bad rating, smiling on good rating) */}
                   <div className="py-1">
                     <AnimatedRatingFace rating={currentRating} />
@@ -2672,11 +2653,10 @@ export default function MyTokensPage() {
                           className="p-1 cursor-pointer transition-transform hover:scale-120 active:scale-95"
                         >
                           <Star
-                            className={`w-8 h-8 transition-all ${
-                              isFilled
-                                ? `${theme.starActive} filter drop-shadow-xs`
-                                : 'text-slate-300 stroke-1'
-                            }`}
+                            className={`w-8 h-8 transition-all ${isFilled
+                              ? `${theme.starActive} filter drop-shadow-xs`
+                              : 'text-slate-300 stroke-1'
+                              }`}
                           />
                         </button>
                       );
@@ -2707,11 +2687,10 @@ export default function MyTokensPage() {
                               setReviewTags([...reviewTags, tag.id]);
                             }
                           }}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
-                            isSelected
-                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                              : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                          }`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${isSelected
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                            : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                            }`}
                         >
                           {tag.label}
                         </button>

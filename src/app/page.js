@@ -6,11 +6,11 @@ import { useRouter } from 'next/navigation';
 import {
   MapPin, Search, Clock, Users, ShieldCheck, Sparkles, Store,
   ArrowUpRight, ArrowRight, Ticket, CheckCircle2, UserCheck,
-  ChevronRight, Smartphone, TrendingUp, BarChart3, BellRing, Hourglass, Power, Play, Compass, Heart, Coffee, XCircle,
+  ChevronRight, Smartphone, TrendingUp, BarChart3, BellRing, Hourglass, Power, Compass, Heart, Coffee, XCircle,
   Star, Eye, History
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MOCK_SHOPS, MOCK_CATEGORIES } from '@/lib/mockData';
+import { SHOP_CATEGORIES } from '@/lib/categories';
 import { shopApi, queueApi } from '@/lib/api';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { enforceCleanSlate } from '@/lib/storageSync';
@@ -42,13 +42,6 @@ function resolveShopImage(shop) {
   }
   return '/images/clinic.jpg';
 }
-
-const DEMO_OUTLETS = [
-  { name: 'Dr. City Care Clinic', tag: 'Doctor / Clinic', token: 'DR - 014' },
-  { name: 'SpeedFix Auto Repair', tag: 'Repair Center', token: 'RP - 028' },
-  { name: 'Daily Mart & Retail', tag: 'Store', token: 'ST - 042' },
-  { name: 'City Style Salon', tag: 'Salon & Spa', token: 'SL - 024' },
-];
 
 export default function HomePage() {
   const router = useRouter();
@@ -89,13 +82,12 @@ export default function HomePage() {
   }, []);
 
   const [shops, setShops] = useState([]);
-  const [categories, setCategories] = useState(MOCK_CATEGORIES);
+  const [categories, setCategories] = useState(SHOP_CATEGORIES);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [favoriteSlugs, setFavoriteSlugs] = useState([]);
 
-  // Live progress simulation for Section 4 & Hero phone mockup
-  const [progressWidth, setProgressWidth] = useState(65);
+  // Live progress state synced to real token / live backend shops
   const [activeUserToken, setActiveUserToken] = useState(null);
 
   // Sync Favorite Shops from localStorage
@@ -188,46 +180,45 @@ export default function HomePage() {
   // Dynamic real-time metrics synced between Hero phone mockup & Section 4
   const isRealToken = Boolean(activeUserToken);
 
-  const displayPeopleAhead = isRealToken
-    ? (activeUserToken.peopleAhead ?? 0)
-    : Math.max(0, Math.round((100 - progressWidth) / 18));
-
-  const displayWaitMin = isRealToken
-    ? (activeUserToken.estimatedWaitMin ?? Math.max(0, displayPeopleAhead * 4))
-    : Math.max(0, displayPeopleAhead * 3);
-
-  const [demoOutletIndex, setDemoOutletIndex] = useState(0);
+  const [liveShopIndex, setLiveShopIndex] = useState(0);
 
   useEffect(() => {
-    if (isRealToken) return;
+    if (isRealToken || shops.length <= 1) return;
     const interval = setInterval(() => {
-      setDemoOutletIndex(prev => (prev + 1) % DEMO_OUTLETS.length);
+      setLiveShopIndex(prev => (prev + 1) % shops.length);
     }, 3500);
     return () => clearInterval(interval);
-  }, [isRealToken]);
+  }, [isRealToken, shops.length]);
 
-  const currentDemo = DEMO_OUTLETS[demoOutletIndex] || DEMO_OUTLETS[0];
+  const currentLiveShop = shops.length > 0 ? (shops[liveShopIndex % shops.length] || shops[0]) : null;
+
+  const displayPeopleAhead = isRealToken
+    ? (activeUserToken.peopleAhead ?? 0)
+    : (currentLiveShop?.waitingCount ?? 0);
+
+  const displayWaitMin = isRealToken
+    ? (activeUserToken.estimatedWaitMin ?? 0)
+    : (currentLiveShop?.estimatedWaitMin ?? 0);
 
   const displayTokenNum = isRealToken
-    ? (activeUserToken.displayToken || activeUserToken.tokenNumber || 'AK - 024')
-    : currentDemo.token;
+    ? (activeUserToken.displayToken || activeUserToken.tokenNumber || '—')
+    : (currentLiveShop ? (currentLiveShop.currentServing || 'Live Queue') : 'No Token');
 
   const displayShopName = isRealToken
     ? (activeUserToken.shopName || 'Partner Store')
-    : currentDemo.name;
+    : (currentLiveShop?.name || 'SkipQ Live Queue');
 
   const displayCategoryTag = isRealToken
     ? (activeUserToken.category || 'Your Token')
-    : currentDemo.tag;
+    : (currentLiveShop?.categoryName || 'Ready');
 
-  const tokenNumInt = parseInt(String(displayTokenNum).replace(/\D/g, '') || '24', 10);
-  const tokenPrefix = displayTokenNum.split('-')[0]?.trim() || 'AK';
-  const servingNumInt = Math.max(1, tokenNumInt - displayPeopleAhead);
-  const displayCounterServing = `${tokenPrefix} - ${String(servingNumInt).padStart(3, '0')}`;
+  const displayCounterServing = isRealToken
+    ? (activeUserToken.currentServing || '—')
+    : (currentLiveShop?.currentServing || '—');
 
   const effectiveProgressWidth = isRealToken
     ? Math.min(95, Math.max(15, 100 - (displayPeopleAhead * 20)))
-    : progressWidth;
+    : (currentLiveShop ? (displayPeopleAhead === 0 ? 100 : Math.max(15, 100 - displayPeopleAhead * 15)) : 0);
 
   useEffect(() => {
     async function fetchLiveShops() {
@@ -473,7 +464,7 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Interactive Queue Test Controls (Next Customer / Reset) */}
+                  {/* Action Button inside Phone */}
                   {isRealToken ? (
                     <Link
                       href="/tokens"
@@ -483,26 +474,13 @@ export default function HomePage() {
                       <span>View Live Pass in My Tokens</span>
                     </Link>
                   ) : (
-                    <div className="pt-1.5 flex items-center justify-between text-[11px] border-t border-slate-100">
-                      <span className="text-[10px] font-bold text-slate-400">Test queue:</span>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setProgressWidth(prev => Math.min(100, prev + 15))}
-                          className="px-2.5 py-1 bg-[#DCE9E3] hover:bg-[#176B65] hover:text-white rounded-lg font-bold text-[10px] transition-colors cursor-pointer flex items-center gap-1 text-[#176B65]"
-                        >
-                          <Play className="w-2.5 h-2.5" />
-                          <span>Next</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setProgressWidth(40)}
-                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-bold text-[10px] transition-colors cursor-pointer text-slate-600"
-                        >
-                          Reset
-                        </button>
-                      </div>
-                    </div>
+                    <Link
+                      href={currentLiveShop ? `/book/${currentLiveShop.slug}` : '/shops'}
+                      className="w-full py-2 px-3 rounded-xl bg-[#DCE9E3] hover:bg-[#176B65] hover:text-white text-[#176B65] text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all text-center"
+                    >
+                      <Ticket className="w-3.5 h-3.5" />
+                      <span>{currentLiveShop ? 'Get Live Token' : 'Browse Live Stores'}</span>
+                    </Link>
                   )}
 
                 </div>
@@ -529,8 +507,10 @@ export default function HomePage() {
                 <Clock className="w-4 h-4" />
               </div>
               <div className="text-left">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Saved Time</span>
-                <span className="text-xs font-black text-[#283B3D]">35 Min Today</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Live Platform</span>
+                <span className="text-xs font-black text-[#283B3D]">
+                  {shops.length} {shops.length === 1 ? 'Store' : 'Stores'} Live
+                </span>
               </div>
             </motion.div>
 
@@ -801,15 +781,15 @@ export default function HomePage() {
 
           <div className="space-y-3">
             <span className="text-xs font-bold uppercase tracking-widest text-[#DCE9E3] bg-white/10 px-4 py-1.5 rounded-full border border-white/15">
-              {isRealToken ? 'Your Real Active Token' : 'Live Interactive Queue Demo'}
+              {isRealToken ? 'Your Real Active Token' : 'Live Counter Sync'}
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-white">
-              {isRealToken ? 'Your Live Token In Progress' : 'Your Live Token (In Progress)'}
+              {isRealToken ? 'Your Live Token In Progress' : 'Real-Time Counter Queue'}
             </h2>
             <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto font-medium">
               {isRealToken
                 ? 'Your booked token is syncing live with the shop counter desk.'
-                : 'Real-time synchronization between the counter desk and your smartphone.'}
+                : 'Real-time synchronization between registered store counters and your smartphone.'}
             </p>
           </div>
 
@@ -874,7 +854,7 @@ export default function HomePage() {
               <p className="text-[11px] text-slate-400 font-medium">
                 {isRealToken
                   ? 'Real-time sync active. You will receive an alert when your turn is called.'
-                  : 'Live progress – illustrative example showing real-time slot progression.'}
+                  : (currentLiveShop ? `Live status for ${currentLiveShop.name} synced directly from the backend.` : 'Book a token at any registered store to track your live turn here.')}
               </p>
             </div>
 
@@ -886,7 +866,7 @@ export default function HomePage() {
               </span>
             </div>
 
-            {/* Interactive Progress Demo Controls or Direct Link */}
+            {/* Direct Link */}
             {isRealToken ? (
               <div className="pt-2">
                 <Link
@@ -899,23 +879,15 @@ export default function HomePage() {
                 </Link>
               </div>
             ) : (
-              <div className="pt-2 flex items-center justify-between text-xs text-[#283B3D]/70 border-t border-slate-100">
-                <span className="font-medium">Test queue movement:</span>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setProgressWidth(prev => Math.min(100, prev + 15))}
-                    className="px-3.5 py-1.5 bg-[#DCE9E3] hover:bg-[#176B65] hover:text-white rounded-lg font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1 text-[#176B65]"
-                  >
-                    <Play className="w-3 h-3" />
-                    <span>Next Customer</span>
-                  </button>
-                  <button
-                    onClick={() => setProgressWidth(40)}
-                    className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg font-bold text-[11px] transition-colors cursor-pointer text-slate-600"
-                  >
-                    Reset
-                  </button>
-                </div>
+              <div className="pt-2">
+                <Link
+                  href={currentLiveShop ? `/book/${currentLiveShop.slug}` : '/shops'}
+                  className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all text-center"
+                >
+                  <Ticket className="w-4 h-4 text-[#DCE9E3]" />
+                  <span>{currentLiveShop ? `Book Token at ${currentLiveShop.name}` : 'Explore Live Stores'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             )}
 
@@ -941,7 +913,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             { title: "No Physical Queue", desc: "No standing under the sun or sitting in congested rooms.", icon: UserCheck },
-            { title: "Save Precious Time", desc: "Reclaim up to 45 minutes of wasted idle time on every visit.", icon: Clock },
+            { title: "Save Precious Time", desc: "Skip physical lines and track your turn live from anywhere.", icon: Clock },
             { title: "Live Turn Updates", desc: "Accurate real-time progress right on your personal smartphone.", icon: BellRing },
             { title: "Easy Token Booking", desc: "One-click digital ticket generation for individuals or groups.", icon: Ticket }
           ].map((b, i) => {

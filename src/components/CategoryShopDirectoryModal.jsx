@@ -449,10 +449,10 @@ export default function CategoryShopDirectoryModal({
                                   {cat.name}
                                 </h3>
                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-[#DCE9E3] text-[#176B65]">
-                                  {matchingShops.length || cat.count || 2} Shops Connected
+                                  {matchingShops.length} {matchingShops.length === 1 ? 'Shop' : 'Shops'} Connected
                                 </span>
                                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
-                                  ● Live Queue Active
+                                  {matchingShops.length > 0 ? '● Live Queue Active' : '● Ready'}
                                 </span>
                               </div>
 
@@ -463,7 +463,11 @@ export default function CategoryShopDirectoryModal({
                               <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-[#283B3D]/70">
                                 <div className="flex items-center gap-1 text-[#176B65] font-bold text-[11px]">
                                   <Clock className="w-3.5 h-3.5" />
-                                  <span>Avg Wait: {cat.avgWait || '~10-15 min'}</span>
+                                  <span>
+                                    {matchingShops.length > 0
+                                      ? `Avg Wait: ~${Math.round(matchingShops.reduce((s, sh) => s + (sh.estimatedWaitMin ?? sh.avgWaitMin ?? sh.defaultServiceMin ?? 0), 0) / matchingShops.length)} min`
+                                      : 'Live Queue Tracking'}
+                                  </span>
                                 </div>
                                 <span className="text-[#283B3D]/30">•</span>
                                 <span className="text-emerald-700 font-semibold text-[11px]">Zero Physical Waiting</span>
@@ -496,8 +500,9 @@ export default function CategoryShopDirectoryModal({
                 {filteredShops.map((shop) => {
                   const isOpen = shop.status === 'OPEN';
                   const isBusy = shop.status === 'BUSY';
-                  const rating = shop.rating ? Number(shop.rating).toFixed(1) : 'New';
-                  const count = shop.reviewCount || 0;
+                  const rawRating = Number(shop.averageRating ?? shop.rating ?? 0);
+                  const count = Number(shop.reviewCount || 0);
+                  const ratingDisplay = (rawRating > 0 && count > 0) || rawRating > 0 ? rawRating.toFixed(1) : null;
                   const isFav = favoriteSlugs.includes(shop.slug);
 
                   return (
@@ -545,16 +550,23 @@ export default function CategoryShopDirectoryModal({
 
                           {/* Ratings & Queue Metrics */}
                           <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs">
-                            <div className="flex items-center gap-1 text-amber-600 font-bold">
-                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                              <span>{rating}.0</span>
-                              <span className="text-slate-400 text-[11px] font-medium">({count} reviews)</span>
-                            </div>
+                            {ratingDisplay ? (
+                              <div className="flex items-center gap-1 text-amber-600 font-bold">
+                                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                                <span>{ratingDisplay}</span>
+                                <span className="text-slate-400 text-[11px] font-medium">({count} {count === 1 ? 'review' : 'reviews'})</span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1 text-slate-400 font-medium text-[11px]">
+                                <Star className="w-3.5 h-3.5 text-slate-300" />
+                                <span>New (0 reviews)</span>
+                              </div>
+                            )}
 
                             <span className="text-[#283B3D]/30">•</span>
 
                             <span className="text-[#176B65] font-bold text-[11px]">
-                              {shop.waitingCount ?? 0} in queue • ~{shop.estimatedWaitMin ?? 10} min wait
+                              {shop.waitingCount ?? 0} in queue • ~{shop.estimatedWaitMin ?? shop.avgWaitMin ?? shop.defaultServiceMin ?? 0} min wait
                             </span>
                           </div>
                         </div>

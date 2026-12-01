@@ -42,7 +42,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
   const [reviewStars, setReviewStars] = useState(5);
   const [reviewAuthorName, setReviewAuthorName] = useState('');
   const [reviewComment, setReviewComment] = useState('');
-  const [reviewTags, setReviewTags] = useState(['ON_TIME', 'BEHAVIOUR']);
+  const [reviewTags, setReviewTags] = useState([]);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
 
   // Load user data, real reviews, rate card, and photos
@@ -66,37 +66,29 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
           const parsed = JSON.parse(savedServs);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setShopServices(parsed.filter(s => s.active !== false));
+          } else {
+            setShopServices([]);
           }
         } else {
-          // Default fallbacks based on category
-          const defaultItems = [
-            { id: 's1', name: 'Standard Service / Haircut', price: 150, durationMin: 15 },
-            { id: 's2', name: 'Quick Trim / Grooming', price: 80, durationMin: 10 },
-            { id: 's3', name: 'Premium Care & Consultation', price: 250, durationMin: 25 }
-          ];
-          setShopServices(defaultItems);
+          setShopServices([]);
         }
-      } catch (e) { }
+      } catch (e) { setShopServices([]); }
 
       // 2. Load Photos uploaded by shopkeeper
       try {
         const photoKey = `ak_shop_photos_${slug}`;
         const savedPhotos = localStorage.getItem(photoKey);
-        const initialPhotos = [
-          { id: 'def-1', url: shop.imageUrl || '/images/clinic.jpg', caption: 'Shop Front & Entrance' },
-          { id: 'def-2', url: '/images/barber-real.jpg', caption: 'Interior & Counter Work Station' }
-        ];
         if (savedPhotos) {
           const parsed = JSON.parse(savedPhotos);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setShopPhotos([...parsed, ...initialPhotos]);
+            setShopPhotos(parsed);
           } else {
-            setShopPhotos(initialPhotos);
+            setShopPhotos([]);
           }
         } else {
-          setShopPhotos(initialPhotos);
+          setShopPhotos([]);
         }
-      } catch (e) { }
+      } catch (e) { setShopPhotos([]); }
 
       // 3. Load Real Reviews & Comments
       const loadAllReviews = async () => {
@@ -171,8 +163,11 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
 
   const isOpenNow = shop.status === 'OPEN';
   const isBusy = shop.status === 'BUSY';
-  const ratingScore = shop.rating ? Number(shop.rating).toFixed(1) : 'New';
-  const reviewCount = reviewsList.length > 0 ? reviewsList.length : (shop.reviewCount || 0);
+  const reviewCount = reviewsList.length > 0 ? reviewsList.length : Number(shop.reviewCount || 0);
+  const computedAvg = reviewsList.length > 0
+    ? reviewsList.reduce((sum, r) => sum + (Number(r.stars) || 0), 0) / reviewsList.length
+    : Number(shop.averageRating ?? shop.rating ?? 0);
+  const ratingScore = (reviewCount > 0 && computedAvg > 0) ? computedAvg.toFixed(1) : (computedAvg > 0 ? computedAvg.toFixed(1) : null);
 
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(reviewsList.length / reviewsPerPage));
@@ -350,11 +345,11 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
               </div>
               <div className="border-x border-[#DCE9E3]">
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block tracking-wider">Est. Wait</span>
-                <span className="font-token font-bold text-xl text-[#176B65] mt-0.5 block">~{shop.estimatedWaitMin ?? 10}m</span>
+                <span className="font-token font-bold text-xl text-[#176B65] mt-0.5 block">~{shop.estimatedWaitMin ?? shop.avgWaitMin ?? shop.defaultServiceMin ?? 0}m</span>
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block tracking-wider">Serving</span>
-                <span className="font-token font-bold text-xl text-[#F2A15A] mt-0.5 block">{shop.currentServing || '#1'}</span>
+                <span className="font-token font-bold text-xl text-[#F2A15A] mt-0.5 block">{shop.currentServing || '—'}</span>
               </div>
             </div>
 
@@ -371,7 +366,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                   <Clock className="w-4 h-4 text-[#176B65] shrink-0" />
                   <div>
                     <span className="font-bold text-[#283B3D] block text-[11px]">Working Hours</span>
-                    <span className="text-[10px] text-slate-500">{shop.openingHours || '09:00 AM – 09:00 PM'}</span>
+                    <span className="text-[10px] text-slate-500">{shop.openingHours || 'As per store schedule'}</span>
                   </div>
                 </div>
 
@@ -404,6 +399,11 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                 </span>
               </div>
 
+              {shopPhotos.length === 0 ? (
+                <div className="text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs font-medium">
+                  No showcase photos uploaded by shopkeeper yet.
+                </div>
+              ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {shopPhotos.map((photo, pIdx) => (
                   <div
@@ -424,6 +424,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                   </div>
                 ))}
               </div>
+              )}
             </div>
 
             {/* ============================================================== */}
@@ -501,6 +502,13 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
 
               {/* Rendered Services: Top 3 if collapsed, filtered scrollable list if expanded */}
               {(() => {
+                if (shopServices.length === 0) {
+                  return (
+                    <div className="text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs font-medium">
+                      No rate card items configured by shopkeeper yet.
+                    </div>
+                  );
+                }
                 const listToDisplay = rateCardExpanded
                   ? shopServices.filter(s =>
                     !rateCardSearchQuery.trim() ||
@@ -568,9 +576,9 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
             <div className="space-y-3 pt-2 border-t border-[#DCE9E3]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                  <span className="font-black text-sm text-[#283B3D]">{ratingScore}.0</span>
-                  <span className="text-xs text-slate-500 font-semibold">({reviewCount} Verified Reviews)</span>
+                  <Star className={`w-4 h-4 ${ratingScore ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`} />
+                  <span className="font-black text-sm text-[#283B3D]">{ratingScore || 'New'}</span>
+                  <span className="text-xs text-slate-500 font-semibold">({reviewCount} Verified {reviewCount === 1 ? 'Review' : 'Reviews'})</span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -616,7 +624,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                           {[1, 2, 3, 4, 5].map(s => (
                             <Star
                               key={s}
-                              className={`w-3 h-3 ${s <= (Number(rev.stars) || 5) ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`}
+                              className={`w-3 h-3 ${s <= (Number(rev.stars) || 0) ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`}
                             />
                           ))}
                         </div>

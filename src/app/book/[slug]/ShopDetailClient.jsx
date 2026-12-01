@@ -11,7 +11,6 @@ import {
   ChevronLeft, ChevronRight, Image as ImageIcon, Check, Tag, ChevronDown, ChevronUp, Search
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MOCK_SHOPS } from '@/lib/mockData';
 import { authApi, queueApi, shopApi, reviewApi } from '@/lib/api';
 import { shareTokenPass } from '@/lib/shareToken';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
@@ -295,7 +294,7 @@ export default function ShopDetailClient() {
       return {
         averageRating: avg,
         reviewCount: updated.length,
-        etaAccuracyScore: prev?.etaAccuracyScore || '96% Accurate',
+        etaAccuracyScore: prev?.etaAccuracyScore || 'Live',
         reviews: updated
       };
     });
@@ -381,24 +380,20 @@ export default function ShopDetailClient() {
       if (typeof window === 'undefined' || !slug) return;
       try {
         const saved = localStorage.getItem(`ak_shop_photos_${slug.toLowerCase()}`);
-        const defaults = [
-          { id: 'def-1', url: shop?.imageUrl || '/images/clinic.jpg', caption: 'Shop Front & Counter' },
-          { id: 'def-2', url: '/images/barber-real.jpg', caption: 'Styling & Work Station' }
-        ];
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setShopPhotos([...parsed, ...defaults]);
+            setShopPhotos(parsed);
             return;
           }
         }
-        setShopPhotos(defaults);
-      } catch (e) {}
+        setShopPhotos([]);
+      } catch (e) { setShopPhotos([]); }
     };
     loadPhotos();
     window.addEventListener('storage', loadPhotos);
     return () => window.removeEventListener('storage', loadPhotos);
-  }, [slug, shop?.imageUrl]);
+  }, [slug]);
 
   // Multi-service selection & Custom list states
   const [selectedServicesList, setSelectedServicesList] = useState([]);
@@ -717,7 +712,7 @@ export default function ShopDetailClient() {
         setRatingSummary({
           averageRating: avg,
           reviewCount: combinedReviews.length,
-          etaAccuracyScore: cloudSummary?.etaAccuracyScore || '96% Accurate',
+          etaAccuracyScore: cloudSummary?.etaAccuracyScore || 'Live',
           reviews: combinedReviews
         });
       } else {
@@ -1325,7 +1320,7 @@ export default function ShopDetailClient() {
                 <h1 className="text-xl font-black text-[#283B3D] mt-2">{shop.name}</h1>
                 <p className="text-xs text-[#283B3D]/70 flex items-start gap-1.5 mt-2">
                   <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
-                  <span>{shop.address || 'Indira Nagar, Lucknow'}</span>
+                  <span>{shop.address || 'Address not specified'}</span>
                 </p>
 
                 {/* Google Maps Directions Link */}
@@ -1399,6 +1394,11 @@ export default function ShopDetailClient() {
               </span>
             </div>
 
+            {shopPhotos.length === 0 ? (
+              <div className="text-center py-4 bg-slate-50/70 rounded-2xl border border-dashed border-[#DCE9E3] text-[11px] font-medium text-slate-400">
+                No showcase photos uploaded by shopkeeper yet.
+              </div>
+            ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
               {shopPhotos.map((photo, pIdx) => (
                 <div
@@ -1419,6 +1419,7 @@ export default function ShopDetailClient() {
                 </div>
               ))}
             </div>
+            )}
           </div>
 
           {/* Customer Reviews & Ratings Summary Card (Clean & Modern) */}
@@ -1478,7 +1479,7 @@ export default function ShopDetailClient() {
               <div className="space-y-2.5">
                 {ratingSummary.reviews.slice((reviewPage - 1) * reviewsPerPage, reviewPage * reviewsPerPage).map((rev, idx) => {
                   const revKey = rev.id || `rev-${idx}`;
-                  const stars = Math.min(5, Math.max(1, Math.round(Number(rev.stars) || 5)));
+                  const stars = Math.min(5, Math.max(0, Math.round(Number(rev.stars) || 0)));
                   const threadReplies = Array.isArray(rev.replies) && rev.replies.length > 0
                     ? rev.replies
                     : (rev.reply || rev.merchantReply ? [{
@@ -1495,10 +1496,12 @@ export default function ShopDetailClient() {
                       {/* Review Top Row */}
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-[#283B3D]">{rev.customerName || 'Verified Customer'}</span>
+                        {stars > 0 && (
                         <div className="flex items-center gap-1 text-amber-500 font-bold">
                           <span>{'★'.repeat(stars)}</span>
-                          <span className="text-[10px] text-slate-400 font-normal">({stars}.0)</span>
+                          <span className="text-[10px] text-slate-400 font-normal">({stars.toFixed(1)})</span>
                         </div>
+                        )}
                       </div>
 
                       {/* Comment Body */}
@@ -1992,15 +1995,18 @@ export default function ShopDetailClient() {
                 {/* Multi-Service Checkbox / Chip Grid from Rate Card */}
                 <div className="space-y-1.5">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Choose from Rate Card (Tap to Select Multiple):
+                    {customServices.length > 0 ? 'Choose from Rate Card (Tap to Select Multiple):' : 'Quick Service Options (Or Type Custom Below):'}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {(customServices.length > 0 ? customServices : [
-                      { id: 'def-1', name: 'Standard Haircut', price: 150, duration: 15 },
-                      { id: 'def-2', name: 'Beard Styling', price: 80, duration: 10 },
-                      { id: 'def-3', name: 'Head Massage', price: 120, duration: 15 },
-                      { id: 'def-4', name: 'Facial / Clean-up', price: 250, duration: 35 }
-                    ]).map((srv, idx) => {
+                    {(customServices.length > 0
+                      ? customServices
+                      : getCategoryServices(shop?.categoryName).map((name, i) => ({
+                          id: `cat-srv-${i}`,
+                          name,
+                          price: 0,
+                          duration: shop?.defaultServiceMin || 15
+                        }))
+                    ).map((srv, idx) => {
                       const isSelected = selectedServicesList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
                       const dur = srv.duration || srv.durationMin || 15;
                       return (

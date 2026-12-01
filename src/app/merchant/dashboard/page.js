@@ -774,7 +774,7 @@ export default function MerchantDashboardPage() {
                   customerName: h.customerName || 'Verified Customer',
                   tokenNumber: h.displayToken || `#${h.tokenNumber || '1'}`,
                   customerPhone: h.customerPhone || 'Verified',
-                  rating: h.reviewStars || 5,
+                  rating: Number(h.reviewStars) || 0,
                   comment: h.reviewText || 'Service completed smoothly.',
                   tags: (h.reviewTags || []).map(t => {
                     if (t === 'ON_TIME') return '⏱️ On-Time Turn';
@@ -811,7 +811,7 @@ export default function MerchantDashboardPage() {
             tokenId: r.tokenId,
             customerName: r.customerName || 'Verified Customer',
             tokenNumber: r.displayToken || 'Token',
-            rating: r.stars || 5,
+            rating: Number(r.stars) || 0,
             comment: r.text || 'Service completed smoothly.',
             tags: (r.tags || []).map(t => {
               if (typeof t === 'string') {
@@ -1620,9 +1620,9 @@ export default function MerchantDashboardPage() {
         });
       }
       await downloadStandeePoster({
-        shopName: activeShop.name || 'Royal Looks Salon',
-        categoryName: activeShop.categoryName || 'Salon & Barber',
-        address: activeShop.address || 'Indira Nagar, Lucknow',
+        shopName: activeShop.name || 'Partner Store',
+        categoryName: activeShop.categoryName || 'Store',
+        address: activeShop.address || 'Address not set',
         bookingUrl,
         qrDataUrl: qrUrlToUse,
         theme: standeeTheme || 'EMERALD',
@@ -4242,8 +4242,8 @@ export default function MerchantDashboardPage() {
   // Calculate Review Analytics (BRD FR-1105)
   const totalReviewsCount = reviewsList.length;
   const avgRating = totalReviewsCount > 0
-    ? (reviewsList.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / totalReviewsCount).toFixed(1)
-    : '4.8';
+    ? (reviewsList.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / totalReviewsCount).toFixed(1)
+    : '0.0';
   const ratingDistribution = [5, 4, 3, 2, 1].map(stars => {
     const count = reviewsList.filter(r => r.rating === stars).length;
     const percent = totalReviewsCount > 0 ? Math.round((count / totalReviewsCount) * 100) : 0;
@@ -4288,7 +4288,7 @@ export default function MerchantDashboardPage() {
                   title="View customer star ratings & feedback (FR-1105)"
                 >
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                  <span>{avgRating}</span>
+                  <span>{totalReviewsCount > 0 ? avgRating : 'New'}</span>
                 </button>
               </div>
 
@@ -4813,7 +4813,7 @@ export default function MerchantDashboardPage() {
             ANALYTICS: { label: 'Daily Analytics & Reports', icon: BarChart3, badge: 'FR-710', badgeClass: 'bg-[#F2A15A]/20 text-[#D97706]' },
             KHATA: { label: 'Khata & Udhaar', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')} Due`, badgeClass: 'bg-rose-100 text-rose-800' },
             PROFILE: { label: 'Shop Profile & Timings', icon: Settings, badge: 'FR-602', badgeClass: 'bg-emerald-100 text-emerald-800' },
-            REVIEWS: { label: 'Customer Reviews', icon: Star, badge: `★ ${avgRating}`, badgeClass: 'bg-amber-100 text-amber-900' },
+            REVIEWS: { label: 'Customer Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0 Reviews', badgeClass: 'bg-amber-100 text-amber-900' },
             STAFF: { label: 'Staff & Attendance', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
           }[activeTab] || { label: 'Live Counter Station', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' };
 
@@ -4864,7 +4864,7 @@ export default function MerchantDashboardPage() {
                         { id: 'ANALYTICS', label: 'Daily Analytics & Reports', icon: BarChart3, badge: 'FR-710', badgeClass: 'bg-[#F2A15A]/20 text-[#D97706]' },
                         { id: 'KHATA', label: 'Khata & Udhaar', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')}`, badgeClass: 'bg-rose-100 text-rose-800' },
                         { id: 'PROFILE', label: 'Shop Profile & Timings', icon: Settings, badge: 'FR-602', badgeClass: 'bg-emerald-100 text-emerald-800' },
-                        { id: 'REVIEWS', label: 'Customer Reviews', icon: Star, badge: `★ ${avgRating}`, badgeClass: 'bg-amber-100 text-amber-900' },
+                        { id: 'REVIEWS', label: 'Customer Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0 Reviews', badgeClass: 'bg-amber-100 text-amber-900' },
                         { id: 'STAFF', label: 'Staff & Attendance', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
                       ].map((tab) => {
                         const TabIcon = tab.icon;
@@ -4982,7 +4982,7 @@ export default function MerchantDashboardPage() {
             <span>Customer Reviews</span>
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === 'REVIEWS' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300'
               }`}>
-              ★ {avgRating}
+              {totalReviewsCount > 0 ? `★ ${avgRating}` : '0 Reviews'}
             </span>
           </button>
 
@@ -5847,10 +5847,10 @@ export default function MerchantDashboardPage() {
                               <span className="truncate">{parsed.cleanName}</span>
                               {(() => {
                                 const rev = findCustomerReview(item);
-                                if (!rev) return null;
+                                if (!rev || !rev.rating || Number(rev.rating) <= 0) return null;
                                 return (
                                   <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
-                                    ★ {rev.rating}.0
+                                    ★ {Number(rev.rating).toFixed(1)}
                                   </span>
                                 );
                               })()}
@@ -6757,10 +6757,10 @@ export default function MerchantDashboardPage() {
                                 title="Click karke is customer ka review aur visit details dekhein"
                               >
                                 <span className="group-hover:underline">{item.customerName}</span>
-                                {custReview && (
+                                {custReview && Number(custReview.rating) > 0 && (
                                   <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
                                     <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-                                    <span>{custReview.rating}.0</span>
+                                    <span>{Number(custReview.rating).toFixed(1)}</span>
                                   </span>
                                 )}
                               </button>
@@ -6829,7 +6829,7 @@ export default function MerchantDashboardPage() {
                                   title="Customer ka review aur rating dekhein"
                                 >
                                   <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                                  <span>{custReview.rating}.0 ★ Review</span>
+                                  <span>{Number(custReview.rating || 0).toFixed(1)} ★ Review</span>
                                 </button>
                               ) : (
                                 <button
@@ -7966,27 +7966,28 @@ export default function MerchantDashboardPage() {
               </div>
 
               {/* Customer Compliments / Sentiment Badges */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">
-                  Customer Praise:
-                </span>
-                <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1">
-                  <ThumbsUp className="w-3 h-3 text-emerald-600" />
-                  <span>Punctual Service (94%)</span>
-                </span>
-                <span className="px-3 py-1 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 font-bold flex items-center gap-1">
-                  <ThumbsUp className="w-3 h-3 text-blue-600" />
-                  <span>Polite Counter Staff</span>
-                </span>
-                <span className="px-3 py-1 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 font-bold flex items-center gap-1">
-                  <ThumbsUp className="w-3 h-3 text-teal-600" />
-                  <span>Clean & Hygienic</span>
-                </span>
-                <span className="px-3 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold flex items-center gap-1">
-                  <ThumbsUp className="w-3 h-3 text-amber-600" />
-                  <span>Accurate Wait Estimations</span>
-                </span>
-              </div>
+              {(() => {
+                const allTags = reviewsList.flatMap(r => r.tags || []);
+                const tagCounts = allTags.reduce((acc, t) => {
+                  acc[t] = (acc[t] || 0) + 1;
+                  return acc;
+                }, {});
+                const uniqueTags = Object.entries(tagCounts);
+                if (uniqueTags.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">
+                      Customer Praise:
+                    </span>
+                    {uniqueTags.map(([tag, count], idx) => (
+                      <span key={idx} className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1">
+                        <ThumbsUp className="w-3 h-3 text-emerald-600" />
+                        <span>{tag} ({count})</span>
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* SEARCH & RATING FILTER BAR */}
@@ -8135,7 +8136,7 @@ export default function MerchantDashboardPage() {
                           />
                         ))}
                         <span className="text-xs font-black text-amber-900 ml-1">
-                          {rev.rating}.0
+                          {Number(rev.rating || 0).toFixed(1)}
                         </span>
                       </div>
                     </div>
@@ -8907,7 +8908,7 @@ export default function MerchantDashboardPage() {
                           {activeShop?.name || 'Partner Store'}
                         </h2>
                         <p className="text-[11px] text-[#283B3D]/70 font-bold line-clamp-1">
-                          {activeShop?.categoryName || 'Service Counter'} • {activeShop?.address || 'Indira Nagar, Lucknow'}
+                          {activeShop?.categoryName || 'Service Counter'} • {activeShop?.address || 'Address not set'}
                         </p>
                       </div>
                     </div>
@@ -12895,7 +12896,7 @@ export default function MerchantDashboardPage() {
                               />
                             ))}
                             <span className="text-base font-black text-amber-900 ml-1.5">
-                              {review.rating}.0 / 5
+                              {Number(review.rating || 0).toFixed(1)} / 5
                             </span>
                           </div>
                           <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">

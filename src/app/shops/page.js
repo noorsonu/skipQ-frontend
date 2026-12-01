@@ -361,11 +361,16 @@ function ShopsDirectoryContent() {
 
                       {/* Verification & Rating Badges */}
                       <div className="flex items-center gap-2 text-xs">
-                        <div className="flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                          <span>{shop.rating ? Number(shop.rating).toFixed(1) : 'New'}</span>
-                          <span className="text-[10px] text-slate-400 font-normal">({shop.reviewCount || 0})</span>
-                        </div>
+                        {(() => {
+                          const r = Number(shop.averageRating ?? shop.rating ?? 0);
+                          return (
+                            <div className={`flex items-center gap-1 font-bold px-2 py-0.5 rounded-lg border ${r > 0 ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-slate-500 bg-slate-50 border-slate-200'}`}>
+                              <Star className={`w-3.5 h-3.5 ${r > 0 ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`} />
+                              <span>{r > 0 ? r.toFixed(1) : 'New'}</span>
+                              <span className="text-[10px] text-slate-400 font-normal">({shop.reviewCount || 0})</span>
+                            </div>
+                          );
+                        })()}
 
                         <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -553,11 +558,16 @@ function ShopsDirectoryContent() {
                           </div>
 
                           <div className="flex items-center gap-2 text-xs">
-                            <div className="flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
-                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                              <span>{shop.rating ? Number(shop.rating).toFixed(1) : 'New'}</span>
-                              <span className="text-[10px] text-slate-400 font-normal">({shop.reviewCount || 0})</span>
-                            </div>
+                            {(() => {
+                              const r = Number(shop.averageRating ?? shop.rating ?? 0);
+                              return (
+                                <div className={`flex items-center gap-1 font-bold px-2 py-0.5 rounded-lg border ${r > 0 ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-slate-500 bg-slate-50 border-slate-200'}`}>
+                                  <Star className={`w-3.5 h-3.5 ${r > 0 ? 'fill-amber-400 text-amber-500' : 'text-slate-300'}`} />
+                                  <span>{r > 0 ? r.toFixed(1) : 'New'}</span>
+                                  <span className="text-[10px] text-slate-400 font-normal">({shop.reviewCount || 0})</span>
+                                </div>
+                              );
+                            })()}
 
                             <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
                               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -569,7 +579,7 @@ function ShopsDirectoryContent() {
                             <div>
                               <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Est. Wait</span>
                               <span className="font-bold text-[#176B65]">
-                                {shop.avgWaitMinutes || 10} Mins
+                                ~{shop.avgWaitMin ?? shop.avgWaitMinutes ?? shop.defaultServiceMin ?? 0} Mins
                               </span>
                             </div>
 
