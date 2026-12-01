@@ -156,6 +156,7 @@ export default function MerchantDashboardPage() {
   const [walkinService, setWalkinService] = useState('');
   const [walkinSelectedServices, setWalkinSelectedServices] = useState([]);
   const [walkinPersonServices, setWalkinPersonServices] = useState({});
+  const [walkinPersonDetails, setWalkinPersonDetails] = useState({});
   const [walkinActivePersonIdx, setWalkinActivePersonIdx] = useState('ALL');
   const [walkinCustomServiceInput, setWalkinCustomServiceInput] = useState('');
 
@@ -4525,12 +4526,15 @@ export default function MerchantDashboardPage() {
         const personDuration = personList.length > 0
           ? personList.reduce((sum, s) => sum + (Number(s.durationMin) || 15), 0)
           : baseDuration;
+        const personInfo = walkinPersonDetails[i] || {};
+        const personName = personInfo.name?.trim() || baseName;
+        const personPhone = personInfo.phone?.trim() || basePhone;
         newTokens.push({
           id: `walkin-${Date.now()}-${i}`,
           groupId: walkinGroupId,
           tokenNumber: tokenNum,
-          customerName: `${baseName} (#${i + 1}/${count})`,
-          customerPhone: basePhone,
+          customerName: `${personName} (#${i + 1}/${count})`,
+          customerPhone: personPhone,
           groupSize: 1,
           totalGroupSize: count,
           groupIndex: i + 1,
@@ -4629,6 +4633,7 @@ export default function MerchantDashboardPage() {
     setWalkinService('');
     setWalkinSelectedServices([]);
     setWalkinPersonServices({});
+    setWalkinPersonDetails({});
     setWalkinActivePersonIdx('ALL');
     setWalkinCustomServiceInput('');
 
@@ -8878,11 +8883,11 @@ export default function MerchantDashboardPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#F3F1E9] overflow-y-auto no-scrollbar"
+            className="fixed inset-0 z-50 bg-white overflow-y-auto no-scrollbar"
           >
             {/* Sticky Top Bar */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] shadow-2xs">
-              <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
@@ -8906,8 +8911,7 @@ export default function MerchantDashboardPage() {
               </div>
             </div>
 
-            <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-[#DCE9E3] space-y-5">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
               <form onSubmit={handleAddWalkin} className="space-y-4">
                 <div>
@@ -9046,39 +9050,85 @@ export default function MerchantDashboardPage() {
 
                         {/* Optional Per-Person Tabs when Party Size > 1 */}
                         {walkinGroupSize > 1 && (
-                          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                            <button
-                              type="button"
-                              onClick={() => setWalkinActivePersonIdx('ALL')}
-                              className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === 'ALL'
-                                ? 'bg-[#176B65] text-white border-[#176B65]'
-                                : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                }`}
-                            >
-                              All ({walkinSelectedServices.length})
-                            </button>
-                            {Array.from({ length: Math.min(walkinGroupSize, 12) }, (_, pIdx) => {
-                              const pCount = (walkinPersonServices[pIdx] || []).length;
-                              return (
-                                <button
-                                  key={pIdx}
-                                  type="button"
-                                  onClick={() => setWalkinActivePersonIdx(pIdx)}
-                                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === pIdx
-                                    ? 'bg-[#176B65] text-white border-[#176B65]'
-                                    : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                    }`}
-                                >
-                                  Person #{pIdx + 1}{pCount > 0 ? ` (${pCount})` : ''}
-                                </button>
-                              );
-                            })}
+                          <div className="space-y-2.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => setWalkinActivePersonIdx('ALL')}
+                                className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === 'ALL'
+                                  ? 'bg-[#176B65] text-white border-[#176B65]'
+                                  : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                  }`}
+                              >
+                                All ({walkinSelectedServices.length})
+                              </button>
+                              {Array.from({ length: Math.min(Number(walkinGroupSize) || 1, 99) }, (_, pIdx) => {
+                                const pCount = (walkinPersonServices[pIdx] || []).length;
+                                const pName = walkinPersonDetails[pIdx]?.name?.trim();
+                                return (
+                                  <button
+                                    key={pIdx}
+                                    type="button"
+                                    onClick={() => setWalkinActivePersonIdx(pIdx)}
+                                    className={`shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${walkinActivePersonIdx === pIdx
+                                      ? 'bg-[#176B65] text-white border-[#176B65]'
+                                      : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                      }`}
+                                  >
+                                    {pName ? `#${pIdx + 1} ${pName}` : `Person #${pIdx + 1}`}{pCount > 0 ? ` (${pCount})` : ''}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            {/* Optional Name & Mobile for Selected Person */}
+                            {walkinActivePersonIdx !== 'ALL' && (
+                              <div className="p-3 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                  <label className="block text-[10px] font-bold text-[#176B65] mb-1">
+                                    Person #{walkinActivePersonIdx + 1} Name (Optional)
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder={`e.g. Guest #${walkinActivePersonIdx + 1}`}
+                                    value={walkinPersonDetails[walkinActivePersonIdx]?.name || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setWalkinPersonDetails(prev => ({
+                                        ...prev,
+                                        [walkinActivePersonIdx]: { ...(prev[walkinActivePersonIdx] || {}), name: val }
+                                      }));
+                                    }}
+                                    className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-bold text-[#176B65] mb-1">
+                                    Person #{walkinActivePersonIdx + 1} Mobile (Optional)
+                                  </label>
+                                  <input
+                                    type="tel"
+                                    maxLength={10}
+                                    placeholder="10-digit mobile (optional)"
+                                    value={walkinPersonDetails[walkinActivePersonIdx]?.phone || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                      setWalkinPersonDetails(prev => ({
+                                        ...prev,
+                                        [walkinActivePersonIdx]: { ...(prev[walkinActivePersonIdx] || {}), phone: val }
+                                      }));
+                                    }}
+                                    className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                  />
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
 
                         {/* Multi-Select Rate Card Chips */}
                         {activeRateCards.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5 max-h-36 overflow-y-auto pr-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {activeRateCards.map((srv) => {
                               const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
                               return (
@@ -9179,7 +9229,6 @@ export default function MerchantDashboardPage() {
                   </span>
                 </button>
               </form>
-              </div>
             </div>
           </motion.div>
         )}
