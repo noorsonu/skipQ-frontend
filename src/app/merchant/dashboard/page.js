@@ -216,6 +216,7 @@ export default function MerchantDashboardPage() {
   const [billAmount, setBillAmount] = useState('');
   const [customExtraService, setCustomExtraService] = useState('');
   const [customExtraAmount, setCustomExtraAmount] = useState('');
+  const [extraSelectedServiceIds, setExtraSelectedServiceIds] = useState([]);
   const [billPaymentMode, setBillPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'PENDING' | 'PARTIAL'
   const [billPaidAmount, setBillPaidAmount] = useState('');
   const [billNotes, setBillNotes] = useState('');
@@ -3858,28 +3859,42 @@ export default function MerchantDashboardPage() {
     const amtStr = totalAmount > 0 ? String(totalAmount) : '';
     setBillAmount(amtStr);
     setBillPaidAmount(amtStr);
+    setExtraSelectedServiceIds([]);
   };
 
-  const handleAddRateCardService = (srv) => {
+  const handleAddRateCardService = (srv, isLockedPrebooked = false) => {
+    if (isLockedPrebooked) return;
     const price = Number(srv?.price) || 0;
-    const escapedName = srv.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const existingRegex = new RegExp(`${escapedName}(?:\\s*x(\\d+))?(?:\\s*\\(₹[0-9,]+\\))?`);
+    const isAlreadyExtra = extraSelectedServiceIds.includes(srv.id);
+    const label = `${srv.name}${price > 0 ? ` (₹${price})` : ''}`;
 
-    setBillServices(prev => {
-      const current = (prev || '').trim();
-      if (!current) {
-        return `${srv.name}${price > 0 ? ` (₹${price})` : ''}`;
-      }
-      if (existingRegex.test(current)) {
-        return current.replace(existingRegex, (_, qtyStr) => {
-          const nextQty = (parseInt(qtyStr, 10) || 1) + 1;
-          const totalSrvPrice = price * nextQty;
-          return `${srv.name} x${nextQty}${totalSrvPrice > 0 ? ` (₹${totalSrvPrice})` : ''}`;
+    if (isAlreadyExtra) {
+      // Toggle OFF: remove this extra service once & subtract its price once
+      setExtraSelectedServiceIds(prev => prev.filter(id => id !== srv.id));
+      setBillServices(prev => {
+        const parts = (prev || '')
+          .split('+')
+          .map(p => p.trim())
+          .filter(p => p && !p.toLowerCase().includes(srv.name.toLowerCase()));
+        return parts.join(' + ');
+      });
+      if (price > 0) {
+        setBillAmount(prev => {
+          const nextAmt = Math.max(0, (parseInt(prev, 10) || 0) - price);
+          const nextStr = nextAmt > 0 ? String(nextAmt) : '';
+          setBillPaidAmount(nextStr);
+          return nextStr;
         });
       }
-      return `${current} + ${srv.name}${price > 0 ? ` (₹${price})` : ''}`;
-    });
+      return;
+    }
 
+    // Toggle ON: add this extra service once & add its price once
+    setExtraSelectedServiceIds(prev => [...prev, srv.id]);
+    setBillServices(prev => {
+      const current = (prev || '').trim();
+      return current ? `${current} + ${label}` : label;
+    });
     if (price > 0) {
       setBillAmount(prev => {
         const nextAmt = String((parseInt(prev, 10) || 0) + price);
@@ -10385,43 +10400,42 @@ export default function MerchantDashboardPage() {
                   </div>
                 )}
 
-                  {/* 1. Services Availed Dropdown */}
+                  {/* 1. Services Availed Dropdown (Pre-booked services locked; extra services toggleable) */}
+                  {(() => {
+                    const selectedScopeMembers = billingScope === 'GROUP'
+                      ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
+                      : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
+                        ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
+                        : [activeBillingToken];
+
+                    const initialBookedText = buildCombinedBillingFields(selectedScopeMembers).servicesText || '';
+                    const hasExtraAdded = extraSelectedServiceIds.length > 0 || (billServices.trim() !== initialBookedText.trim());
+
+                    const breakdownGroups = (billServices || '')
+                      .split('|')
+                      .map(s => s.trim())
+                      .filter(Boolean);
+                    const breakdownItems = breakdownGroups.flatMap(grp =>
+                      grp.split('+').map(p => p.trim()).filter(Boolean)
+                    );
+
+                    return (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-bold text-[#283B3D]">
                         Customer Ne Kya-Kya Karaya? (Services Breakdown)
                       </label>
-                      {billServices && (
+                      {hasExtraAdded && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setBillServices('');
-                            setBillAmount('');
-                            setBillPaidAmount('');
-                          }}
+                          onClick={() => applyScopeToBillFields(billingScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds)}
                           className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
                         >
-                          Clear Services
+                          Reset Extras
                         </button>
                       )}
                     </div>
 
-                    {(() => {
-                      const selectedScopeMembers = billingScope === 'GROUP'
-                        ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
-                        : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
-                          ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
-                          : [activeBillingToken];
-
-                      const breakdownGroups = (billServices || '')
-                        .split('|')
-                        .map(s => s.trim())
-                        .filter(Boolean);
-                      const breakdownItems = breakdownGroups.flatMap(grp =>
-                        grp.split('+').map(p => p.trim()).filter(Boolean)
-                      );
-
-                      return (
                         <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
                           <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
                             <div className="flex items-center gap-2 min-w-0">
@@ -10488,29 +10502,13 @@ export default function MerchantDashboardPage() {
                                 })}
                               </div>
                             )}
-
-                            {/* Manual edit field */}
-                            <div className="pt-1">
-                              <span className="block text-[10px] font-bold text-slate-400 mb-1">
-                                Combined / Manual Edit:
-                              </span>
-                              <input
-                                type="text"
-                                placeholder="e.g. Haircut + Beard Grooming"
-                                value={billServices}
-                                onChange={(e) => setBillServices(e.target.value)}
-                                className="w-full bg-[#F3F1E9]/50 border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                              />
-                            </div>
                           </div>
                         </details>
-                      );
-                    })()}
 
-                    {/* Dynamic Rate Card Service Chips with 1-Tap Auto-Amount Calculation */}
+                    {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
                     <div className="space-y-1.5 pt-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500 font-bold">1-Tap Services (Service + Amount dono add honge):</span>
+                        <span className="text-[10px] text-slate-500 font-bold">1-Tap Services (Pre-booked fixed • Extra 1 click add / unadd):</span>
                         <button
                           type="button"
                           onClick={() => setServicesModalOpen(true)}
@@ -10521,19 +10519,24 @@ export default function MerchantDashboardPage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {shopServicesList.filter(s => s.active).map((srv) => {
-                          const isAdded = billServices.includes(srv.name);
+                          const isPrebooked = initialBookedText.toLowerCase().includes(srv.name.toLowerCase());
+                          const isExtraAdded = !isPrebooked && extraSelectedServiceIds.includes(srv.id);
                           return (
                             <button
                               key={srv.id}
                               type="button"
-                              onClick={() => handleAddRateCardService(srv)}
-                              className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 ${
-                                isAdded
-                                  ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                                  : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D]'
+                              disabled={isPrebooked}
+                              onClick={() => handleAddRateCardService(srv, isPrebooked)}
+                              title={isPrebooked ? 'Customer ne pehle se book kiya hai (Fixed)' : isExtraAdded ? 'Click karke remove karein' : 'Click karke 1 baar add karein'}
+                              className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${
+                                isPrebooked
+                                  ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
+                                  : isExtraAdded
+                                    ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
+                                    : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
                               }`}
                             >
-                              <span>{isAdded ? '✓' : '+'} {srv.name}</span>
+                              <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
                               {srv.price > 0 && (
                                 <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
                                   ₹{srv.price}
@@ -10583,6 +10586,8 @@ export default function MerchantDashboardPage() {
                       </div>
                     </div>
                   </div>
+                    );
+                  })()}
 
                   </div>
                   {/* END LEFT COLUMN */}
