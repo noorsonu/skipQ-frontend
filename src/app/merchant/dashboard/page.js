@@ -10405,6 +10405,12 @@ export default function MerchantDashboardPage() {
                     </div>
 
                     {(() => {
+                      const selectedScopeMembers = billingScope === 'GROUP'
+                        ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
+                        : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
+                          ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
+                          : [activeBillingToken];
+
                       const breakdownGroups = (billServices || '')
                         .split('|')
                         .map(s => s.trim())
@@ -10414,11 +10420,13 @@ export default function MerchantDashboardPage() {
                       );
 
                       return (
-                        <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={breakdownItems.length > 0 && breakdownItems.length <= 3}>
+                        <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
                           <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-[#176B65] text-white shrink-0">
-                                {breakdownItems.length} {breakdownItems.length === 1 ? 'Service' : 'Services'}
+                                {selectedScopeMembers.length > 1
+                                  ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
+                                  : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
                               </span>
                               <span className="text-xs font-bold text-[#283B3D] truncate">
                                 {billServices ? billServices : 'Koi service selected nahi hai (neeche se chunein)'}
@@ -10427,27 +10435,51 @@ export default function MerchantDashboardPage() {
                             <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
                           </summary>
 
-                          <div className="px-3.5 pb-3 pt-2 border-t border-[#DCE9E3] bg-white space-y-2">
-                            {breakdownGroups.length > 0 ? (
+                          <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
+                            {/* Per-member breakdown (shows all selected members' services & prices in Group / Partial / Single) */}
+                            {selectedScopeMembers.length > 0 && (
                               <div className="space-y-1.5">
-                                {breakdownGroups.map((grp, gIdx) => (
-                                  <div key={gIdx} className="p-2 rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 text-xs font-bold text-[#283B3D] leading-relaxed">
-                                    {grp}
-                                  </div>
-                                ))}
+                                {selectedScopeMembers.map((mem, mIdx) => {
+                                  const sum = getTokenServiceSummary(mem);
+                                  return (
+                                    <div key={getTokenUid(mem) || mIdx} className="p-2.5 rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 flex items-start justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
+                                            {formatTokenNum(mem.tokenNumber)}
+                                          </span>
+                                          <span className="text-xs font-black text-[#283B3D] truncate">
+                                            {sum.cleanName}
+                                          </span>
+                                        </div>
+                                        <p className="text-[11px] font-bold text-slate-600 mt-1 leading-snug">
+                                          {sum.servicesText || 'General Service'}
+                                        </p>
+                                      </div>
+                                      {sum.estAmount > 0 && (
+                                        <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg shrink-0">
+                                          ₹{sum.estAmount}
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            ) : (
-                              <p className="text-[11px] text-slate-400 font-medium">
-                                Neeche 1-Tap Services ya Custom Service se add karein, ya manually likhein:
-                              </p>
                             )}
-                            <input
-                              type="text"
-                              placeholder="Manually edit services (e.g. Haircut + Beard Grooming)"
-                              value={billServices}
-                              onChange={(e) => setBillServices(e.target.value)}
-                              className="w-full bg-[#F3F1E9]/50 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                            />
+
+                            {/* Manual edit field */}
+                            <div className="pt-1">
+                              <span className="block text-[10px] font-bold text-slate-400 mb-1">
+                                Combined / Manual Edit:
+                              </span>
+                              <input
+                                type="text"
+                                placeholder="e.g. Haircut + Beard Grooming"
+                                value={billServices}
+                                onChange={(e) => setBillServices(e.target.value)}
+                                className="w-full bg-[#F3F1E9]/50 border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                              />
+                            </div>
                           </div>
                         </details>
                       );
@@ -10592,7 +10624,30 @@ export default function MerchantDashboardPage() {
                     <label className="block text-xs font-bold text-[#283B3D]">
                       Payment Mode (Paisa Kaise Diya?)
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+
+                    {/* Mobile: Compact Dropdown */}
+                    <div className="sm:hidden relative">
+                      <select
+                        value={billPaymentMode}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setBillPaymentMode(val);
+                          if (val === 'PENDING') setBillPaidAmount('0');
+                        }}
+                        className="w-full appearance-none bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-3 pr-9 text-xs font-black text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                      >
+                        <option value="CASH">💵 Cash (Naqad) — Direct cash handed</option>
+                        <option value="UPI">📱 UPI / QR — GPay / PhonePe / Paytm</option>
+                        <option value="PENDING">⏳ Full Udhaar — 100% Khata (Pay Later)</option>
+                        <option value="PARTIAL">⚖️ Partial + Udhaar — Kuch diya, baaki udhaar</option>
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
+                        <ChevronDown className="w-4 h-4" />
+                      </div>
+                    </div>
+
+                    {/* Laptop / Desktop: Card Grid */}
+                    <div className="hidden sm:grid sm:grid-cols-2 gap-2">
                       {[
                         { id: 'CASH', label: 'Cash (Naqad)', icon: '💵', desc: 'Direct cash handed' },
                         { id: 'UPI', label: 'UPI / QR', icon: '📱', desc: 'GPay / PhonePe / Paytm' },
