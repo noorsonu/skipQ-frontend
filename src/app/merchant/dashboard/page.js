@@ -9609,39 +9609,38 @@ export default function MerchantDashboardPage() {
       `}</style>
 
       {/* ========================================================= */}
-      {/* MODAL 2.8: FULL CASHIER BILLING DESK (5 PER PAGE PAGINATED) */}
+      {/* FULL-PAGE CASHIER BILLING DESK (5 PER PAGE PAGINATED)     */}
       {/* ========================================================= */}
       <AnimatePresence>
         {billingDeskModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setBillingDeskModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 15 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 15 }}
-              className="relative w-full max-w-2xl bg-gradient-to-b from-[#1C2C2E] to-[#121E20] text-white rounded-3xl p-4 sm:p-6 shadow-2xl border border-emerald-500/30 flex flex-col max-h-[90vh] z-10"
-            >
-              {/* Modal Header */}
-              <div className="flex items-center justify-between pb-3.5 border-b border-white/10 shrink-0 flex-wrap gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-md shrink-0">
-                    <Receipt className="w-5 h-5" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-gradient-to-b from-[#1C2C2E] to-[#121E20] text-white overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-[#182628]/95 backdrop-blur-md border-b border-white/10">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setBillingDeskModalOpen(false)}
+                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                  >
+                    <span>← Back</span>
+                  </button>
+                  <div className="w-9 h-9 rounded-2xl bg-amber-400 text-slate-950 hidden sm:flex items-center justify-center font-black shadow-md shrink-0">
+                    <Receipt className="w-4 h-4" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base sm:text-lg font-black text-amber-200">Cashier Billing Desk</h3>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-sm sm:text-lg font-black text-amber-200 truncate">Cashier Billing Desk</h3>
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shrink-0">
                         {groupReadyForBillingList(readyForBillingList).length} Pending
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-300">
+                    <p className="text-[10px] sm:text-[11px] text-slate-300 truncate">
                       Service completed at chairs • Groups consolidated • 5 per page
                     </p>
                   </div>
@@ -9672,6 +9671,9 @@ export default function MerchantDashboardPage() {
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-4">
 
               {/* Multi-Customer Batch Billing Bar (When 1 or more customers are selected) */}
               {selectedBillingTokens.length > 0 && (() => {
@@ -9749,13 +9751,13 @@ export default function MerchantDashboardPage() {
                       return (
                         <div
                           key={g.key || idx}
-                          className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all ${
+                          className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
                             isSelected
                               ? 'bg-amber-500/15 border-amber-400/60 shadow-md ring-1 ring-amber-400/40'
                               : 'bg-white/5 hover:bg-white/10 border-white/10'
                           }`}
                         >
-                          <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                             {/* Checkbox for Multi-Select Batch Billing */}
                             <button
                               type="button"
@@ -9771,7 +9773,7 @@ export default function MerchantDashboardPage() {
                                   return next;
                                 });
                               }}
-                              className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${
+                              className={`w-6 h-6 mt-0.5 sm:mt-0 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${
                                 isSelected
                                   ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-300'
                                   : 'bg-white/10 border border-white/20 text-transparent hover:border-amber-400/50'
@@ -9789,9 +9791,9 @@ export default function MerchantDashboardPage() {
                                 {g.members.length > 1 ? `${tNum}+${g.members.length - 1}` : tNum}
                               </span>
                             </div>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <p className="font-bold text-sm text-white truncate">{g.baseName}</p>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="font-bold text-sm text-white truncate max-w-full">{g.baseName}</p>
                                 {g.status.isGroup ? (
                                   <>
                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-200 shrink-0 border border-amber-400/30">
@@ -9813,7 +9815,7 @@ export default function MerchantDashboardPage() {
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-slate-300 truncate mt-0.5">
+                              <p className="text-[11px] text-slate-300 break-words mt-1">
                                 {g.status.isGroup
                                   ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • Est. ₹${g.totalEstAmount}` : ''}`
                                   : `${parsed.servicesString || 'General Service'}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`}
@@ -9821,7 +9823,7 @@ export default function MerchantDashboardPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                             <button
                               type="button"
                               onClick={() => {
@@ -9829,7 +9831,7 @@ export default function MerchantDashboardPage() {
                                 setServingToken(rb);
                                 handleOpenBillingModal(rb);
                               }}
-                              className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all active:scale-95"
+                              className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all active:scale-95"
                             >
                               <Receipt className="w-3.5 h-3.5" />
                               <span>
@@ -9898,8 +9900,8 @@ export default function MerchantDashboardPage() {
                   </div>
                 );
               })()}
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -10436,32 +10438,52 @@ export default function MerchantDashboardPage() {
                           </summary>
 
                           <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
-                            {/* Per-member breakdown (shows all selected members' services & prices in Group / Partial / Single) */}
+                            {/* Per-member clickable dropdown (click any customer to see their itemized services) */}
                             {selectedScopeMembers.length > 0 && (
                               <div className="space-y-1.5">
                                 {selectedScopeMembers.map((mem, mIdx) => {
                                   const sum = getTokenServiceSummary(mem);
+                                  const memberItems = sum.items.length > 0
+                                    ? sum.items
+                                    : (sum.servicesText ? sum.servicesText.split('+').map(s => s.trim()).filter(Boolean) : ['General Service']);
+                                  const chairInfo = mem.stationCompletedFrom || mem.assignedStation?.name || mem.assignedStation;
                                   return (
-                                    <div key={getTokenUid(mem) || mIdx} className="p-2.5 rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 flex items-start justify-between gap-2">
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
+                                    <details key={getTokenUid(mem) || mIdx} className="group/member rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 overflow-hidden">
+                                      <summary className="p-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
+                                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A] shrink-0">
                                             {formatTokenNum(mem.tokenNumber)}
                                           </span>
                                           <span className="text-xs font-black text-[#283B3D] truncate">
                                             {sum.cleanName}
                                           </span>
+                                          <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.5 rounded shrink-0">
+                                            {memberItems.length} {memberItems.length === 1 ? 'item' : 'items'}
+                                          </span>
                                         </div>
-                                        <p className="text-[11px] font-bold text-slate-600 mt-1 leading-snug">
-                                          {sum.servicesText || 'General Service'}
-                                        </p>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                          {sum.estAmount > 0 && (
+                                            <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                                              ₹{sum.estAmount}
+                                            </span>
+                                          )}
+                                          <span className="text-xs font-black text-[#176B65] group-open/member:rotate-180 transition-transform">▾</span>
+                                        </div>
+                                      </summary>
+                                      <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1">
+                                        {chairInfo && (
+                                          <p className="text-[10px] font-bold text-slate-400">
+                                            Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
+                                          </p>
+                                        )}
+                                        {memberItems.map((it, iIdx) => (
+                                          <div key={iIdx} className="text-[11px] font-bold text-[#283B3D] flex items-center gap-1.5">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
+                                            <span>{it}</span>
+                                          </div>
+                                        ))}
                                       </div>
-                                      {sum.estAmount > 0 && (
-                                        <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg shrink-0">
-                                          ₹{sum.estAmount}
-                                        </span>
-                                      )}
-                                    </div>
+                                    </details>
                                   );
                                 })}
                               </div>
