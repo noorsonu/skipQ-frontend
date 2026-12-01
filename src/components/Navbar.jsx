@@ -3,9 +3,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  Compass, Ticket, Store, Sparkles, User, UserCheck, 
-  ChevronDown, LogOut, Edit2, Check, X, History, ShieldCheck, 
+import {
+  Compass, Ticket, Store, Sparkles, User, UserCheck,
+  ChevronDown, LogOut, Edit2, Check, X, History, ShieldCheck,
   ArrowRight, Phone, Calendar, KeyRound, Lock, RefreshCw, AlertCircle, Sparkle, Heart, BellRing,
   Mail, Eye, EyeOff
 } from 'lucide-react';
@@ -127,7 +127,7 @@ export default function Navbar() {
           source: 'MERCHANT'
         };
       }
-    } catch (e) {}
+    } catch (e) { }
     return null;
   };
 
@@ -155,12 +155,12 @@ export default function Navbar() {
         if (merchantStr) {
           merchantShop = JSON.parse(merchantStr);
         }
-      } catch (e) {}
+      } catch (e) { }
 
       setRegisteredMerchantShop(merchantShop);
 
       const isMerchantRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/merchant');
-      const isMerchantLoginTab = typeof window !== 'undefined' && 
+      const isMerchantLoginTab = typeof window !== 'undefined' &&
         window.location.pathname === '/merchant/register' &&
         new URLSearchParams(window.location.search).get('tab') === 'login';
       const isCustomerLoginRoute = typeof window !== 'undefined' && window.location.pathname === '/login';
@@ -173,7 +173,7 @@ export default function Navbar() {
         setCustomerName('Guest');
         setCustomerPhone('');
         setCustomerAge('');
-      } 
+      }
       // 2. Customer Persistent Session: Only on customer routes, when role is CUSTOMER, and user is logged in with valid token
       else if (!isMerchantRoute && !isCustomerLoginRoute && role === 'CUSTOMER' && isLoggedInFlag && token) {
         setUserRole('CUSTOMER');
@@ -190,7 +190,7 @@ export default function Navbar() {
         } else {
           setCustomerName('Customer');
         }
-      } 
+      }
       // 3. Guest: When not logged in as worker or customer, or on login/register pages without active authenticated session
       else {
         setUserRole('GUEST');
@@ -243,7 +243,7 @@ export default function Navbar() {
                 }
               }
             }
-          } catch (err) {}
+          } catch (err) { }
         }
 
         // Check if any active token is explicitly called / serving right now by merchant!
@@ -271,7 +271,7 @@ export default function Navbar() {
                   localStorage.setItem('ak_customer_tokens', JSON.stringify(updated));
                   window.dispatchEvent(new Event('storage'));
                 }
-              }).catch(() => {});
+              }).catch(() => { });
             }
             continue;
           }
@@ -302,7 +302,7 @@ export default function Navbar() {
           return false;
         }) : [];
         setHistoryCount(userHist.length);
-      } catch (e) {}
+      } catch (e) { }
     }
   };
 
@@ -378,7 +378,7 @@ export default function Navbar() {
     e.preventDefault();
     const cleanName = editNameInput.trim() || customerName;
     const cleanAge = editAgeInput.trim() || customerAge;
-    
+
     setCustomerName(cleanName);
     setCustomerAge(cleanAge);
 
@@ -426,7 +426,7 @@ export default function Navbar() {
           setLoginAge(cloudMatch.age);
           return;
         }
-      } catch (err) {}
+      } catch (err) { }
 
       setExistingUserDetected(null);
     } else {
@@ -725,7 +725,7 @@ export default function Navbar() {
           setLoginName(detected.name);
           setLoginAge(detected.age);
         }
-      } catch (err) {}
+      } catch (err) { }
     }
 
     if (!detected) {
@@ -926,18 +926,18 @@ export default function Navbar() {
 
   return (
     <>
-      <motion.header 
+      <motion.header
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.45, ease: "easeOut" }}
         className="sticky top-0 z-50 bg-[#F3F1E9]/90 backdrop-blur-md border-b border-[#DCE9E3] shadow-xs"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          
+
           {/* Official Brand Logo from User Spec */}
           {/* Brand Logo - Links to Dashboard if Merchant, else Home */}
-          <Link 
-            href={isAdminRoute ? "/admin-noor" : (userRole === 'MERCHANT' ? "/merchant/dashboard" : "/")} 
+          <Link
+            href={isAdminRoute ? "/admin-noor" : (userRole === 'MERCHANT' ? "/merchant/dashboard" : "/")}
             onClick={(e) => {
               if (typeof window !== 'undefined') {
                 sessionStorage.removeItem('ak_home_last_clicked');
@@ -967,22 +967,20 @@ export default function Navbar() {
             <div className="hidden md:flex items-center gap-2 bg-[#DCE9E3]/70 p-1.5 rounded-2xl border border-[#DCE9E3]">
               <Link
                 href="/merchant/dashboard"
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                  pathname === '/merchant/dashboard'
-                    ? 'bg-white text-[#176B65] shadow-xs'
-                    : 'text-[#283B3D]/80 hover:text-[#176B65]'
-                }`}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${pathname === '/merchant/dashboard'
+                  ? 'bg-white text-[#176B65] shadow-xs'
+                  : 'text-[#283B3D]/80 hover:text-[#176B65]'
+                  }`}
               >
                 <Store className="w-4 h-4" />
                 <span>Live Dashboard</span>
               </Link>
               <Link
                 href="/merchant/profile"
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                  pathname === '/merchant/profile'
-                    ? 'bg-white text-[#176B65] shadow-xs'
-                    : 'text-[#283B3D]/80 hover:text-[#176B65]'
-                }`}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${pathname === '/merchant/profile'
+                  ? 'bg-white text-[#176B65] shadow-xs'
+                  : 'text-[#283B3D]/80 hover:text-[#176B65]'
+                  }`}
               >
                 <User className="w-4 h-4" />
                 <span>Shopkeeper Details</span>
@@ -997,9 +995,8 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`relative px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                      isActive ? 'text-[#176B65]' : 'text-[#283B3D]/80 hover:text-[#176B65]'
-                    }`}
+                    className={`relative px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${isActive ? 'text-[#176B65]' : 'text-[#283B3D]/80 hover:text-[#176B65]'
+                      }`}
                   >
                     {isActive && (
                       <motion.div
@@ -1012,9 +1009,8 @@ export default function Navbar() {
                       <Icon className={`w-4 h-4 ${isActive ? 'text-[#176B65]' : 'text-[#283B3D]/60'}`} />
                       <span>{link.label}</span>
                       {link.href === '/tokens' && activeCount > 0 && (
-                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none transition-colors ${
-                          isActive ? 'bg-[#176B65] text-white' : 'bg-[#176B65]/15 text-[#176B65]'
-                        }`}>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black leading-none transition-colors ${isActive ? 'bg-[#176B65] text-white' : 'bg-[#176B65]/15 text-[#176B65]'
+                          }`}>
                           {activeCount}
                         </span>
                       )}
@@ -1077,253 +1073,253 @@ export default function Navbar() {
                   </span>
                 </Link>
 
-              {/* Customer Sign In Button */}
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-white hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]"
-              >
-                <div className="w-8 h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-slate-200 text-slate-600">
-                  <User className="w-4 h-4" />
-                </div>
-                <div className="text-left hidden sm:block pr-1">
-                  <span className="text-[10px] uppercase font-bold text-[#176B65] block leading-none">
-                    Customer
-                  </span>
-                  <span className="text-xs font-black text-[#283B3D] line-clamp-1 max-w-[120px] leading-tight mt-0.5">
-                    Guest
-                  </span>
-                </div>
-                <span className="text-[10px] font-bold bg-[#176B65] text-white px-2 py-0.5 rounded-lg hidden sm:inline-block ml-0.5">
-                  Sign In
-                </span>
-              </Link>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* STATE 2: SHOPKEEPER LOGGED IN                            */}
-          {/* Customer button is HIDDEN. Only Shopkeeper Pill & Logout */}
-          {/* ======================================================== */}
-          {!isAdminRoute && userRole === 'MERCHANT' && (
-            <div className="relative flex items-center gap-2">
-              <Link
-                href="/merchant/profile"
-                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/30 text-[#283B3D]"
-                title="View Store Profile"
-              >
-                <div className="w-8 h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-[#176B65] text-white">
-                  <Store className="w-4 h-4" />
-                </div>
-
-                <div className="flex items-center gap-1.5 pr-1 max-w-[120px] sm:max-w-[180px]">
-                  <span className="text-xs font-black text-[#283B3D] truncate block leading-tight">
-                    {registeredMerchantShop?.name || 'My Shop'}
-                  </span>
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse shrink-0" />
-                </div>
-              </Link>
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* STATE 3: CUSTOMER LOGGED IN                              */}
-          {/* Shopkeeper button is HIDDEN. Customer Profile with Logout */}
-          {/* ======================================================== */}
-          {!isAdminRoute && userRole === 'CUSTOMER' && (
-            <div className="relative flex items-center gap-2" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  syncProfile();
-                  setProfileOpen(!profileOpen);
-                  setIsEditingProfile(false);
-                }}
-                className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/20 text-[#283B3D]"
-                title={`Logged in as ${customerName}`}
-              >
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-[#176B65] text-white">
-                  <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </div>
-
-                <div className="text-left pr-0.5 max-w-[90px] sm:max-w-[140px]">
-                  <span className="text-[9px] uppercase font-bold text-[#176B65] hidden sm:block leading-none">
-                    Customer
-                  </span>
-                  <span className="text-xs font-black text-[#283B3D] truncate block leading-tight">
-                    {customerFirstName}
-                  </span>
-                </div>
-
-                <ChevronDown className={`w-3.5 h-3.5 text-[#283B3D]/60 transition-transform shrink-0 ${profileOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-            {/* Profile Dropdown Card (When Logged In) */}
-            <AnimatePresence>
-              {profileOpen && isCustomerLoggedIn && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  transition={{ duration: 0.2 }}
-                  className="absolute right-0 top-14 w-76 sm:w-84 bg-white rounded-3xl p-5 shadow-2xl border border-[#DCE9E3] space-y-4 z-50 text-[#283B3D]"
+                {/* Customer Sign In Button */}
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-white hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]"
                 >
-                  {/* Profile Header */}
-                  <div className="flex items-start gap-3 border-b border-[#DCE9E3] pb-4">
-                    <div className="w-12 h-12 rounded-2xl bg-[#DCE9E3] border border-[#176B65]/30 text-[#176B65] flex items-center justify-center shrink-0">
-                      <UserCheck className="w-6 h-6" />
-                    </div>
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-slate-200 text-slate-600">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div className="text-left hidden sm:block pr-1">
+                    <span className="text-[10px] uppercase font-bold text-[#176B65] block leading-none">
+                      Customer
+                    </span>
+                    <span className="text-xs font-black text-[#283B3D] line-clamp-1 max-w-[120px] leading-tight mt-0.5">
+                      Guest
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-bold bg-[#176B65] text-white px-2 py-0.5 rounded-lg hidden sm:inline-block ml-0.5">
+                    Sign In
+                  </span>
+                </Link>
+              </div>
+            )}
 
-                    <div className="flex-1 min-w-0">
-                      {isEditingProfile ? (
-                        <form onSubmit={handleSaveProfileEdit} className="space-y-2">
-                          <input
-                            type="text"
-                            value={editNameInput}
-                            onChange={(e) => setEditNameInput(e.target.value)}
-                            placeholder="Full Name"
-                            autoFocus
-                            className="w-full text-xs font-bold border border-[#176B65] rounded-lg px-2 py-1 focus:outline-none"
-                          />
-                          <input
-                            type="number"
-                            value={editAgeInput}
-                            onChange={(e) => setEditAgeInput(e.target.value)}
-                            placeholder="Age"
-                            className="w-full text-xs font-bold border border-[#176B65] rounded-lg px-2 py-1 focus:outline-none"
-                          />
-                          <div className="flex items-center gap-1.5 pt-1">
-                            <button
-                              type="submit"
-                              className="px-3 py-1 rounded-lg bg-[#176B65] text-white text-xs font-bold flex items-center gap-1"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Save</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIsEditingProfile(false)}
-                              className="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <div>
-                          <div className="flex items-center justify-between gap-1">
-                            <h4 className="font-black text-sm text-[#283B3D] truncate">
-                              {customerName}
-                            </h4>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditNameInput(customerName);
-                                setEditAgeInput(customerAge);
-                                setIsEditingProfile(true);
-                              }}
-                              title="Edit Name & Age"
-                              className="text-slate-400 hover:text-[#176B65] p-0.5 rounded cursor-pointer"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+            {/* ======================================================== */}
+            {/* STATE 2: SHOPKEEPER LOGGED IN                            */}
+            {/* Customer button is HIDDEN. Only Shopkeeper Pill & Logout */}
+            {/* ======================================================== */}
+            {!isAdminRoute && userRole === 'MERCHANT' && (
+              <div className="relative flex items-center gap-2">
+                <Link
+                  href="/merchant/profile"
+                  className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/30 text-[#283B3D]"
+                  title="View Store Profile"
+                >
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-[#176B65] text-white">
+                    <Store className="w-4 h-4" />
+                  </div>
 
-                          <div className="flex items-center gap-2 text-xs text-[#283B3D]/70 font-medium mt-0.5">
-                            {customerAge && <span>Age: {customerAge} yrs</span>}
-                            {customerAge && <span>•</span>}
-                            <span>{customerPhone ? `+91 ${customerPhone}` : 'Linked'}</span>
-                          </div>
+                  <div className="flex items-center gap-1.5 pr-1 max-w-[120px] sm:max-w-[180px]">
+                    <span className="text-xs font-black text-[#283B3D] truncate block leading-tight">
+                      {registeredMerchantShop?.name || 'My Shop'}
+                    </span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse shrink-0" />
+                  </div>
+                </Link>
+              </div>
+            )}
 
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md mt-1.5 border border-emerald-200">
-                            <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                            <span>Verified Account</span>
-                          </span>
+            {/* ======================================================== */}
+            {/* STATE 3: CUSTOMER LOGGED IN                              */}
+            {/* Shopkeeper button is HIDDEN. Customer Profile with Logout */}
+            {/* ======================================================== */}
+            {!isAdminRoute && userRole === 'CUSTOMER' && (
+              <div className="relative flex items-center gap-2" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    syncProfile();
+                    setProfileOpen(!profileOpen);
+                    setIsEditingProfile(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/20 text-[#283B3D]"
+                  title={`Logged in as ${customerName}`}
+                >
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-[#176B65] text-white">
+                    <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </div>
+
+                  <div className="text-left pr-0.5 max-w-[90px] sm:max-w-[140px]">
+                    <span className="text-[9px] uppercase font-bold text-[#176B65] hidden sm:block leading-none">
+                      Customer
+                    </span>
+                    <span className="text-xs font-black text-[#283B3D] truncate block leading-tight">
+                      {customerFirstName}
+                    </span>
+                  </div>
+
+                  <ChevronDown className={`w-3.5 h-3.5 text-[#283B3D]/60 transition-transform shrink-0 ${profileOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {/* Profile Dropdown Card (When Logged In) */}
+                <AnimatePresence>
+                  {profileOpen && isCustomerLoggedIn && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      className="absolute right-0 top-14 w-76 sm:w-84 bg-white rounded-3xl p-5 shadow-2xl border border-[#DCE9E3] space-y-4 z-50 text-[#283B3D]"
+                    >
+                      {/* Profile Header */}
+                      <div className="flex items-start gap-3 border-b border-[#DCE9E3] pb-4">
+                        <div className="w-12 h-12 rounded-2xl bg-[#DCE9E3] border border-[#176B65]/30 text-[#176B65] flex items-center justify-center shrink-0">
+                          <UserCheck className="w-6 h-6" />
                         </div>
-                      )}
-                    </div>
-                  </div>
 
-                  {/* Summary Metric Counters */}
-                  <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                    <Link
-                      href="/tokens?tab=active"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        if (typeof window !== 'undefined') {
-                          window.dispatchEvent(new CustomEvent('ak_switch_tokens_tab', { detail: { tab: 'active' } }));
-                        }
-                      }}
-                      className="p-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] transition-colors cursor-pointer"
-                    >
-                      <span className="text-[10px] font-bold uppercase text-[#283B3D]/60 block">Active Line</span>
-                      <span className="font-token font-bold text-base text-[#176B65]">{activeCount} Tokens</span>
-                    </Link>
+                        <div className="flex-1 min-w-0">
+                          {isEditingProfile ? (
+                            <form onSubmit={handleSaveProfileEdit} className="space-y-2">
+                              <input
+                                type="text"
+                                value={editNameInput}
+                                onChange={(e) => setEditNameInput(e.target.value)}
+                                placeholder="Full Name"
+                                autoFocus
+                                className="w-full text-xs font-bold border border-[#176B65] rounded-lg px-2 py-1 focus:outline-none"
+                              />
+                              <input
+                                type="number"
+                                value={editAgeInput}
+                                onChange={(e) => setEditAgeInput(e.target.value)}
+                                placeholder="Age"
+                                className="w-full text-xs font-bold border border-[#176B65] rounded-lg px-2 py-1 focus:outline-none"
+                              />
+                              <div className="flex items-center gap-1.5 pt-1">
+                                <button
+                                  type="submit"
+                                  className="px-3 py-1 rounded-lg bg-[#176B65] text-white text-xs font-bold flex items-center gap-1"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Save</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setIsEditingProfile(false)}
+                                  className="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <div>
+                              <div className="flex items-center justify-between gap-1">
+                                <h4 className="font-black text-sm text-[#283B3D] truncate">
+                                  {customerName}
+                                </h4>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditNameInput(customerName);
+                                    setEditAgeInput(customerAge);
+                                    setIsEditingProfile(true);
+                                  }}
+                                  title="Edit Name & Age"
+                                  className="text-slate-400 hover:text-[#176B65] p-0.5 rounded cursor-pointer"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
 
-                    <Link
-                      href="/tokens?tab=history"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        if (typeof window !== 'undefined') {
-                          window.dispatchEvent(new CustomEvent('ak_switch_tokens_tab', { detail: { tab: 'history' } }));
-                        }
-                      }}
-                      className="p-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] transition-colors cursor-pointer"
-                    >
-                      <span className="text-[10px] font-bold uppercase text-[#283B3D]/60 block">Past Visits</span>
-                      <span className="font-token font-bold text-base text-[#283B3D]">{historyCount} Visits</span>
-                    </Link>
-                  </div>
+                              <div className="flex items-center gap-2 text-xs text-[#283B3D]/70 font-medium mt-0.5">
+                                {customerAge && <span>Age: {customerAge} yrs</span>}
+                                {customerAge && <span>•</span>}
+                                <span>{customerPhone ? `+91 ${customerPhone}` : 'Linked'}</span>
+                              </div>
 
-                  {/* Links in Profile */}
-                  <div className="space-y-1.5 pt-1">
-                    <Link
-                      href="/tokens?tab=active"
-                      onClick={() => setProfileOpen(false)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-[#DCE9E3]/40 text-xs font-bold flex items-center justify-between text-[#283B3D] transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Ticket className="w-4 h-4 text-[#176B65]" />
-                        <span>My Live Tokens</span>
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md mt-1.5 border border-emerald-200">
+                                <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                <span>Verified Account</span>
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                    </Link>
 
-                    <Link
-                      href="/shops?category=favorites"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        if (typeof window !== 'undefined') {
-                          sessionStorage.setItem('ak_home_return_section', 'shops');
-                        }
-                      }}
-                      className="w-full py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-[#DCE9E3]/40 text-xs font-bold flex items-center justify-between text-[#283B3D] transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
-                        <span>Saved Favorite Places</span>
+                      {/* Summary Metric Counters */}
+                      <div className="grid grid-cols-2 gap-2 text-center text-xs">
+                        <Link
+                          href="/tokens?tab=active"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            if (typeof window !== 'undefined') {
+                              window.dispatchEvent(new CustomEvent('ak_switch_tokens_tab', { detail: { tab: 'active' } }));
+                            }
+                          }}
+                          className="p-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] transition-colors cursor-pointer"
+                        >
+                          <span className="text-[10px] font-bold uppercase text-[#283B3D]/60 block">Active Line</span>
+                          <span className="font-token font-bold text-base text-[#176B65]">{activeCount} Tokens</span>
+                        </Link>
+
+                        <Link
+                          href="/tokens?tab=history"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            if (typeof window !== 'undefined') {
+                              window.dispatchEvent(new CustomEvent('ak_switch_tokens_tab', { detail: { tab: 'history' } }));
+                            }
+                          }}
+                          className="p-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] transition-colors cursor-pointer"
+                        >
+                          <span className="text-[10px] font-bold uppercase text-[#283B3D]/60 block">Past Visits</span>
+                          <span className="font-token font-bold text-base text-[#283B3D]">{historyCount} Visits</span>
+                        </Link>
                       </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                    </Link>
-                  </div>
 
-                  {/* Logout Button */}
-                  <div className="pt-2 border-t border-[#DCE9E3]">
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Log Out</span>
-                    </button>
-                  </div>
+                      {/* Links in Profile */}
+                      <div className="space-y-1.5 pt-1">
+                        <Link
+                          href="/tokens?tab=active"
+                          onClick={() => setProfileOpen(false)}
+                          className="w-full py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-[#DCE9E3]/40 text-xs font-bold flex items-center justify-between text-[#283B3D] transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Ticket className="w-4 h-4 text-[#176B65]" />
+                            <span>My Live Tokens</span>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                        </Link>
 
-                </motion.div>
-              )}
-            </AnimatePresence>
+                        <Link
+                          href="/shops?category=favorites"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            if (typeof window !== 'undefined') {
+                              sessionStorage.setItem('ak_home_return_section', 'shops');
+                            }
+                          }}
+                          className="w-full py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-[#DCE9E3]/40 text-xs font-bold flex items-center justify-between text-[#283B3D] transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                            <span>Saved Favorite Places</span>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                        </Link>
+                      </div>
 
-          </div>
-        )}
+                      {/* Logout Button */}
+                      <div className="pt-2 border-t border-[#DCE9E3]">
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+                        >
+                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Log Out</span>
+                        </button>
+                      </div>
+
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+              </div>
+            )}
 
           </div>
 

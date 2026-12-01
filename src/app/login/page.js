@@ -58,8 +58,8 @@ function LoginContent() {
   useEffect(() => {
     // Keep backend warm / wake up if in standby mode on Render free tier
     try {
-      fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://skipq-backend-vyd7.onrender.com'}/api/categories`, { method: 'GET' }).catch(() => {});
-    } catch (e) {}
+      fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://skipq-backend-vyd7.onrender.com'}/api/categories`, { method: 'GET' }).catch(() => { });
+    } catch (e) { }
 
     // If already logged in, redirect to returnUrl
     if (typeof window !== 'undefined') {

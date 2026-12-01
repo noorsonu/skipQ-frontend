@@ -207,16 +207,19 @@ export default function MerchantDashboardPage() {
   const [batchBillNotes, setBatchBillNotes] = useState('');
   const [activeBillingCustomer, setActiveBillingCustomer] = useState(null);
   const [customBillCount, setCustomBillCount] = useState(1);
+  const [selectedPartialMemberIds, setSelectedPartialMemberIds] = useState([]);
   const readyForBillingListRef = useRef([]);
   readyForBillingListRef.current = readyForBillingList;
   const billingModalOpenRef = useRef(false);
   billingModalOpenRef.current = billingModalOpen;
   const [billServices, setBillServices] = useState('');
   const [billAmount, setBillAmount] = useState('');
+  const [customExtraService, setCustomExtraService] = useState('');
+  const [customExtraAmount, setCustomExtraAmount] = useState('');
   const [billPaymentMode, setBillPaymentMode] = useState('CASH'); // 'CASH' | 'UPI' | 'PENDING' | 'PARTIAL'
   const [billPaidAmount, setBillPaidAmount] = useState('');
   const [billNotes, setBillNotes] = useState('');
-  const [billingScope, setBillingScope] = useState('SINGLE'); // 'SINGLE' (Individual member) | 'GROUP' (All members combined)
+  const [billingScope, setBillingScope] = useState('SINGLE'); // 'SINGLE' | 'PARTIAL' | 'GROUP'
 
   // BRD FR-712: Customer Khata / Udhaar & Balance Ledger State
   const [khataList, setKhataList] = useState([]);
@@ -2989,21 +2992,7 @@ export default function MerchantDashboardPage() {
   const handleOpenStationBilling = (stationId) => {
     const station = stationsList.find(s => s.id === stationId);
     if (!station || !station.currentToken) return;
-    setBillingStationId(stationId);
-    const parsed = parseCustomerAndServices(station.currentToken.customerName, station.currentToken.service);
-    setBillServices(parsed.items.length > 0 ? parsed.items.join(' + ') : parsed.servicesString);
-    if (parsed.totalCost) {
-      const numMatch = parsed.totalCost.replace(/[^0-9]/g, '');
-      setBillAmount(numMatch || '');
-      setBillPaidAmount(numMatch || '');
-    } else {
-      setBillAmount('');
-      setBillPaidAmount('');
-    }
-    setBillPaymentMode('CASH');
-    setBillNotes('');
-    setBillingScope('SINGLE');
-    setBillingModalOpen(true);
+    openBillingModalWithTarget(station.currentToken, stationId);
   };
 
   const handleAnnounceStationToken = (stationId) => {
@@ -3494,21 +3483,25 @@ export default function MerchantDashboardPage() {
           return false;
         };
 
-        // When a token is completed, automatically move it to customer history
-        if (prevCompleted) {
-          const matchingCompleted = list.filter(t => matchTarget(t, prevCompleted));
+        // When token(s) are completed, automatically move them to customer history
+        const completedTargets = Array.isArray(prevCompleted)
+          ? prevCompleted.filter(Boolean)
+          : (prevCompleted ? [prevCompleted] : []);
+
+        if (completedTargets.length > 0) {
+          const matchingCompleted = list.filter(t => completedTargets.some(target => matchTarget(t, target)));
           if (matchingCompleted.length > 0) {
             const historyStr = localStorage.getItem('ak_customer_history');
             const historyList = historyStr ? JSON.parse(historyStr) : [];
-            const newHistoryItems = matchingCompleted.map(t => ({
+            const newHistoryItems = matchingCompleted.map((t, idx) => ({
               ...t,
               status: 'COMPLETED',
               completedAt: new Date().toISOString(),
               duration: `${Math.max(1, Math.floor(counterSeconds / 60))} min`,
-              amount: billDetails?.amount !== undefined ? billDetails.amount : (t.amount || 0),
+              amount: idx === 0 && billDetails?.amount !== undefined ? billDetails.amount : (idx === 0 ? (t.amount || 0) : 0),
               paymentMode: billDetails?.paymentMode || t.paymentMode || '-',
               serviceDetails: billDetails?.serviceDetails || t.customerPurpose || t.service,
-              assignedStation: prevCompleted.assignedStation || t.assignedStation || null,
+              assignedStation: completedTargets[0]?.assignedStation || t.assignedStation || null,
               reviewed: false,
               shopName: activeShop?.name || t.shopName || 'Shop',
               shopId: activeShop?.id || t.shopId
@@ -3520,7 +3513,7 @@ export default function MerchantDashboardPage() {
         }
 
         // Keep remaining active tokens in ak_customer_tokens
-        let remainingTokensList = list.filter(t => !prevCompleted || !matchTarget(t, prevCompleted));
+        let remainingTokensList = list.filter(t => !completedTargets.some(target => matchTarget(t, target)));
         if (remainingGroupToken) {
           remainingTokensList = [remainingGroupToken, ...remainingTokensList.filter(t => !matchTarget(t, remainingGroupToken))];
         }
@@ -3663,43 +3656,334 @@ export default function MerchantDashboardPage() {
     setTimeout(() => setAnnouncementMsg(''), 4500);
   };
 
+  // Group Billing & Member Status Helpers
+  const getTokenUid = (t) => String(t?.id || t?.tokenNumber || '');
+
+  const getCleanGroupBaseName = (rawName) => {
+    return (rawName || 'Customer')
+      .replace(/\s*\(Party of \d+\)/gi, '')
+      .replace(/\s*\(#\d+\/\d+\)/gi, '')
+      .replace(/\s*\(Companion #\d+\)/gi, '')
+      .replace(/\s*\(\d+ Remaining.*?\)/gi, '')
+      .trim() || 'Customer';
+  };
+
+  const isRelatedGroupMember = (a, b) => {
+    if (!a || !b) return false;
+    if (a.groupId && b.groupId && a.groupId === b.groupId) return true;
+    if (a.primaryTokenId && b.id && String(a.primaryTokenId) === String(b.id)) return true;
+    if (b.primaryTokenId && a.id && String(b.primaryTokenId) === String(a.id)) return true;
+    const pa = (a.customerPhone || '').replace(/\D/g, '').slice(-10);
+    const pb = (b.customerPhone || '').replace(/\D/g, '').slice(-10);
+    if (pa && pb && pa.length === 10 && pa !== '0000000000' && pa === pb) return true;
+    return false;
+  };
+
+  const getTokenServiceSummary = (tok) => {
+    if (!tok) return { cleanName: 'Customer', items: [], servicesText: '', estAmount: 0 };
+    const parsed = parseCustomerAndServices(tok.customerName, tok.service);
+    let estAmount = 0;
+    if (parsed.totalCost) {
+      const num = parseInt(parsed.totalCost.replace(/[^0-9]/g, ''), 10);
+      if (!Number.isNaN(num)) estAmount = num;
+    }
+    if (estAmount === 0 && parsed.items.length > 0) {
+      parsed.items.forEach(item => {
+        const m = String(item).match(/₹\s*([0-9,]+)/);
+        if (m) {
+          const val = parseInt(m[1].replace(/,/g, ''), 10);
+          if (!Number.isNaN(val)) estAmount += val;
+        }
+      });
+    }
+    const cleanItems = parsed.items.filter(Boolean);
+    const servicesText = cleanItems.length > 0
+      ? cleanItems.join(' + ')
+      : (parsed.servicesString && parsed.servicesString !== 'General Service' ? parsed.servicesString : '');
+    return { cleanName: parsed.cleanName, items: cleanItems, servicesText, estAmount };
+  };
+
+  const buildCombinedBillingFields = (tokens) => {
+    const valid = (tokens || []).filter(Boolean);
+    if (valid.length === 0) return { servicesText: '', totalAmount: 0 };
+    const serviceParts = [];
+    let totalAmount = 0;
+    valid.forEach(tok => {
+      const sum = getTokenServiceSummary(tok);
+      totalAmount += sum.estAmount || 0;
+      if (sum.servicesText) {
+        if (valid.length > 1) {
+          serviceParts.push(`${formatTokenNum(tok.tokenNumber)}: ${sum.servicesText}`);
+        } else {
+          serviceParts.push(sum.servicesText);
+        }
+      }
+    });
+    return {
+      servicesText: serviceParts.join(' | '),
+      totalAmount
+    };
+  };
+
+  /**
+   * Computes group readiness across Ready-for-Billing, Active Chairs, and Waiting Queue.
+   * Ensures Full Group billing is only permitted when zero group members remain on a chair or in queue.
+   */
+  const getGroupBillingStatus = (targetToken, activeStationId = null) => {
+    if (!targetToken) {
+      return {
+        readyMembers: [],
+        chairMembers: [],
+        waitingMembers: [],
+        inProgressCount: 0,
+        hasPendingMembers: false,
+        isMergedGroupToken: false,
+        totalGroupCount: 1,
+        canFullGroupBill: false,
+        isGroup: false
+      };
+    }
+
+    const readyMembers = [];
+    const pushUniqueReady = (tok) => {
+      if (tok && !readyMembers.some(rm => isTokenMatch(rm, tok))) {
+        readyMembers.push(tok);
+      }
+    };
+
+    pushUniqueReady(targetToken);
+    readyForBillingList.forEach(rb => {
+      if (isRelatedGroupMember(rb, targetToken)) {
+        pushUniqueReady(rb);
+      }
+    });
+
+    const chairMembers = stationsList
+      .filter(st =>
+        st.currentToken &&
+        st.id !== activeStationId &&
+        !readyMembers.some(rm => isTokenMatch(rm, st.currentToken)) &&
+        isRelatedGroupMember(st.currentToken, targetToken)
+      )
+      .map(st => ({ stationName: st.name, token: st.currentToken }));
+
+    const waitingMembers = [];
+    const pushUniqueWaiting = (tok) => {
+      if (
+        tok &&
+        !readyMembers.some(rm => isTokenMatch(rm, tok)) &&
+        !chairMembers.some(cm => isTokenMatch(cm.token, tok)) &&
+        !waitingMembers.some(wm => isTokenMatch(wm, tok)) &&
+        isRelatedGroupMember(tok, targetToken)
+      ) {
+        waitingMembers.push(tok);
+      }
+    };
+
+    waitingQueue.forEach(pushUniqueWaiting);
+    if (servingToken && !isCompletedToken(servingToken)) {
+      pushUniqueWaiting(servingToken);
+    }
+
+    const inProgressCount = chairMembers.length + waitingMembers.length;
+    const hasPendingMembers = inProgressCount > 0;
+    const isMergedGroupToken = (targetToken.groupSize || 1) > 1;
+    const totalGroupCount = Math.max(
+      readyMembers.length + inProgressCount,
+      targetToken.totalGroupSize || 0,
+      targetToken.groupSize || 1
+    );
+    const isGroup = readyMembers.length > 1 || hasPendingMembers || isMergedGroupToken;
+    const canFullGroupBill = !hasPendingMembers && (readyMembers.length > 1 || isMergedGroupToken);
+
+    return {
+      readyMembers,
+      chairMembers,
+      waitingMembers,
+      inProgressCount,
+      hasPendingMembers,
+      isMergedGroupToken,
+      totalGroupCount,
+      canFullGroupBill,
+      isGroup
+    };
+  };
+
+  /**
+   * Groups readyForBillingList items by group relationship so the billing bar & desk
+   * display one consolidated entry per active group instead of scattered rows.
+   */
+  const groupReadyForBillingList = (readyList) => {
+    const groups = [];
+    (readyList || []).forEach(rb => {
+      const existing = groups.find(g => g.members.some(m => isRelatedGroupMember(m, rb)));
+      if (existing) {
+        if (!existing.members.some(m => isTokenMatch(m, rb))) {
+          existing.members.push(rb);
+        }
+      } else {
+        groups.push({
+          key: getTokenUid(rb),
+          primaryToken: rb,
+          members: [rb]
+        });
+      }
+    });
+
+    return groups.map(g => {
+      const status = getGroupBillingStatus(g.primaryToken, null);
+      const totalEstAmount = g.members.reduce((sum, m) => sum + getTokenServiceSummary(m).estAmount, 0);
+      const baseName = getCleanGroupBaseName(g.primaryToken.customerName);
+      const tokenLabels = g.members.map(m => formatTokenNum(m.tokenNumber)).join(', ');
+      return {
+        ...g,
+        status,
+        totalEstAmount,
+        baseName,
+        tokenLabels
+      };
+    });
+  };
+
+  const applyScopeToBillFields = (scope, targetToken, readyMembers, partialIds) => {
+    let selectedTokens = [targetToken];
+    if (scope === 'GROUP') {
+      selectedTokens = readyMembers.length > 0 ? readyMembers : [targetToken];
+    } else if (scope === 'PARTIAL' && readyMembers.length > 1) {
+      const idSet = new Set(partialIds || []);
+      selectedTokens = readyMembers.filter(m => idSet.has(getTokenUid(m)));
+    }
+    const { servicesText, totalAmount } = buildCombinedBillingFields(selectedTokens);
+    setBillServices(servicesText);
+    const amtStr = totalAmount > 0 ? String(totalAmount) : '';
+    setBillAmount(amtStr);
+    setBillPaidAmount(amtStr);
+  };
+
+  const handleAddRateCardService = (srv) => {
+    const price = Number(srv?.price) || 0;
+    const escapedName = srv.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const existingRegex = new RegExp(`${escapedName}(?:\\s*x(\\d+))?(?:\\s*\\(₹[0-9,]+\\))?`);
+
+    setBillServices(prev => {
+      const current = (prev || '').trim();
+      if (!current) {
+        return `${srv.name}${price > 0 ? ` (₹${price})` : ''}`;
+      }
+      if (existingRegex.test(current)) {
+        return current.replace(existingRegex, (_, qtyStr) => {
+          const nextQty = (parseInt(qtyStr, 10) || 1) + 1;
+          const totalSrvPrice = price * nextQty;
+          return `${srv.name} x${nextQty}${totalSrvPrice > 0 ? ` (₹${totalSrvPrice})` : ''}`;
+        });
+      }
+      return `${current} + ${srv.name}${price > 0 ? ` (₹${price})` : ''}`;
+    });
+
+    if (price > 0) {
+      setBillAmount(prev => {
+        const nextAmt = String((parseInt(prev, 10) || 0) + price);
+        setBillPaidAmount(nextAmt);
+        return nextAmt;
+      });
+    }
+  };
+
+  const handleAddCustomExtraService = () => {
+    const name = customExtraService.trim();
+    const amt = Math.max(0, Number(customExtraAmount) || 0);
+    if (!name && amt <= 0) return;
+
+    const label = `${name || 'Extra Service'}${amt > 0 ? ` (₹${amt})` : ''}`;
+    setBillServices(prev => {
+      const current = (prev || '').trim();
+      return current ? `${current} + ${label}` : label;
+    });
+    if (amt > 0) {
+      setBillAmount(prev => {
+        const nextAmt = String((parseInt(prev, 10) || 0) + amt);
+        setBillPaidAmount(nextAmt);
+        return nextAmt;
+      });
+    }
+    setCustomExtraService('');
+    setCustomExtraAmount('');
+  };
+
+  const openBillingModalWithTarget = (target, stationId = null) => {
+    if (!target) return;
+    setActiveBillingCustomer(target);
+    setBillingStationId(stationId);
+
+    const groupStatus = getGroupBillingStatus(target, stationId);
+    const allReadyIds = groupStatus.readyMembers.map(getTokenUid);
+    setSelectedPartialMemberIds(allReadyIds);
+    setCustomBillCount(Math.max(1, (target.groupSize || 1) > 1 ? 1 : groupStatus.readyMembers.length));
+
+    let initialScope = 'SINGLE';
+    if (groupStatus.canFullGroupBill) {
+      initialScope = 'GROUP';
+    } else if (groupStatus.isGroup && groupStatus.hasPendingMembers && groupStatus.readyMembers.length > 1) {
+      initialScope = 'PARTIAL';
+    }
+
+    setBillingScope(initialScope);
+    applyScopeToBillFields(initialScope, target, groupStatus.readyMembers, allReadyIds);
+    setCustomExtraService('');
+    setCustomExtraAmount('');
+    setBillPaymentMode('CASH');
+    setBillNotes('');
+    setBillingModalOpen(true);
+  };
+
   // Action: Open Service Billing / Hisaab Modal
   const handleOpenBillingModal = (tokenToBill = null) => {
     const target = tokenToBill || activeBillingCustomer || servingToken;
     if (!target) return;
-    setActiveBillingCustomer(target);
-    setBillingStationId(null);
-    const parsed = parseCustomerAndServices(target.customerName, target.service);
-    setBillServices(parsed.items.length > 0 ? parsed.items.join(' + ') : parsed.servicesString);
-    if (parsed.totalCost) {
-      const numMatch = parsed.totalCost.replace(/[^0-9]/g, '');
-      setBillAmount(numMatch || '');
-      setBillPaidAmount(numMatch || '');
-    } else {
-      setBillAmount('');
-      setBillPaidAmount('');
-    }
-    setBillPaymentMode('CASH');
-    setBillNotes('');
-    setBillingScope('GROUP'); // Default to full group so the entire booking/pass completes cleanly
-    setCustomBillCount(target.groupSize || 1);
-    setBillingModalOpen(true);
+    openBillingModalWithTarget(target, null);
   };
 
   // Action: Finalize Service (With Bill Amount or Optional Skip)
-  const handleFinalizeService = ({ skipBilling = false } = {}) => {
-    // If billingStationId is set, find that station and its currentToken
+  const handleFinalizeService = ({ skipBilling = false, targetTokenOverride = null, scopeOverride = null } = {}) => {
     const activeStation = billingStationId ? stationsList.find(s => s.id === billingStationId) : null;
-    const tokenToFinalize = activeBillingCustomer || activeStation?.currentToken || servingToken;
+    const tokenToFinalize = targetTokenOverride || activeBillingCustomer || activeStation?.currentToken || servingToken;
     if (!tokenToFinalize) return;
+
+    const groupStatus = getGroupBillingStatus(tokenToFinalize, billingStationId);
+    const requestedScope = scopeOverride || billingScope;
+    const effectiveScope = (requestedScope === 'GROUP' && !groupStatus.canFullGroupBill)
+      ? (groupStatus.readyMembers.length > 1 ? 'PARTIAL' : 'SINGLE')
+      : requestedScope;
+
+    let selectedReadyMembers = [tokenToFinalize];
+    if (effectiveScope === 'GROUP') {
+      selectedReadyMembers = groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [tokenToFinalize];
+    } else if (effectiveScope === 'PARTIAL' && groupStatus.readyMembers.length > 1) {
+      const idSet = new Set(selectedPartialMemberIds || []);
+      selectedReadyMembers = groupStatus.readyMembers.filter(m => idSet.has(getTokenUid(m)));
+      if (selectedReadyMembers.length === 0) {
+        setAnnouncementMsg('⚠️ Partial billing ke liye kam se kam ek completed member select karein.');
+        setTimeout(() => setAnnouncementMsg(''), 4000);
+        return;
+      }
+      // Put primary target first if included so station/notes map cleanly
+      selectedReadyMembers.sort((a, b) => (isTokenMatch(a, tokenToFinalize) ? -1 : isTokenMatch(b, tokenToFinalize) ? 1 : 0));
+    }
 
     const durationMins = activeStation
       ? Math.max(1, Math.floor((activeStation.timerSeconds || 0) / 60))
       : Math.max(1, Math.floor(counterSeconds / 60));
     const todayDate = new Date().toISOString().slice(0, 10);
-    const finalAmount = skipBilling ? 0 : (Number(billAmount) || 0);
+    const pendingExtraName = customExtraService.trim();
+    const pendingExtraAmt = Math.max(0, Number(customExtraAmount) || 0);
+    const baseAmount = skipBilling ? 0 : (Number(billAmount) || 0);
+    const finalAmount = skipBilling ? 0 : (baseAmount + pendingExtraAmt);
     const finalPayment = skipBilling ? '-' : (finalAmount > 0 ? billPaymentMode : '-');
-    const finalServices = billServices.trim() || tokenToFinalize.service || 'General Service';
+    const extraLabel = pendingExtraName
+      ? `${pendingExtraName}${pendingExtraAmt > 0 ? ` (₹${pendingExtraAmt})` : ''}`
+      : (pendingExtraAmt > 0 ? `Extra Service (₹${pendingExtraAmt})` : '');
+    const combinedServicesStr = [billServices.trim(), extraLabel].filter(Boolean).join(' + ');
+    const finalServices = combinedServicesStr || tokenToFinalize.service || 'General Service';
     const finalNotes = billNotes.trim();
 
     // BRD FR-712: Check if there is Udhaar / Pending Balance to record in Khata Ledger
@@ -3714,12 +3998,7 @@ export default function MerchantDashboardPage() {
     }
 
     if (pendingUdhaar > 0) {
-      let cleanCustName = tokenToFinalize.customerName || 'Customer';
-      if (cleanCustName.includes('(')) {
-        const m = cleanCustName.match(/^(.*?)\s*\(.*\)$/);
-        if (m && m[1].trim()) cleanCustName = m[1].trim();
-      }
-
+      const cleanCustName = getCleanGroupBaseName(tokenToFinalize.customerName);
       recordKhataEntry({
         customerName: cleanCustName,
         customerPhone: tokenToFinalize.customerPhone || '',
@@ -3731,45 +4010,20 @@ export default function MerchantDashboardPage() {
       });
     }
 
-    // Helper to identify companion/group tokens
-    const isRelatedGroupMember = (a, b) => {
-      if (!a || !b) return false;
-      if (a.groupId && b.groupId && a.groupId === b.groupId) return true;
-      if (a.primaryTokenId && b.id && String(a.primaryTokenId) === String(b.id)) return true;
-      if (b.primaryTokenId && a.id && String(b.primaryTokenId) === String(a.id)) return true;
-      const pa = (a.customerPhone || '').replace(/\D/g, '').slice(-10);
-      const pb = (b.customerPhone || '').replace(/\D/g, '').slice(-10);
-      if (pa && pb && pa.length === 10 && pa === pb) return true;
-      return false;
-    };
-
     let remainingGroupToken = null;
-    const isMultiPersonGroup = (tokenToFinalize.groupSize || 1) > 1;
+    const isMergedSingleTokenSplit =
+      (effectiveScope === 'SINGLE' || effectiveScope === 'PARTIAL') &&
+      groupStatus.readyMembers.length === 1 &&
+      (tokenToFinalize.groupSize || 1) > 1 &&
+      !tokenToFinalize.isCompanion;
 
-    // OPTION 1: billingScope === 'SINGLE' (Individual member checkout)
-    // If the token is a merged group pass, complete ONLY 1 person and keep the rest in line!
-    if (billingScope === 'SINGLE' && isMultiPersonGroup && !tokenToFinalize.isCompanion) {
-      const remainingCount = (tokenToFinalize.groupSize || 1) - 1;
-      const cleanBaseName = (tokenToFinalize.customerName || 'Customer').replace(/\s*\(Party of \d+\)/, '').replace(/\s*\(\d+ Remaining.*?\)/, '').trim();
-      remainingGroupToken = {
-        ...tokenToFinalize,
-        id: `rem-${Date.now()}-${tokenToFinalize.tokenNumber}`,
-        customerName: `${cleanBaseName} (${remainingCount} Remaining in Line)`,
-        groupSize: remainingCount,
-        status: 'WAITING',
-        assignedStation: null
-      };
-
-      // Add remaining members back to waiting queue
-      setWaitingQueue(prev => [remainingGroupToken, ...prev.filter(t => !isTokenMatch(t, tokenToFinalize))]);
-    }
-
-    // OPTION 3: billingScope === 'CUSTOM' (Custom number of persons checkout)
-    if (billingScope === 'CUSTOM' && isMultiPersonGroup && !tokenToFinalize.isCompanion) {
-      const countToBill = Math.min(tokenToFinalize.groupSize || 1, Math.max(1, customBillCount));
+    if (isMergedSingleTokenSplit) {
+      const countToBill = effectiveScope === 'SINGLE'
+        ? 1
+        : Math.min(tokenToFinalize.groupSize || 1, Math.max(1, customBillCount));
       const remainingCount = (tokenToFinalize.groupSize || 1) - countToBill;
       if (remainingCount > 0) {
-        const cleanBaseName = (tokenToFinalize.customerName || 'Customer').replace(/\s*\(Party of \d+\)/, '').replace(/\s*\(\d+ Remaining.*?\)/, '').trim();
+        const cleanBaseName = getCleanGroupBaseName(tokenToFinalize.customerName);
         remainingGroupToken = {
           ...tokenToFinalize,
           id: `rem-${Date.now()}-${tokenToFinalize.tokenNumber}`,
@@ -3778,142 +4032,121 @@ export default function MerchantDashboardPage() {
           status: 'WAITING',
           assignedStation: null
         };
-
-        // Add remaining members back to waiting queue
         setWaitingQueue(prev => [remainingGroupToken, ...prev.filter(t => !isTokenMatch(t, tokenToFinalize))]);
       }
     }
 
-    // OPTION 2: billingScope === 'GROUP' (All companions/group members completed together in one bill!)
-    if (billingScope === 'GROUP') {
-      const relatedQueueTokens = waitingQueue.filter(t => !isTokenMatch(t, tokenToFinalize) && isRelatedGroupMember(t, tokenToFinalize));
-      const relatedStationTokens = stationsList.filter(s => s.currentToken && !isTokenMatch(s.currentToken, tokenToFinalize) && isRelatedGroupMember(s.currentToken, tokenToFinalize));
+    const primaryBilled = selectedReadyMembers[0];
+    const extraBilled = selectedReadyMembers.slice(1);
+    const completedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-      if (relatedQueueTokens.length > 0) {
-        const relatedIds = new Set(relatedQueueTokens.map(t => String(t.id || t.tokenNumber)));
-        setWaitingQueue(prev => prev.filter(t => !relatedIds.has(String(t.id || t.tokenNumber))));
-      }
-
-      if (relatedStationTokens.length > 0) {
-        const relatedStationIds = new Set(relatedStationTokens.map(s => s.id));
-        const cleanedStations = stationsList.map(s => {
-          if (relatedStationIds.has(s.id)) {
-            return {
-              ...s,
-              currentToken: null,
-              timerSeconds: 0,
-              totalServedToday: (s.totalServedToday || 0) + 1
-            };
-          }
-          return s;
-        });
-        saveStationsList(cleanedStations);
-      }
-
-      // Add companion tokens to completedList
-      relatedQueueTokens.forEach(comp => {
-        setCompletedList(prev => [
-          {
-            tokenNumber: comp.tokenNumber,
-            customerName: comp.customerName,
-            customerPhone: comp.customerPhone || 'Offline',
-            completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            duration: 'Group Member',
-            amount: 0,
-            paymentMode: 'GROUP_BILLED',
-            service: comp.service || 'General Service',
-            billNotes: `Billed together under Pass #${tokenToFinalize.tokenNumber}`
-          },
-          ...prev
-        ]);
-        if (activeShop?.id && comp.id) {
-          queueApi.completeToken(activeShop.id, comp.id).catch(() => { });
-        }
-      });
+    // Remove only the billed ready members from waitingQueue (e.g. direct reception bill) without touching chair/waiting companions
+    const completedIdSet = new Set(selectedReadyMembers.map(getTokenUid));
+    if (!remainingGroupToken) {
+      setWaitingQueue(prev => prev.filter(t => !selectedReadyMembers.some(bm => isTokenMatch(bm, t))));
     }
 
-    // Sync with customer storage
-    syncWithCustomerStorage(null, tokenToFinalize, null, {
+    // Sync all finalized tokens with customer storage & backend
+    syncWithCustomerStorage(null, selectedReadyMembers, null, {
       amount: finalAmount,
       paymentMode: finalPayment,
       serviceDetails: finalServices
     }, remainingGroupToken);
 
-    if (activeShop?.id && tokenToFinalize.id) {
-      queueApi.completeToken(activeShop.id, tokenToFinalize.id).catch(() => { });
-    }
+    selectedReadyMembers.forEach(tok => {
+      if (activeShop?.id && tok.id && !String(tok.id).startsWith('walkin-') && !String(tok.id).startsWith('rem-')) {
+        queueApi.completeToken(activeShop.id, tok.id).catch(() => { });
+      }
+    });
 
-    const completedRecord = {
-      id: tokenToFinalize.id || `token-${tokenToFinalize.tokenNumber}`,
-      tokenNumber: tokenToFinalize.tokenNumber,
-      displayToken: tokenToFinalize.displayToken || tokenToFinalize.tokenNumber,
-      customerName: (billingScope === 'SINGLE' && isMultiPersonGroup)
-        ? `${(tokenToFinalize.customerName || 'Customer').replace(/\s*\(Party of \d+\)/, '')} (Person 1)`
-        : tokenToFinalize.customerName,
-      customerPhone: tokenToFinalize.customerPhone || 'Offline',
-      completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    const primaryDisplayName = selectedReadyMembers.length > 1
+      ? `${getCleanGroupBaseName(primaryBilled.customerName)} (${selectedReadyMembers.map(m => formatTokenNum(m.tokenNumber)).join(', ')})`
+      : (effectiveScope === 'SINGLE' && (tokenToFinalize.groupSize || 1) > 1
+        ? `${getCleanGroupBaseName(tokenToFinalize.customerName)} (Person 1)`
+        : primaryBilled.customerName);
+
+    const primaryRecord = {
+      id: primaryBilled.id || `token-${primaryBilled.tokenNumber}`,
+      tokenNumber: primaryBilled.tokenNumber,
+      displayToken: primaryBilled.displayToken || primaryBilled.tokenNumber,
+      customerName: primaryDisplayName,
+      customerPhone: primaryBilled.customerPhone || 'Offline',
+      completedAt: completedTimeStr,
       duration: `${durationMins} min`,
       amount: finalAmount,
       paymentMode: finalPayment,
       service: finalServices,
       serviceBreakdown: finalServices,
-      billNotes: finalNotes,
-      stationName: activeStation ? activeStation.name : undefined
+      billNotes: selectedReadyMembers.length > 1
+        ? `${finalNotes ? `${finalNotes} • ` : ''}${effectiveScope === 'GROUP' ? 'Full Group' : 'Partial Group'} (${selectedReadyMembers.map(m => formatTokenNum(m.tokenNumber)).join(', ')})`
+        : finalNotes,
+      stationName: activeStation ? activeStation.name : (primaryBilled.stationCompletedFrom || undefined)
     };
 
+    const extraRecords = extraBilled.map(comp => ({
+      id: comp.id || `token-${comp.tokenNumber}`,
+      tokenNumber: comp.tokenNumber,
+      displayToken: comp.displayToken || comp.tokenNumber,
+      customerName: comp.customerName,
+      customerPhone: comp.customerPhone || 'Offline',
+      completedAt: completedTimeStr,
+      duration: 'Group Member',
+      amount: 0,
+      paymentMode: 'GROUP_BILLED',
+      service: comp.service || 'General Service',
+      serviceBreakdown: comp.service || 'General Service',
+      billNotes: `Billed together under Pass ${formatTokenNum(primaryBilled.tokenNumber)}`
+    }));
+
     setCompletedList(prev => {
-      const updated = [completedRecord, ...prev];
+      const updated = [primaryRecord, ...extraRecords, ...prev];
       saveShopCompleted(activeShop, updated);
       return updated;
     });
 
     updateRecordInHistory(activeShop, {
-      id: tokenToFinalize.id || `token-${tokenToFinalize.tokenNumber}`,
-      tokenNumber: tokenToFinalize.tokenNumber,
-      customerName: completedRecord.customerName,
-      customerPhone: tokenToFinalize.customerPhone || 'Offline',
-      groupSize: billingScope === 'SINGLE' ? 1 : (tokenToFinalize.groupSize || 1),
+      id: primaryBilled.id || `token-${primaryBilled.tokenNumber}`,
+      tokenNumber: primaryBilled.tokenNumber,
+      customerName: primaryRecord.customerName,
+      customerPhone: primaryBilled.customerPhone || 'Offline',
+      groupSize: effectiveScope === 'SINGLE' ? 1 : (selectedReadyMembers.length > 1 ? selectedReadyMembers.length : (primaryBilled.groupSize || 1)),
       service: finalServices,
       serviceBreakdown: finalServices,
       date: todayDate,
       hour: new Date().getHours(),
       status: 'COMPLETED',
-      completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      completedAt: completedTimeStr,
       durationMin: durationMins,
       amount: finalAmount,
       paymentMode: finalPayment,
-      billNotes: finalNotes,
+      billNotes: primaryRecord.billNotes,
       assignedStation: activeStation ? activeStation.name : undefined
     });
 
-    // Update readyForBillingList
-    let remainingReady = readyForBillingList.filter(t => !isTokenMatch(t, tokenToFinalize));
-    if (billingScope === 'GROUP') {
-      const relatedBillingTokens = readyForBillingList.filter(t => !isTokenMatch(t, tokenToFinalize) && isRelatedGroupMember(t, tokenToFinalize));
-      if (relatedBillingTokens.length > 0) {
-        const relIds = new Set(relatedBillingTokens.map(t => String(t.id || t.tokenNumber)));
-        remainingReady = remainingReady.filter(t => !relIds.has(String(t.id || t.tokenNumber)));
-        relatedBillingTokens.forEach(comp => {
-          setCompletedList(prev => [
-            {
-              tokenNumber: comp.tokenNumber,
-              customerName: comp.customerName,
-              customerPhone: comp.customerPhone || 'Offline',
-              completedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              duration: 'Group Member',
-              amount: 0,
-              paymentMode: 'GROUP_BILLED',
-              service: comp.service || 'General Service',
-              billNotes: `Billed together under Pass #${tokenToFinalize.tokenNumber}`
-            },
-            ...prev
-          ]);
-          if (activeShop?.id && comp.id) {
-            queueApi.completeToken(activeShop.id, comp.id).catch(() => { });
-          }
-        });
-      }
-    }
+    extraBilled.forEach(comp => {
+      updateRecordInHistory(activeShop, {
+        id: comp.id || `token-${comp.tokenNumber}`,
+        tokenNumber: comp.tokenNumber,
+        customerName: comp.customerName,
+        customerPhone: comp.customerPhone || 'Offline',
+        groupSize: 1,
+        service: comp.service || 'General Service',
+        serviceBreakdown: comp.service || 'General Service',
+        date: todayDate,
+        hour: new Date().getHours(),
+        status: 'COMPLETED',
+        completedAt: completedTimeStr,
+        durationMin: 0,
+        amount: 0,
+        paymentMode: 'GROUP_BILLED',
+        billNotes: `Billed together under Pass ${formatTokenNum(primaryBilled.tokenNumber)}`
+      });
+    });
+
+    // Remove ONLY the finalized members from readyForBillingList (leaving unbilled group members & pending ones untouched)
+    const remainingReady = readyForBillingList.filter(t =>
+      !selectedReadyMembers.some(bm => isTokenMatch(bm, t)) && !completedIdSet.has(getTokenUid(t))
+    );
     saveReadyForBillingList(remainingReady);
 
     if (billingStationId) {
@@ -3929,19 +4162,15 @@ export default function MerchantDashboardPage() {
         return st;
       });
       saveStationsList(updatedStations);
-      if (servingToken && (isTokenMatch(servingToken, tokenToFinalize) || remainingReady.length === 0)) {
-        if (remainingReady.length > 0) {
-          setServingToken(remainingReady[0]);
-        } else {
-          setServingToken(null);
-        }
+      if (servingToken && (selectedReadyMembers.some(bm => isTokenMatch(bm, servingToken)) || remainingReady.length === 0)) {
+        setServingToken(remainingReady.length > 0 ? remainingReady[0] : null);
         setCounterSeconds(0);
       }
       setBillingStationId(null);
     } else {
       if (servingToken) {
         const updatedStations = stationsList.map(st => {
-          if (st.currentToken && isTokenMatch(st.currentToken, servingToken)) {
+          if (st.currentToken && selectedReadyMembers.some(bm => isTokenMatch(bm, st.currentToken))) {
             return {
               ...st,
               currentToken: null,
@@ -3953,11 +4182,7 @@ export default function MerchantDashboardPage() {
         });
         saveStationsList(updatedStations);
       }
-      if (remainingReady.length > 0) {
-        setServingToken(remainingReady[0]);
-      } else {
-        setServingToken(null);
-      }
+      setServingToken(remainingReady.length > 0 ? remainingReady[0] : null);
       setCounterSeconds(0);
     }
 
@@ -5460,8 +5685,10 @@ export default function MerchantDashboardPage() {
                   );
                 })()}
 
-                {/* Ready for Cashier Billing Queue Bar (Compact Dropdown & Paginated Desk Modal Trigger) */}
-                {readyForBillingList.length > 0 && (
+                {/* Ready for Cashier Billing Queue Bar (Consolidated by Group) */}
+                {readyForBillingList.length > 0 && (() => {
+                  const groupedBillingList = groupReadyForBillingList(readyForBillingList);
+                  return (
                   <div className="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/10 border border-amber-400/40 rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2.5">
                     {/* Header */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -5475,11 +5702,11 @@ export default function MerchantDashboardPage() {
                               Ready for Cashier Billing
                             </span>
                             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-2xs">
-                              {readyForBillingList.length} {readyForBillingList.length === 1 ? 'Customer' : 'Customers'}
+                              {groupedBillingList.length} {groupedBillingList.length === 1 ? 'Customer' : 'Entries'}
                             </span>
                           </div>
                           <p className="text-[10px] text-slate-300">
-                            Service completed at chairs • Awaiting checkout
+                            Service completed at chairs • Group members consolidated together
                           </p>
                         </div>
                       </div>
@@ -5494,12 +5721,12 @@ export default function MerchantDashboardPage() {
                         className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95 shrink-0"
                       >
                         <Receipt className="w-3.5 h-3.5" />
-                        <span>Open Billing Desk ({readyForBillingList.length})</span>
+                        <span>Open Billing Desk ({groupedBillingList.length})</span>
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
 
-                    {/* Dropdown Selector to directly choose customer to bill or open desk */}
+                    {/* Dropdown Selector to directly choose customer/group to bill or open desk */}
                     <div className="relative">
                       <select
                         value=""
@@ -5509,32 +5736,45 @@ export default function MerchantDashboardPage() {
                             setBillingPage(1);
                             setBillingDeskModalOpen(true);
                           } else if (val) {
-                            const cust = readyForBillingList.find(c => String(c.id || c.tokenNumber) === val);
-                            if (cust) {
-                              setServingToken(cust);
-                              handleOpenBillingModal(cust);
+                            const grp = groupedBillingList.find(g => g.key === val);
+                            if (grp?.primaryToken) {
+                              setServingToken(grp.primaryToken);
+                              handleOpenBillingModal(grp.primaryToken);
                             }
                           }
                         }}
                         className="w-full appearance-none bg-black/40 hover:bg-black/50 text-white text-xs font-bold py-2.5 pl-3 pr-9 rounded-xl border border-amber-400/30 focus:border-amber-400 focus:outline-none transition-all cursor-pointer shadow-xs"
                       >
                         <option value="" disabled className="bg-[#283B3D] text-slate-300">
-                          -- 🧾 Select Customer to Bill ({readyForBillingList.length} Pending) --
+                          -- 🧾 Select Customer / Group to Bill ({groupedBillingList.length} Pending) --
                         </option>
                         <option value="VIEW_PAGINATED" className="bg-[#176B65] text-white font-black py-2">
                           📑 ➔ Open Full Paginated Billing Desk (5 per page)
                         </option>
-                        {readyForBillingList.map((rb, idx) => {
-                          const parsed = parseCustomerAndServices(rb.customerName, rb.service);
-                          const tNum = formatTokenNum(rb.tokenNumber);
-                          const chair = rb.stationCompletedFrom || rb.assignedStation?.name || rb.assignedStation || 'Chair';
+                        {groupedBillingList.map((g, idx) => {
+                          const chair = g.primaryToken.stationCompletedFrom || g.primaryToken.assignedStation?.name || g.primaryToken.assignedStation || 'Chair';
+                          const estLabel = g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : '';
+                          if (g.status.isGroup) {
+                            const progressNote = g.status.hasPendingMembers
+                              ? `${g.status.readyMembers.length}/${g.status.totalGroupCount} Ready, ${g.status.inProgressCount} In Service`
+                              : `All ${g.status.totalGroupCount} Ready`;
+                            return (
+                              <option
+                                key={g.key || idx}
+                                value={g.key}
+                                className="bg-[#283B3D] text-white py-1.5"
+                              >
+                                👥 {g.tokenLabels} • {g.baseName} (Group: {progressNote}{estLabel}) — Bill ₹
+                              </option>
+                            );
+                          }
                           return (
                             <option
-                              key={rb.id || rb.tokenNumber || idx}
-                              value={String(rb.id || rb.tokenNumber)}
+                              key={g.key || idx}
+                              value={g.key}
                               className="bg-[#283B3D] text-white py-1.5"
                             >
-                              {tNum} • {parsed.cleanName} (Chair: {chair}) — Click to Bill ₹
+                              {g.tokenLabels} • {g.baseName} (Chair: {chair}{estLabel}) — Click to Bill ₹
                             </option>
                           );
                         })}
@@ -5544,7 +5784,8 @@ export default function MerchantDashboardPage() {
                       </div>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {(() => {
                   // Resolve which customer should be active on the Reception / Billing Desk
@@ -9397,11 +9638,11 @@ export default function MerchantDashboardPage() {
                     <div className="flex items-center gap-2">
                       <h3 className="text-base sm:text-lg font-black text-amber-200">Cashier Billing Desk</h3>
                       <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
-                        {readyForBillingList.length} Pending
+                        {groupReadyForBillingList(readyForBillingList).length} Pending
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-300">
-                      Service completed at chairs • 5 per page • Multi-select for joint bills
+                      Service completed at chairs • Groups consolidated • 5 per page
                     </p>
                   </div>
                 </div>
@@ -9492,20 +9733,22 @@ export default function MerchantDashboardPage() {
                   </div>
                 ) : (
                   (() => {
+                    const groupedList = groupReadyForBillingList(readyForBillingList);
                     const pageSize = 5;
-                    const totalPages = Math.ceil(readyForBillingList.length / pageSize) || 1;
+                    const totalPages = Math.ceil(groupedList.length / pageSize) || 1;
                     const safePage = Math.min(Math.max(1, billingPage), totalPages);
-                    const pagedItems = readyForBillingList.slice((safePage - 1) * pageSize, safePage * pageSize);
+                    const pagedGroups = groupedList.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-                    return pagedItems.map((rb, idx) => {
+                    return pagedGroups.map((g, idx) => {
+                      const rb = g.primaryToken;
                       const parsed = parseCustomerAndServices(rb.customerName, rb.service);
                       const tNum = formatTokenNum(rb.tokenNumber);
                       const chairName = rb.stationCompletedFrom || rb.assignedStation?.name || rb.assignedStation || 'Chair';
-                      const isSelected = selectedBillingTokens.some(t => isTokenMatch(t, rb));
+                      const isSelected = g.members.every(m => selectedBillingTokens.some(t => isTokenMatch(t, m)));
 
                       return (
                         <div
-                          key={rb.id || rb.tokenNumber || idx}
+                          key={g.key || idx}
                           className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all ${
                             isSelected
                               ? 'bg-amber-500/15 border-amber-400/60 shadow-md ring-1 ring-amber-400/40'
@@ -9518,11 +9761,14 @@ export default function MerchantDashboardPage() {
                               type="button"
                               onClick={() => {
                                 setSelectedBillingTokens(prev => {
-                                  if (prev.some(t => isTokenMatch(t, rb))) {
-                                    return prev.filter(t => !isTokenMatch(t, rb));
-                                  } else {
-                                    return [...prev, rb];
+                                  if (isSelected) {
+                                    return prev.filter(t => !g.members.some(m => isTokenMatch(m, t)));
                                   }
+                                  const next = [...prev];
+                                  g.members.forEach(m => {
+                                    if (!next.some(t => isTokenMatch(t, m))) next.push(m);
+                                  });
+                                  return next;
                                 });
                               }}
                               className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${
@@ -9536,19 +9782,41 @@ export default function MerchantDashboardPage() {
                             </button>
 
                             <div className="w-12 h-12 rounded-xl bg-amber-400/20 border border-amber-400/40 flex flex-col items-center justify-center shrink-0">
-                              <span className="text-[9px] font-black uppercase text-amber-300 leading-none">Token</span>
-                              <span className="text-sm font-black text-amber-200">{tNum}</span>
+                              <span className="text-[9px] font-black uppercase text-amber-300 leading-none">
+                                {g.status.isGroup ? 'Group' : 'Token'}
+                              </span>
+                              <span className="text-sm font-black text-amber-200">
+                                {g.members.length > 1 ? `${tNum}+${g.members.length - 1}` : tNum}
+                              </span>
                             </div>
                             <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <p className="font-bold text-sm text-white truncate">{parsed.cleanName}</p>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-emerald-300 shrink-0 border border-white/10">
-                                  Chair: {chairName}
-                                </span>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="font-bold text-sm text-white truncate">{g.baseName}</p>
+                                {g.status.isGroup ? (
+                                  <>
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-200 shrink-0 border border-amber-400/30">
+                                      {g.status.readyMembers.length}/{g.status.totalGroupCount} Ready
+                                    </span>
+                                    {g.status.hasPendingMembers ? (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 shrink-0 border border-orange-400/30">
+                                        ⏳ {g.status.inProgressCount} On Chair/Queue
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 shrink-0 border border-emerald-400/30">
+                                        ✓ All Ready
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-emerald-300 shrink-0 border border-white/10">
+                                    Chair: {chairName}
+                                  </span>
+                                )}
                               </div>
                               <p className="text-[11px] text-slate-300 truncate mt-0.5">
-                                {parsed.servicesString || 'General Service'}
-                                {rb.groupSize > 1 ? ` • Party of ${rb.groupSize}` : ''}
+                                {g.status.isGroup
+                                  ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • Est. ₹${g.totalEstAmount}` : ''}`
+                                  : `${parsed.servicesString || 'General Service'}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`}
                               </p>
                             </div>
                           </div>
@@ -9564,7 +9832,13 @@ export default function MerchantDashboardPage() {
                               className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all active:scale-95"
                             >
                               <Receipt className="w-3.5 h-3.5" />
-                              <span>Bill {tNum} ₹</span>
+                              <span>
+                                {g.status.canFullGroupBill
+                                  ? `Bill Full Group${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`
+                                  : g.status.isGroup
+                                    ? `Bill Ready (${g.status.readyMembers.length}/${g.status.totalGroupCount})`
+                                    : `Bill ${tNum} ₹`}
+                              </span>
                             </button>
                           </div>
                         </div>
@@ -9576,14 +9850,15 @@ export default function MerchantDashboardPage() {
 
               {/* Modal Footer: Pagination Controls (5 per page) */}
               {readyForBillingList.length > 0 && (() => {
+                const groupedCount = groupReadyForBillingList(readyForBillingList).length;
                 const pageSize = 5;
-                const totalPages = Math.ceil(readyForBillingList.length / pageSize) || 1;
+                const totalPages = Math.ceil(groupedCount / pageSize) || 1;
                 const safePage = Math.min(Math.max(1, billingPage), totalPages);
 
                 return (
                   <div className="pt-3.5 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 flex-wrap">
                     <span className="text-xs text-slate-400 font-medium">
-                      Showing {Math.min((safePage - 1) * pageSize + 1, readyForBillingList.length)}–{Math.min(safePage * pageSize, readyForBillingList.length)} of {readyForBillingList.length} Customers (Page {safePage} of {totalPages})
+                      Showing {Math.min((safePage - 1) * pageSize + 1, groupedCount)}–{Math.min(safePage * pageSize, groupedCount)} of {groupedCount} Entries (Page {safePage} of {totalPages})
                     </span>
 
                     <div className="flex items-center gap-1.5">
@@ -9791,26 +10066,12 @@ export default function MerchantDashboardPage() {
         {billingModalOpen && (activeBillingCustomer || (billingStationId ? stationsList.find(s => s.id === billingStationId)?.currentToken : servingToken)) && (() => {
           const activeBillingToken = activeBillingCustomer || (billingStationId ? stationsList.find(s => s.id === billingStationId)?.currentToken : servingToken);
 
-          const isRelatedGroupMember = (a, b) => {
-            if (!a || !b) return false;
-            if (a.groupId && b.groupId && a.groupId === b.groupId) return true;
-            if (a.primaryTokenId && b.id && String(a.primaryTokenId) === String(b.id)) return true;
-            if (b.primaryTokenId && a.id && String(b.primaryTokenId) === String(a.id)) return true;
-            const pa = (a.customerPhone || '').replace(/\D/g, '').slice(-10);
-            const pb = (b.customerPhone || '').replace(/\D/g, '').slice(-10);
-            if (pa && pb && pa.length === 10 && pa === pb) return true;
-            return false;
-          };
-
-          const relatedTokens = [
-            ...waitingQueue,
-            ...readyForBillingList,
-            ...(servingToken ? [servingToken] : []),
-            ...stationsList.filter(s => s.currentToken).map(s => s.currentToken)
-          ].filter(t => t && !isTokenMatch(t, activeBillingToken) && isRelatedGroupMember(t, activeBillingToken));
-
-          const isGroupBooking = (activeBillingToken.groupSize > 1) || (relatedTokens.length > 0);
-          const totalGroupCount = (activeBillingToken.groupSize > 1) ? activeBillingToken.groupSize : (relatedTokens.length + 1);
+          const groupStatus = getGroupBillingStatus(activeBillingToken, billingStationId);
+          const isGroupBooking = groupStatus.isGroup;
+          const totalGroupCount = groupStatus.totalGroupCount;
+          const partialSelectedCount = groupStatus.readyMembers.length > 1
+            ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m))).length
+            : Math.min(totalGroupCount, Math.max(1, customBillCount));
 
           return (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
@@ -9910,20 +10171,29 @@ export default function MerchantDashboardPage() {
                 {/* Group Billing & Checkout Mode Selector (When >1 Person) */}
                 {isGroupBooking && (
                   <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
                         <Users className="w-4 h-4 text-amber-700" />
-                        <span>Group Booking ({totalGroupCount} Persons Detected)</span>
+                        <span>Group Booking ({totalGroupCount} Persons)</span>
                       </span>
-                      <span className="text-[10px] font-bold text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-md">
-                        Payment Choice
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        groupStatus.hasPendingMembers
+                          ? 'text-orange-900 bg-orange-200/70'
+                          : 'text-emerald-900 bg-emerald-200/70'
+                      }`}>
+                        {groupStatus.hasPendingMembers
+                          ? `⏳ ${groupStatus.readyMembers.length}/${totalGroupCount} Ready • ${groupStatus.inProgressCount} In Service`
+                          : `✓ All ${totalGroupCount} Ready`}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className={`grid grid-cols-1 ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
                       <button
                         type="button"
-                        onClick={() => setBillingScope('SINGLE')}
+                        onClick={() => {
+                          setBillingScope('SINGLE');
+                          applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                        }}
                         className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'SINGLE'
                             ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
                             : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
@@ -9934,46 +10204,140 @@ export default function MerchantDashboardPage() {
                           {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
                         </div>
                         <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                          Sirf is 1 person ka bill karein. Baaki {totalGroupCount - 1} log line/chair par rahenge.
+                          Sirf is 1 member ka bill karein. Baaki {Math.max(0, totalGroupCount - 1)} log alag rahenge.
                         </p>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setBillingScope('GROUP')}
-                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'GROUP'
-                            ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
-                            : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
-                          }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-black text-xs text-[#176B65]">👥 Full Group ({totalGroupCount})</span>
-                          {billingScope === 'GROUP' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
-                        </div>
-                        <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                          Sabhi {totalGroupCount} logo ka combined ek sath payment finalize karein.
-                        </p>
-                      </button>
+                      {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBillingScope('PARTIAL');
+                            applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                          }}
+                          className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'PARTIAL'
+                              ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
+                              : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
+                            }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-black text-xs text-[#176B65]">🧩 Partial Group</span>
+                            {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
+                          </div>
+                          <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                            Sirf completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}) ka bill karein.
+                          </p>
+                        </button>
+                      )}
 
                       <button
                         type="button"
-                        onClick={() => setBillingScope('CUSTOM')}
-                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'CUSTOM'
-                            ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
-                            : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
-                          }`}
+                        disabled={!groupStatus.canFullGroupBill}
+                        onClick={() => {
+                          if (!groupStatus.canFullGroupBill) return;
+                          setBillingScope('GROUP');
+                          applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                        }}
+                        className={`p-3 rounded-xl text-left border transition-all ${
+                          !groupStatus.canFullGroupBill
+                            ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-75'
+                            : billingScope === 'GROUP'
+                              ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs cursor-pointer'
+                              : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600 cursor-pointer'
+                        }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-black text-xs text-[#176B65]">🔢 Custom Log</span>
-                          {billingScope === 'CUSTOM' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
+                          <span className={`font-black text-xs ${groupStatus.canFullGroupBill ? 'text-[#176B65]' : 'text-slate-500'}`}>
+                            {groupStatus.canFullGroupBill ? `👥 Full Group (${totalGroupCount})` : `🔒 Full Group (${totalGroupCount})`}
+                          </span>
+                          {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
+                            <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>
+                          )}
                         </div>
                         <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                          Chunein kitne logo ka bill abhi banana hai ({customBillCount} of {totalGroupCount}).
+                          {groupStatus.canFullGroupBill
+                            ? `Sabhi ${totalGroupCount} logo ka combined ek sath payment finalize karein.`
+                            : `Abhi ${groupStatus.inProgressCount} member(s) service le rahe hain. Sabki service hone par unlock hoga.`}
                         </p>
                       </button>
                     </div>
 
-                    {billingScope === 'CUSTOM' && (
+                    {/* Partial Selection: Only Completed Members are selectable */}
+                    {billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1 && (
+                      <div className="p-3 bg-white rounded-xl border border-amber-300 space-y-2 shadow-2xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black text-[#176B65]">
+                            Completed Members Chunein ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const allIds = groupStatus.readyMembers.map(getTokenUid);
+                              const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
+                              setSelectedPartialMemberIds(nextIds);
+                              applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                            }}
+                            className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer"
+                          >
+                            {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Sirf 1 Rakhein' : 'Select All Ready'}
+                          </button>
+                        </div>
+
+                        <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                          {groupStatus.readyMembers.map((rm) => {
+                            const uid = getTokenUid(rm);
+                            const isChecked = selectedPartialMemberIds.includes(uid);
+                            const sum = getTokenServiceSummary(rm);
+                            return (
+                              <label
+                                key={uid}
+                                className={`flex items-center justify-between gap-2 p-2 rounded-xl border text-xs cursor-pointer transition-all ${
+                                  isChecked
+                                    ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={() => {
+                                      const nextIds = isChecked
+                                        ? selectedPartialMemberIds.filter(id => id !== uid)
+                                        : [...selectedPartialMemberIds, uid];
+                                      setSelectedPartialMemberIds(nextIds);
+                                      applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                                    }}
+                                    className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
+                                  />
+                                  <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
+                                  <span className="font-bold truncate">{sum.cleanName}</span>
+                                  {sum.servicesText && (
+                                    <span className="text-[10px] text-slate-500 truncate">• {sum.servicesText}</span>
+                                  )}
+                                </div>
+                                {sum.estAmount > 0 && (
+                                  <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+
+                        {groupStatus.hasPendingMembers && (
+                          <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
+                            ⏳ Abhi service chal rahi hai (billing ke liye select nahi ho sakte):{' '}
+                            {[
+                              ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
+                              ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
+                            ].join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Fallback counter only when group is a single merged token (groupSize > 1) */}
+                    {billingScope === 'PARTIAL' && groupStatus.readyMembers.length <= 1 && groupStatus.isMergedGroupToken && (
                       <div className="p-3 bg-white rounded-xl border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
                         <div>
                           <span className="text-xs font-black text-[#176B65] block">Kitne Logo Ka Bill Karna Hai?</span>
@@ -10015,21 +10379,36 @@ export default function MerchantDashboardPage() {
                 >
                   {/* 1. Services Availed Note */}
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Customer Ne Kya-Kya Karaya? (Services Breakdown)
-                    </label>
-                    <input
-                      type="text"
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-bold text-[#283B3D]">
+                        Customer Ne Kya-Kya Karaya? (Services Breakdown)
+                      </label>
+                      {billServices && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBillServices('');
+                            setBillAmount('');
+                            setBillPaidAmount('');
+                          }}
+                          className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Clear Services
+                        </button>
+                      )}
+                    </div>
+                    <textarea
+                      rows={2}
                       placeholder="e.g. Haircut + Beard Grooming + Head Massage"
                       value={billServices}
                       onChange={(e) => setBillServices(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] resize-none"
                     />
 
                     {/* Dynamic Rate Card Service Chips with 1-Tap Auto-Amount Calculation */}
                     <div className="space-y-1.5 pt-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500 font-bold">1-Tap Services (Auto-calculates total amount):</span>
+                        <span className="text-[10px] text-slate-500 font-bold">1-Tap Services (Service + Amount dono add honge):</span>
                         <button
                           type="button"
                           onClick={() => setServicesModalOpen(true)}
@@ -10039,34 +10418,66 @@ export default function MerchantDashboardPage() {
                         </button>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {shopServicesList.filter(s => s.active).map((srv) => (
+                        {shopServicesList.filter(s => s.active).map((srv) => {
+                          const isAdded = billServices.includes(srv.name);
+                          return (
+                            <button
+                              key={srv.id}
+                              type="button"
+                              onClick={() => handleAddRateCardService(srv)}
+                              className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95 ${
+                                isAdded
+                                  ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+                                  : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D]'
+                              }`}
+                            >
+                              <span>{isAdded ? '✓' : '+'} {srv.name}</span>
+                              {srv.price > 0 && (
+                                <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
+                                  ₹{srv.price}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Optional Custom / Extra Service Input */}
+                    <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
+                      <span className="block text-[10px] font-bold text-[#176B65]">
+                        ➕ Custom / Extra Service (Optional — alag se kuch karaya ho)
+                      </span>
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="Service name (e.g. Face Pack / Serum)"
+                          value={customExtraService}
+                          onChange={(e) => setCustomExtraService(e.target.value)}
+                          className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          <div className="relative w-24">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={500000}
+                              placeholder="Amount"
+                              value={customExtraAmount}
+                              onChange={(e) => setCustomExtraAmount(e.target.value)}
+                              className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-1.5 text-xs font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                            />
+                          </div>
                           <button
-                            key={srv.id}
                             type="button"
-                            onClick={() => {
-                              if (!billServices) {
-                                setBillServices(srv.name);
-                              } else if (!billServices.includes(srv.name)) {
-                                setBillServices(`${billServices} + ${srv.name}`);
-                              }
-                              // Auto-add price to total bill amount
-                              if (srv.price > 0) {
-                                setBillAmount(prev => {
-                                  const current = parseInt(prev, 10) || 0;
-                                  return String(current + srv.price);
-                                });
-                              }
-                            }}
-                            className="px-2.5 py-1 rounded-xl bg-white border border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-xs font-bold text-[#283B3D] transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
+                            onClick={handleAddCustomExtraService}
+                            disabled={!customExtraService.trim() && !(Number(customExtraAmount) > 0)}
+                            className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#12544f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs cursor-pointer transition-all shrink-0"
                           >
-                            <span>+ {srv.name}</span>
-                            {srv.price > 0 && (
-                              <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
-                                ₹{srv.price}
-                              </span>
-                            )}
+                            + Add
                           </button>
-                        ))}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -10233,7 +10644,7 @@ export default function MerchantDashboardPage() {
                           const amtText = billAmount && Number(billAmount) > 0 ? ` (₹${Number(billAmount).toLocaleString('en-IN')})` : '';
                           if (!isGroupBooking) return `Save Billing${amtText} & Mark Complete`;
                           if (billingScope === 'SINGLE') return `Save Billing${amtText} for 1 Member & Complete`;
-                          if (billingScope === 'CUSTOM') return `Save Billing${amtText} for ${customBillCount} Members & Complete`;
+                          if (billingScope === 'PARTIAL') return `Save Billing${amtText} for ${partialSelectedCount} Completed Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
                           return `Save Billing${amtText} for Full Group (${totalGroupCount}) & Complete`;
                         })()}
                       </span>
@@ -10246,8 +10657,8 @@ export default function MerchantDashboardPage() {
                     >
                       {(() => {
                         if (!isGroupBooking) return "Skip Billing (Bina Bill / ₹0 Me Complete Karo)";
-                        if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (Baaki ${totalGroupCount - 1} Queue Me)`;
-                        if (billingScope === 'CUSTOM') return `Skip Billing for ${customBillCount} Members (Baaki ${Math.max(0, totalGroupCount - customBillCount)} Queue Me)`;
+                        if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (Baaki ${Math.max(0, totalGroupCount - 1)} Alag)`;
+                        if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (Baaki ${Math.max(0, totalGroupCount - partialSelectedCount)} Alag)`;
                         return `Skip Billing for Full Group (${totalGroupCount} Persons)`;
                       })()}
                     </button>
