@@ -5628,47 +5628,54 @@ export default function MerchantDashboardPage() {
                   </div>
                 </div>
 
-                {/* Live Multi-Staff Chairs Service: Clean Status Display (Free / Busy) */}
+                {/* Live Multi-Staff Chairs Service: Collapsible Grid (Scalable for 8-9+ Counters) */}
                 {stationsList.filter(s => s.active).length > 0 && (() => {
                   const activeStList = stationsList.filter(s => s.active);
                   const freeCount = activeStList.filter(s => !s.currentToken).length;
+                  const busyCount = activeStList.length - freeCount;
 
                   return (
-                    <div className="bg-black/25 rounded-2xl p-2.5 sm:p-3 border border-white/10 space-y-2">
-                      {/* Top Header */}
-                      <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-bold text-slate-300 px-0.5">
-                        <div className="flex items-center gap-1.5 text-emerald-300">
-                          <Clock className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Chairs Status:</span>
-                          <span className="text-[10px] text-slate-400">
-                            ({freeCount} Free / {activeStList.length} Total)
+                    <details className="group/chairs bg-black/25 rounded-2xl border border-white/10 overflow-hidden" open={activeStList.length <= 4}>
+                      <summary className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-white/5 transition-colors">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-300 min-w-0">
+                          <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <span className="truncate">Chairs Status</span>
+                          <span className="text-[10px] text-slate-400 font-semibold shrink-0">
+                            ({activeStList.length})
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-400">
-                          {freeCount > 0 ? `${freeCount} Free` : '0 Free (All Busy)'}
-                        </span>
-                      </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-md border border-emerald-400/25">
+                            🟢 {freeCount} Free
+                          </span>
+                          {busyCount > 0 && (
+                            <span className="text-[10px] font-black text-rose-300 bg-rose-500/15 px-2 py-0.5 rounded-md border border-rose-400/25">
+                              🔴 {busyCount} Busy
+                            </span>
+                          )}
+                          <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-open/chairs:rotate-180 transition-transform shrink-0" />
+                        </div>
+                      </summary>
 
-                      {/* Chairs Free / Busy Status Chips (Pure Display - Responsive Wrap) */}
-                      <div className="flex flex-wrap items-center gap-2 py-0.5">
+                      <div className="px-3 pb-3 pt-2 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {activeStList.map(st => {
                           const isBusy = !!st.currentToken;
                           return (
                             <div
                               key={st.id}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 shrink-0 border select-none ${
+                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-1.5 border select-none min-w-0 ${
                                 isBusy
                                   ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
                                   : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
                               }`}
                             >
-                              <span className="text-white font-extrabold">{st.name}</span>
+                              <span className="text-white font-extrabold truncate">{st.name}</span>
                               {isBusy ? (
-                                <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded">
-                                  🔴 Busy ({formatTokenNum(st.currentToken.tokenNumber)})
+                                <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded shrink-0">
+                                  🔴 {formatTokenNum(st.currentToken.tokenNumber)}
                                 </span>
                               ) : (
-                                <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded shrink-0">
                                   🟢 Free
                                 </span>
                               )}
@@ -5676,7 +5683,7 @@ export default function MerchantDashboardPage() {
                           );
                         })}
                       </div>
-                    </div>
+                    </details>
                   );
                 })()}
 
