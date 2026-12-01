@@ -162,6 +162,7 @@ export default function MerchantDashboardPage() {
   // BRD FR-605 / FR-302: Printable Counter QR Standee Generator State
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
+  const [billingSelectOpen, setBillingSelectOpen] = useState(false);
   const [tabDropdownOpen, setTabDropdownOpen] = useState(false);
   const [standeeQrUrl, setStandeeQrUrl] = useState('');
   const [standeeFormat, setStandeeFormat] = useState('TABLETOP'); // 'TABLETOP' (A5) | 'POSTER' (A4) | 'STICKER' (Square)
@@ -4851,7 +4852,7 @@ export default function MerchantDashboardPage() {
               <span>
                 {breakRemainingSeconds > 0
                   ? `Break: ${formatTimer(breakRemainingSeconds)}`
-                  : shopStatus === 'PAUSED' ? 'Paused' : 'Break / Pause'
+                  : shopStatus === 'PAUSED' ? 'Paused' : 'Break'
                 }
               </span>
             </button>
@@ -4895,28 +4896,18 @@ export default function MerchantDashboardPage() {
                 <Receipt className="w-3.5 h-3.5 text-[#176B65]" />
                 <span>Rate Card</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('KHATA')}
-                className="px-3 py-2 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/40 text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
-                title="Customer Khata Ledger"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-[#176B65]" />
-                <span>Khata</span>
-              </button>
             </div>
 
-            {/* Dukan Tools Dropdown Trigger */}
+            {/* Shop Tools Dropdown Trigger */}
             <div className="relative w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setToolsDropdownOpen(!toolsDropdownOpen)}
                 className="w-full sm:w-auto px-4 py-2 sm:py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125853] text-white text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
-                title="Dukan Tools & Actions Dropdown"
+                title="Shop Tools & Actions"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-300" />
-                <span>Dukan Tools</span>
+                <span>Shop Tools</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${toolsDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -4943,7 +4934,7 @@ export default function MerchantDashboardPage() {
                       <div className="px-1 pb-2 border-b border-[#DCE9E3]/70 flex items-center justify-between">
                         <div>
                           <span className="text-xs font-black uppercase tracking-wider text-[#283B3D] block">
-                            Dukan Tools & Settings
+                            Shop Tools &amp; Settings
                           </span>
                           <span className="text-[10px] text-slate-400 font-semibold">Select tool to manage</span>
                         </div>
@@ -5024,41 +5015,6 @@ export default function MerchantDashboardPage() {
                               </span>
                             </div>
                             <div className="text-[10px] text-slate-500 truncate">Multi-chair stations & operators</div>
-                          </div>
-                        </button>
-
-                        {/* Khata Ledger */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setActiveTab('KHATA'); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#DCE9E3]/30 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <BookOpen className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D] flex items-center gap-1.5">
-                              <span>Khata Ledger</span>
-                              <span className="text-[10px] bg-teal-100 text-teal-800 px-1.5 py-0.2 rounded-full font-bold">
-                                ₹{khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-slate-500 truncate">Customer udhaar & pending payments</div>
-                          </div>
-                        </button>
-
-                        {/* Settings */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); handleOpenProfileModal(); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#DCE9E3]/30 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Settings className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D]">Shop Profile & Timings</div>
-                            <div className="text-[10px] text-slate-500 truncate">Opening hours, contact, pace</div>
                           </div>
                         </button>
 
@@ -5687,8 +5643,8 @@ export default function MerchantDashboardPage() {
                         </span>
                       </div>
 
-                      {/* Chairs Free / Busy Status Chips (Pure Display - No Send Action) */}
-                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                      {/* Chairs Free / Busy Status Chips (Pure Display - Responsive Wrap) */}
+                      <div className="flex flex-wrap items-center gap-2 py-0.5">
                         {activeStList.map(st => {
                           const isBusy = !!st.currentToken;
                           return (
@@ -5718,28 +5674,28 @@ export default function MerchantDashboardPage() {
                   );
                 })()}
 
-                {/* Ready for Cashier Billing Queue Bar (Consolidated by Group) */}
+                {/* Ready for Cashier Billing Queue Bar (Consolidated & Mobile-Responsive) */}
                 {readyForBillingList.length > 0 && (() => {
                   const groupedBillingList = groupReadyForBillingList(readyForBillingList);
                   return (
                   <div className="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/10 border border-amber-400/40 rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2.5">
                     {/* Header */}
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs shrink-0">
                           <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-xs sm:text-sm font-black text-amber-200">
-                              Ready for Cashier Billing
+                              Ready for Billing
                             </span>
-                            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-2xs">
-                              {groupedBillingList.length} {groupedBillingList.length === 1 ? 'Customer' : 'Entries'}
+                            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-2xs shrink-0">
+                              {groupedBillingList.length} Pending
                             </span>
                           </div>
                           <p className="text-[10px] text-slate-300">
-                            Service completed at chairs • Group members consolidated together
+                            Completed at chairs
                           </p>
                         </div>
                       </div>
@@ -5748,73 +5704,87 @@ export default function MerchantDashboardPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          setBillingSelectOpen(false);
                           setBillingPage(1);
                           setBillingDeskModalOpen(true);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95 shrink-0"
+                        className="w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95 shrink-0"
                       >
                         <Receipt className="w-3.5 h-3.5" />
-                        <span>Open Billing Desk ({groupedBillingList.length})</span>
+                        <span>Open Desk ({groupedBillingList.length})</span>
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
 
-                    {/* Dropdown Selector to directly choose customer/group to bill or open desk */}
-                    <div className="relative">
-                      <select
-                        value=""
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          if (val === 'VIEW_PAGINATED') {
-                            setBillingPage(1);
-                            setBillingDeskModalOpen(true);
-                          } else if (val) {
-                            const grp = groupedBillingList.find(g => g.key === val);
-                            if (grp?.primaryToken) {
-                              setServingToken(grp.primaryToken);
-                              handleOpenBillingModal(grp.primaryToken);
-                            }
-                          }
-                        }}
-                        className="w-full appearance-none bg-black/40 hover:bg-black/50 text-white text-xs font-bold py-2.5 pl-3 pr-9 rounded-xl border border-amber-400/30 focus:border-amber-400 focus:outline-none transition-all cursor-pointer shadow-xs"
+                    {/* Responsive Custom Dropdown Selector (Never overflows mobile viewport) */}
+                    <div className="relative w-full">
+                      <button
+                        type="button"
+                        onClick={() => setBillingSelectOpen(prev => !prev)}
+                        className="w-full bg-black/40 hover:bg-black/50 text-white text-xs font-bold py-2.5 px-3 rounded-xl border border-amber-400/30 focus:border-amber-400 focus:outline-none transition-all cursor-pointer shadow-xs flex items-center justify-between gap-2 text-left"
                       >
-                        <option value="" disabled className="bg-[#283B3D] text-slate-300">
-                          -- 🧾 Select Customer / Group to Bill ({groupedBillingList.length} Pending) --
-                        </option>
-                        <option value="VIEW_PAGINATED" className="bg-[#176B65] text-white font-black py-2">
-                          📑 ➔ Open Full Paginated Billing Desk (5 per page)
-                        </option>
-                        {groupedBillingList.map((g, idx) => {
-                          const chair = g.primaryToken.stationCompletedFrom || g.primaryToken.assignedStation?.name || g.primaryToken.assignedStation || 'Chair';
-                          const estLabel = g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : '';
-                          if (g.status.isGroup) {
-                            const progressNote = g.status.hasPendingMembers
-                              ? `${g.status.readyMembers.length}/${g.status.totalGroupCount} Ready, ${g.status.inProgressCount} In Service`
-                              : `All ${g.status.totalGroupCount} Ready`;
+                        <span className="truncate">
+                          🧾 Select Customer / Group ({groupedBillingList.length} Pending)
+                        </span>
+                        <ChevronDown className={`w-4 h-4 text-amber-300 shrink-0 transition-transform ${billingSelectOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {billingSelectOpen && (
+                        <div className="mt-1.5 w-full rounded-xl bg-[#1E2E30] border border-amber-400/30 shadow-xl overflow-hidden divide-y divide-white/10">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBillingSelectOpen(false);
+                              setBillingPage(1);
+                              setBillingDeskModalOpen(true);
+                            }}
+                            className="w-full px-3 py-2.5 text-left text-xs font-black bg-[#176B65] hover:bg-[#125550] text-white flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                          >
+                            <span className="truncate">📑 Open Full Billing Desk (5/page)</span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          </button>
+
+                          {groupedBillingList.map((g, idx) => {
+                            const tNum = formatTokenNum(g.primaryToken.tokenNumber);
+                            const chair = g.primaryToken.stationCompletedFrom || g.primaryToken.assignedStation?.name || g.primaryToken.assignedStation || 'Chair';
+                            const statusText = g.status.isGroup
+                              ? (g.status.hasPendingMembers
+                                ? `${g.status.readyMembers.length}/${g.status.totalGroupCount} Ready`
+                                : `All ${g.status.totalGroupCount} Ready`)
+                              : chair;
+
                             return (
-                              <option
+                              <button
                                 key={g.key || idx}
-                                value={g.key}
-                                className="bg-[#283B3D] text-white py-1.5"
+                                type="button"
+                                onClick={() => {
+                                  setBillingSelectOpen(false);
+                                  setServingToken(g.primaryToken);
+                                  handleOpenBillingModal(g.primaryToken);
+                                }}
+                                className="w-full px-3 py-2.5 text-left hover:bg-white/10 transition-colors cursor-pointer flex items-center justify-between gap-2"
                               >
-                                👥 {g.tokenLabels} • {g.baseName} (Group: {progressNote}{estLabel}) — Bill ₹
-                              </option>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 shrink-0">
+                                      {g.members.length > 1 ? `${tNum}+${g.members.length - 1}` : tNum}
+                                    </span>
+                                    <span className="text-xs font-bold text-white truncate">
+                                      {g.baseName}
+                                    </span>
+                                    <span className="text-[10px] font-semibold text-emerald-300 shrink-0">
+                                      • {statusText}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className="text-[11px] font-black text-amber-300 shrink-0">
+                                  {g.totalEstAmount > 0 ? `₹${g.totalEstAmount} ➔` : 'Bill ➔'}
+                                </span>
+                              </button>
                             );
-                          }
-                          return (
-                            <option
-                              key={g.key || idx}
-                              value={g.key}
-                              className="bg-[#283B3D] text-white py-1.5"
-                            >
-                              {g.tokenLabels} • {g.baseName} (Chair: {chair}{estLabel}) — Click to Bill ₹
-                            </option>
-                          );
-                        })}
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-amber-300">
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                   );
