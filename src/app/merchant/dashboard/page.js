@@ -5927,6 +5927,7 @@ export default function MerchantDashboardPage() {
                   }
 
                   const parsedCust = parseCustomerAndServices(deskCustomer.customerName, deskCustomer.service);
+                  const deskGroupStatus = isReadyForBilling ? getGroupBillingStatus(deskCustomer, null) : null;
 
                   return (
                     <div className="space-y-5">
@@ -5940,6 +5941,11 @@ export default function MerchantDashboardPage() {
                                 : 'Next Customer Pass'
                               }
                             </span>
+                            {deskGroupStatus?.isGroup && (
+                              <span className="text-[10px] font-black text-amber-200 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-400/30">
+                                👥 Group ({deskGroupStatus.readyMembers.length}/{deskGroupStatus.totalGroupCount} Ready)
+                              </span>
+                            )}
                             {isReadyForBilling && (
                               <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-400/30">
                                 Finished at {deskCustomer.stationCompletedFrom || deskCustomer.assignedStation?.name || deskCustomer.assignedStation || 'Chair'}
@@ -9644,7 +9650,7 @@ export default function MerchantDashboardPage() {
                       </span>
                     </div>
                     <p className="text-[10px] sm:text-[11px] text-slate-300 truncate">
-                      Service completed at chairs • Groups consolidated • 5 per page
+                      Groups consolidated • 5/page
                     </p>
                   </div>
                 </div>
@@ -9786,13 +9792,18 @@ export default function MerchantDashboardPage() {
                               ✓
                             </button>
 
-                            <div className="w-12 h-12 rounded-xl bg-amber-400/20 border border-amber-400/40 flex flex-col items-center justify-center shrink-0">
+                            <div className="min-w-[3.75rem] px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/40 flex flex-col items-center justify-center shrink-0 text-center">
                               <span className="text-[9px] font-black uppercase text-amber-300 leading-none">
                                 {g.status.isGroup ? 'Group' : 'Token'}
                               </span>
-                              <span className="text-sm font-black text-amber-200">
-                                {g.members.length > 1 ? `${tNum}+${g.members.length - 1}` : tNum}
+                              <span className="text-xs sm:text-sm font-black text-amber-200 whitespace-nowrap mt-0.5">
+                                {tNum}
                               </span>
+                              {g.members.length > 1 && (
+                                <span className="text-[10px] font-black text-amber-300 leading-none mt-0.5">
+                                  +{g.members.length - 1} more
+                                </span>
+                              )}
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
