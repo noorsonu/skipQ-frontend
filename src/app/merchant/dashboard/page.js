@@ -10236,7 +10236,39 @@ export default function MerchantDashboardPage() {
                       </span>
                     </div>
 
-                    <div className={`grid grid-cols-1 ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
+                    {/* Mobile: Compact Dropdown for Billing Scope */}
+                    <div className="sm:hidden relative">
+                      <select
+                        value={billingScope}
+                        onChange={(e) => {
+                          const nextScope = e.target.value;
+                          if (nextScope === 'GROUP' && !groupStatus.canFullGroupBill) return;
+                          setBillingScope(nextScope);
+                          applyScopeToBillFields(nextScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                        }}
+                        className="w-full appearance-none bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 pr-9 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs"
+                      >
+                        <option value="SINGLE">
+                          👤 Single Member (Bill 1 • {Math.max(0, totalGroupCount - 1)} separate)
+                        </option>
+                        {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
+                          <option value="PARTIAL">
+                            🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`})
+                          </option>
+                        )}
+                        <option value="GROUP" disabled={!groupStatus.canFullGroupBill}>
+                          {groupStatus.canFullGroupBill
+                            ? `👥 Full Group (${totalGroupCount}) — All Ready`
+                            : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
+                        </option>
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
+                        <ChevronDown className="w-4 h-4" />
+                      </div>
+                    </div>
+
+                    {/* Desktop / Laptop: Card Grid */}
+                    <div className={`hidden sm:grid ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
                       <button
                         type="button"
                         onClick={() => {
@@ -10311,78 +10343,98 @@ export default function MerchantDashboardPage() {
                       </button>
                     </div>
 
-                    {/* Partial Selection: Only Completed Members are selectable */}
+                    {/* Partial Selection: Responsive Collapsible Dropdown (Only Completed Members) */}
                     {billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1 && (
-                      <div className="p-3 bg-white rounded-xl border border-amber-300 space-y-2 shadow-2xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-[#176B65]">
-                            Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const allIds = groupStatus.readyMembers.map(getTokenUid);
-                              const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
-                              setSelectedPartialMemberIds(nextIds);
-                              applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
-                            }}
-                            className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer"
-                          >
-                            {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
-                          </button>
-                        </div>
-
-                        <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
-                          {groupStatus.readyMembers.map((rm) => {
-                            const uid = getTokenUid(rm);
-                            const isChecked = selectedPartialMemberIds.includes(uid);
-                            const sum = getTokenServiceSummary(rm);
-                            return (
-                              <label
-                                key={uid}
-                                className={`flex items-center justify-between gap-2 p-2 rounded-xl border text-xs cursor-pointer transition-all ${
-                                  isChecked
-                                    ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
-                                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <input
-                                    type="checkbox"
-                                    checked={isChecked}
-                                    onChange={() => {
-                                      const nextIds = isChecked
-                                        ? selectedPartialMemberIds.filter(id => id !== uid)
-                                        : [...selectedPartialMemberIds, uid];
-                                      setSelectedPartialMemberIds(nextIds);
-                                      applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
-                                    }}
-                                    className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
-                                  />
-                                  <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
-                                  <span className="font-bold truncate">{sum.cleanName}</span>
-                                  {sum.servicesText && (
-                                    <span className="text-[10px] text-slate-500 truncate">• {sum.servicesText}</span>
-                                  )}
-                                </div>
-                                {sum.estAmount > 0 && (
-                                  <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
-                                )}
-                              </label>
-                            );
-                          })}
-                        </div>
-
-                        {groupStatus.hasPendingMembers && (
-                          <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
-                            ⏳ Currently in service (cannot be selected for billing yet):{' '}
-                            {[
-                              ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
-                              ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
-                            ].join(', ')}
+                      <details className="group/partial bg-white rounded-xl border border-amber-300 shadow-2xs overflow-hidden">
+                        <summary className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-amber-50/50 transition-colors">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-xs font-black text-[#176B65] truncate">
+                              Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
+                            </span>
                           </div>
-                        )}
-                      </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
+                              {groupStatus.readyMembers.length} Ready
+                            </span>
+                            <span className="text-xs font-black text-[#176B65] group-open/partial:rotate-180 transition-transform">▾</span>
+                          </div>
+                        </summary>
+
+                        <div className="px-3 pb-3 pt-2 border-t border-amber-200/70 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-500">
+                              Tap to include or exclude completed members:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const allIds = groupStatus.readyMembers.map(getTokenUid);
+                                const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
+                                setSelectedPartialMemberIds(nextIds);
+                                applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                              }}
+                              className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer shrink-0"
+                            >
+                              {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
+                            </button>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            {groupStatus.readyMembers.map((rm) => {
+                              const uid = getTokenUid(rm);
+                              const isChecked = selectedPartialMemberIds.includes(uid);
+                              const sum = getTokenServiceSummary(rm);
+                              return (
+                                <label
+                                  key={uid}
+                                  className={`block p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
+                                    isChecked
+                                      ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
+                                      : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <input
+                                        type="checkbox"
+                                        checked={isChecked}
+                                        onChange={() => {
+                                          const nextIds = isChecked
+                                            ? selectedPartialMemberIds.filter(id => id !== uid)
+                                            : [...selectedPartialMemberIds, uid];
+                                          setSelectedPartialMemberIds(nextIds);
+                                          applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                                        }}
+                                        className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
+                                      />
+                                      <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
+                                      <span className="font-bold truncate">{sum.cleanName}</span>
+                                    </div>
+                                    {sum.estAmount > 0 && (
+                                      <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
+                                    )}
+                                  </div>
+                                  {sum.servicesText && (
+                                    <p className="text-[10px] text-slate-500 font-medium mt-1 pl-6 break-words">
+                                      {sum.servicesText}
+                                    </p>
+                                  )}
+                                </label>
+                              );
+                            })}
+                          </div>
+
+                          {groupStatus.hasPendingMembers && (
+                            <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
+                              ⏳ Currently in service (cannot be selected for billing yet):{' '}
+                              {[
+                                ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
+                                ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
+                              ].join(', ')}
+                            </div>
+                          )}
+                        </div>
+                      </details>
                     )}
 
                     {/* Fallback counter only when group is a single merged token (groupSize > 1) */}
