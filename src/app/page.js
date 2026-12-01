@@ -243,8 +243,9 @@ export default function HomePage() {
             if (!cover && sh.photosJson) {
               try {
                 const parsedPhotos = JSON.parse(sh.photosJson);
-                if (Array.isArray(parsedPhotos) && parsedPhotos.length > 0) {
-                  cover = parsedPhotos[0].url || parsedPhotos[0].dataUrl || null;
+                if (Array.isArray(parsedPhotos)) {
+                  const prof = parsedPhotos.find(p => p && p.type === 'PROFILE');
+                  cover = prof ? (prof.url || prof.dataUrl || null) : null;
                 }
               } catch (e) {}
             }

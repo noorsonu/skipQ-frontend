@@ -380,18 +380,26 @@ export default function ShopDetailClient() {
     return () => window.removeEventListener('storage', loadStations);
   }, [slug]);
 
-  // Shopkeeper uploaded photos
+  // Shopkeeper uploaded photos (separated into Profile Cover vs Work Showcase)
+  const [shopProfilePhoto, setShopProfilePhoto] = useState(null);
   const [shopPhotos, setShopPhotos] = useState([]);
   const [previewPhoto, setPreviewPhoto] = useState(null);
 
   useEffect(() => {
+    const applyPhotosArray = (arr) => {
+      const clean = arr.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2');
+      const profile = clean.find(p => p.type === 'PROFILE') || null;
+      const work = clean.filter(p => p.type !== 'PROFILE');
+      setShopProfilePhoto(profile ? (profile.url || profile.dataUrl || null) : null);
+      setShopPhotos(work);
+    };
     const loadPhotos = () => {
       if (typeof window === 'undefined' || !slug) return;
       if (shop?.photosJson) {
         try {
           const parsedCloud = JSON.parse(shop.photosJson);
           if (Array.isArray(parsedCloud)) {
-            setShopPhotos(parsedCloud.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2'));
+            applyPhotosArray(parsedCloud);
             return;
           }
         } catch (e) { }
@@ -401,12 +409,16 @@ export default function ShopDetailClient() {
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed)) {
-            setShopPhotos(parsed.filter(p => p && p.id !== 'def-1' && p.id !== 'def-2'));
+            applyPhotosArray(parsed);
             return;
           }
         }
+        setShopProfilePhoto(null);
         setShopPhotos([]);
-      } catch (e) { setShopPhotos([]); }
+      } catch (e) {
+        setShopProfilePhoto(null);
+        setShopPhotos([]);
+      }
     };
     loadPhotos();
     window.addEventListener('storage', loadPhotos);
@@ -670,8 +682,9 @@ export default function ShopDetailClient() {
             if (!data.imageUrl && data.photosJson) {
               try {
                 const parsedPhotos = JSON.parse(data.photosJson);
-                if (Array.isArray(parsedPhotos) && parsedPhotos.length > 0) {
-                  data.imageUrl = parsedPhotos[0].url || parsedPhotos[0].dataUrl || null;
+                if (Array.isArray(parsedPhotos)) {
+                  const prof = parsedPhotos.find(p => p && p.type === 'PROFILE');
+                  data.imageUrl = prof ? (prof.url || prof.dataUrl || null) : null;
                 }
               } catch (e) { }
             }
@@ -1374,7 +1387,7 @@ export default function ShopDetailClient() {
         <div className="md:col-span-5 space-y-6">
           <div className="urban-card rounded-3xl overflow-hidden border border-[#DCE9E3]">
             {(() => {
-              const coverPhoto = shopPhotos[0]?.url || shopPhotos[0]?.dataUrl || shop.imageUrl;
+              const coverPhoto = shopProfilePhoto || shop.imageUrl || null;
               return (
                 <div className="h-44 w-full relative overflow-hidden bg-gradient-to-br from-[#DCE9E3] via-[#F3F1E9] to-[#DCE9E3]">
                   {coverPhoto ? (
@@ -1389,7 +1402,7 @@ export default function ShopDetailClient() {
                         <Store className="w-6 h-6 text-[#176B65]" />
                       </div>
                       <span className="text-[11px] font-bold text-[#283B3D]/60">
-                        Shop photo will appear once uploaded by shopkeeper
+                        Shop profile photo not uploaded yet
                       </span>
                     </div>
                   )}

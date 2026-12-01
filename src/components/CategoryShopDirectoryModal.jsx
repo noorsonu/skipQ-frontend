@@ -521,8 +521,11 @@ export default function CategoryShopDirectoryModal({
                             if (!thumb && shop.photosJson) {
                               try {
                                 const arr = JSON.parse(shop.photosJson);
-                                if (Array.isArray(arr) && arr.length > 0) thumb = arr[0].url || arr[0].dataUrl;
-                              } catch (e) {}
+                                if (Array.isArray(arr)) {
+                                  const prof = arr.find(p => p && p.type === 'PROFILE');
+                                  if (prof) thumb = prof.url || prof.dataUrl;
+                                }
+                              } catch (e) { }
                             }
                             return thumb ? (
                               <img

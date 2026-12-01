@@ -691,14 +691,14 @@ export default function MerchantDashboardPage() {
       const rawUrl = ev.target.result;
       const img = new window.Image();
       img.onload = () => {
-        const maxW = 900;
+        const maxW = 720;
         const scale = img.width > maxW ? maxW / img.width : 1;
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
       };
       img.onerror = () => resolve(rawUrl);
       img.src = rawUrl;
@@ -706,14 +706,50 @@ export default function MerchantDashboardPage() {
     reader.readAsDataURL(file);
   });
 
+  const persistPhotosState = (next) => {
+    if (activeShop) {
+      try {
+        localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(next));
+        window.dispatchEvent(new Event('storage'));
+      } catch (err) { }
+      if (activeShop.id && String(activeShop.id).includes('-')) {
+        shopApi.updatePhotos(activeShop.id, next).catch(() => { });
+      }
+    }
+  };
+
+  const handleUploadProfilePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await compressImageFile(file);
+    const profileObj = {
+      id: 'profile-' + Date.now(),
+      type: 'PROFILE',
+      url: dataUrl,
+      dataUrl: dataUrl,
+      caption: 'Shop Profile Photo',
+      createdAt: new Date().toISOString()
+    };
+    setShopPhotosList(prev => {
+      const withoutOldProfile = prev.filter(p => p.type !== 'PROFILE');
+      const next = [profileObj, ...withoutOldProfile];
+      persistPhotosState(next);
+      return next;
+    });
+    e.target.value = '';
+    setPhotoFeedbackMsg('✅ Shop Profile Photo updated!');
+    setTimeout(() => setPhotoFeedbackMsg(''), 3500);
+  };
+
   const handleUploadPhotoFiles = async (e) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    const uploadedObjs = await Promise.all(files.map(async (file) => {
+    const uploadedObjs = await Promise.all(files.map(async (file, idx) => {
       const dataUrl = await compressImageFile(file);
       return {
-        id: 'photo-' + Date.now() + Math.random().toString(36).substr(2, 4),
+        id: 'work-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).substr(2, 4),
+        type: 'WORK',
         url: dataUrl,
         dataUrl: dataUrl,
         caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') || 'Work Showcase',
@@ -723,20 +759,12 @@ export default function MerchantDashboardPage() {
 
     setShopPhotosList(prev => {
       const next = [...uploadedObjs, ...prev];
-      if (activeShop) {
-        try {
-          localStorage.setItem(getPhotosStorageKey(activeShop), JSON.stringify(next));
-          window.dispatchEvent(new Event('storage'));
-        } catch (err) { }
-        if (activeShop.id && String(activeShop.id).includes('-')) {
-          shopApi.updatePhotos(activeShop.id, next).catch(() => { });
-        }
-      }
+      persistPhotosState(next);
       return next;
     });
 
     e.target.value = '';
-    setPhotoFeedbackMsg(`✅ ${files.length} Photo(s) uploaded successfully!`);
+    setPhotoFeedbackMsg(`✅ ${files.length} Work Photo(s) uploaded successfully!`);
     setTimeout(() => setPhotoFeedbackMsg(''), 4000);
   };
 
@@ -11668,88 +11696,148 @@ export default function MerchantDashboardPage() {
               )}
 
               {/* Modal Content */}
-              <div className="p-6 overflow-y-auto space-y-6">
-                {/* Upload Form Box */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAF9] border-2 border-dashed border-[#176B65]/30 space-y-4">
-                  <div className="text-center sm:text-left">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-[#176B65]">Upload Work & Shop Photos</h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Choose multiple photos from your mobile camera or gallery (Shop front, Haircuts, Work Station, Counter).
-                    </p>
-                  </div>
+              {(() => {
+                const profilePhoto = shopPhotosList.find(p => p.type === 'PROFILE') || null;
+                const workPhotos = shopPhotosList.filter(p => p.type !== 'PROFILE');
 
-                  {/* Multi-File Upload Button */}
-                  <div className="flex flex-col sm:flex-row items-center gap-3">
-                    <label
-                      htmlFor="shop-multi-photo-input"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      <span>📸 Choose Multiple Photos / Camera</span>
-                    </label>
-                    <input
-                      id="shop-multi-photo-input"
-                      type="file"
-                      multiple
-                      accept="image/*"
-                      onChange={handleUploadPhotoFiles}
-                      className="hidden"
-                    />
-                    <span className="text-[11px] text-slate-400 font-medium">Supports JPG, PNG, WEBP (multiple files at once)</span>
-                  </div>
-                </div>
+                return (
+                  <div className="p-6 overflow-y-auto space-y-6">
 
-                {/* Photos List Grid */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-[#283B3D]">
-                      Active Showcase Gallery ({shopPhotosList.length})
-                    </h4>
-                    <span className="text-[11px] text-slate-500">Live for all customers & guests</span>
-                  </div>
-
-                  {shopPhotosList.length === 0 ? (
-                    <div className="text-center py-10 px-4 rounded-2xl bg-white border border-slate-200">
-                      <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-2 text-slate-400">
-                        <ImageIcon className="w-6 h-6" />
+                    {/* SECTION 1: SHOP PROFILE / COVER PHOTO */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex flex-col sm:flex-row items-center gap-4">
+                      <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white border-2 border-[#DCE9E3] shrink-0 flex items-center justify-center relative shadow-xs">
+                        {profilePhoto ? (
+                          <img
+                            src={profilePhoto.url || profilePhoto.dataUrl}
+                            alt="Shop Profile"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Store className="w-8 h-8 text-[#176B65]/50" />
+                        )}
                       </div>
-                      <p className="text-xs font-bold text-slate-600">No photos in gallery yet</p>
-                      <p className="text-[11px] text-slate-400 mt-1">Upload photos to display your work, salon chairs, and counter.</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                      {shopPhotosList.map((photo, idx) => (
-                        <div
-                          key={photo.id || idx}
-                          className="group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs flex flex-col"
-                        >
-                          <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
-                            <img
-                              src={photo.url || photo.dataUrl}
-                              alt={photo.caption || 'Showcase'}
-                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
+
+                      <div className="flex-1 text-center sm:text-left space-y-2">
+                        <div>
+                          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#DCE9E3] text-[#176B65]">
+                            Shop Profile / Cover Photo
+                          </span>
+                          <p className="text-xs text-slate-500 mt-1">
+                            Ye photo aapki shop card aur main cover banner par customers ko dikhegi.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                          <label
+                            htmlFor="shop-profile-photo-input"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+                          >
+                            <ImageIcon className="w-3.5 h-3.5" />
+                            <span>{profilePhoto ? 'Change Profile Photo' : 'Upload Profile Photo'}</span>
+                          </label>
+                          <input
+                            id="shop-profile-photo-input"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleUploadProfilePhoto}
+                            className="hidden"
+                          />
+                          {profilePhoto && (
                             <button
                               type="button"
-                              onClick={() => handleDeletePhoto(photo.id)}
-                              className="absolute top-2 right-2 p-1.5 rounded-full bg-rose-600 text-white hover:bg-rose-700 shadow-md transition-all cursor-pointer"
-                              title="Delete Photo"
+                              onClick={() => handleDeletePhoto(profilePhoto.id)}
+                              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-all"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
+                              <span>Remove</span>
                             </button>
-                          </div>
-                          <div className="p-2 bg-white flex-1 flex flex-col justify-between">
-                            <p className="text-[11px] font-bold text-[#283B3D] truncate" title={photo.caption}>
-                              {photo.caption || 'Shop Work'}
-                            </p>
-                            <span className="text-[9px] text-slate-400">Photo #{idx + 1}</span>
-                          </div>
+                          )}
                         </div>
-                      ))}
+                      </div>
                     </div>
-                  )}
-                </div>
-              </div>
+
+                    {/* SECTION 2: WORK SHOWCASE PHOTOS (MULTIPLE) */}
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAF9] border-2 border-dashed border-[#176B65]/30 space-y-4">
+                      <div className="text-center sm:text-left">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-[#176B65]">Upload Work Showcase Photos (Multiple)</h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Apne kaam, haircuts, chairs aur services ki multiple photos gallery me add karein (ye profile photo par nahi jayengi).
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row items-center gap-3">
+                        <label
+                          htmlFor="shop-multi-photo-input"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+                        >
+                          <ImageIcon className="w-4 h-4" />
+                          <span>📸 Choose Work Photos / Camera</span>
+                        </label>
+                        <input
+                          id="shop-multi-photo-input"
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          onChange={handleUploadPhotoFiles}
+                          className="hidden"
+                        />
+                        <span className="text-[11px] text-slate-400 font-medium">Supports JPG, PNG, WEBP (multiple files at once)</span>
+                      </div>
+                    </div>
+
+                    {/* Work Photos Grid */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-[#283B3D]">
+                          Work Showcase Gallery ({workPhotos.length})
+                        </h4>
+                        <span className="text-[11px] text-slate-500">Live for all customers & guests</span>
+                      </div>
+
+                      {workPhotos.length === 0 ? (
+                        <div className="text-center py-8 px-4 rounded-2xl bg-white border border-slate-200">
+                          <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-2 text-slate-400">
+                            <ImageIcon className="w-5 h-5" />
+                          </div>
+                          <p className="text-xs font-bold text-slate-600">No work photos uploaded yet</p>
+                          <p className="text-[11px] text-slate-400 mt-1">Upload multiple photos of your work, salon chairs, and counter.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                          {workPhotos.map((photo, idx) => (
+                            <div
+                              key={photo.id || idx}
+                              className="group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs flex flex-col"
+                            >
+                              <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
+                                <img
+                                  src={photo.url || photo.dataUrl}
+                                  alt={photo.caption || 'Work Showcase'}
+                                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeletePhoto(photo.id)}
+                                  className="absolute top-2 right-2 p-1.5 rounded-full bg-rose-600 text-white hover:bg-rose-700 shadow-md transition-all cursor-pointer"
+                                  title="Delete Photo"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                              <div className="p-2 bg-white flex-1 flex flex-col justify-between">
+                                <p className="text-[11px] font-bold text-[#283B3D] truncate" title={photo.caption}>
+                                  {photo.caption || 'Shop Work'}
+                                </p>
+                                <span className="text-[9px] text-slate-400">Work Photo #{idx + 1}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Modal Footer */}
               <div className="border-t border-[#DCE9E3] px-6 py-3.5 bg-[#F3F1E9]/40 flex items-center justify-between shrink-0">
