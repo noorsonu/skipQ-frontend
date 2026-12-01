@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authApi, queueApi } from '@/lib/api';
-import { signInWithGoogle } from '@/lib/googleAuth';
+import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '@/lib/phoneAuth';
 import { playCounterRing, stopCounterRing } from '@/lib/audioChime';
 import { enforceCleanSlate } from '@/lib/storageSync';
@@ -434,45 +434,70 @@ export default function Navbar() {
     }
   };
 
+  const completeNavbarGoogleSignIn = async (googleUser) => {
+    const res = await authApi.googleLogin({
+      email: googleUser.email,
+      name: googleUser.displayName,
+      phone: googleUser.phoneNumber,
+      googleId: googleUser.uid,
+      role: 'CUSTOMER'
+    });
+    const token = res?.data?.data?.token;
+    if (!token) {
+      throw new Error(res?.data?.message || 'Google authentication failed on server. Please try again.');
+    }
+    const name = res?.data?.data?.name || googleUser.displayName || 'Customer';
+    const age = res?.data?.data?.age ? String(res.data.data.age) : '';
+    const phone = res?.data?.data?.phone || '';
+
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ak_logged_in', 'true');
+      localStorage.setItem('ak_token', token);
+      localStorage.setItem('ak_customer_name', name);
+      localStorage.setItem('ak_role', 'CUSTOMER');
+      if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
+      if (age) localStorage.setItem('ak_customer_age', age);
+      if (phone) localStorage.setItem('ak_phone', phone);
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    setCustomerName(name);
+    if (age) setCustomerAge(age);
+    if (phone) setCustomerPhone(phone);
+    setIsCustomerLoggedIn(true);
+    setUserRole('CUSTOMER');
+    setLoginModalOpen(false);
+    setLoginSuccessMsg(`Welcome, ${name}!`);
+    syncProfile();
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (sessionStorage.getItem('ak_google_redirect_context') !== 'navbar') return;
+    (async () => {
+      try {
+        const redirectUser = await consumeGoogleRedirectResult();
+        sessionStorage.removeItem('ak_google_redirect_context');
+        if (redirectUser) {
+          await completeNavbarGoogleSignIn(redirectUser);
+        }
+      } catch (err) {
+        setLoginError(err?.response?.data?.message || err.message || 'Google Sign-In failed. Please try again.');
+      }
+    })();
+  }, []);
+
   // 1-Click Google Sign-In (100% Free, zero password/OTP required)
   const handleGoogleSignIn = async () => {
     setLoginError('');
     setLoginLoading(true);
     try {
-      const googleUser = await signInWithGoogle();
-      const res = await authApi.googleLogin({
-        email: googleUser.email,
-        name: googleUser.displayName,
-        phone: googleUser.phoneNumber,
-        role: 'CUSTOMER'
-      });
-      const token = res?.data?.data?.token || 'mock-customer-jwt-' + Date.now();
-      const name = res?.data?.data?.name || googleUser.displayName || 'Customer';
-      const age = res?.data?.data?.age ? String(res.data.data.age) : '';
-      const phone = res?.data?.data?.phone || '';
-
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('ak_logged_in', 'true');
-        localStorage.setItem('ak_token', token);
-        localStorage.setItem('ak_customer_name', name);
-        localStorage.setItem('ak_role', 'CUSTOMER');
-        if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
-        if (age) localStorage.setItem('ak_customer_age', age);
-        if (phone) localStorage.setItem('ak_phone', phone);
-        window.dispatchEvent(new Event('storage'));
-      }
-
-      setCustomerName(name);
-      if (age) setCustomerAge(age);
-      if (phone) setCustomerPhone(phone);
-      setIsCustomerLoggedIn(true);
-      setUserRole('CUSTOMER');
-      setLoginModalOpen(false);
-      setLoginSuccessMsg(`Welcome, ${name}!`);
-      syncProfile();
+      const googleUser = await signInWithGoogle('navbar');
+      if (!googleUser || googleUser.redirected) return;
+      await completeNavbarGoogleSignIn(googleUser);
     } catch (err) {
       console.error("Google sign in error:", err);
-      setLoginError(err.message || 'Google Sign-In failed. Please try again.');
+      setLoginError(err?.response?.data?.message || err.message || 'Google Sign-In failed. Please try again.');
     } finally {
       setLoginLoading(false);
     }

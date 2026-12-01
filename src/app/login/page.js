@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authApi, userApi } from '@/lib/api';
-import { signInWithGoogle } from '@/lib/googleAuth';
+import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 
 function LoginContent() {
   const router = useRouter();
@@ -71,50 +71,78 @@ function LoginContent() {
     }
   }, [router, returnUrl]);
 
+  const completeCustomerGoogleAuth = async (googleUser) => {
+    const res = await authApi.googleLogin({
+      email: googleUser.email,
+      name: googleUser.displayName,
+      phone: googleUser.phoneNumber,
+      googleId: googleUser.uid,
+      role: 'CUSTOMER'
+    });
+    const token = res?.data?.data?.token;
+    if (!token) {
+      throw new Error(res?.data?.message || 'Google authentication failed on server. Please try again.');
+    }
+    const name = res?.data?.data?.name || googleUser.displayName || 'Customer';
+    const userAge = res?.data?.data?.age ? String(res.data.data.age) : '';
+    const userPhone = res?.data?.data?.phone || '';
+
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ak_logged_in', 'true');
+      localStorage.setItem('ak_token', token);
+      localStorage.setItem('ak_customer_name', name);
+      localStorage.setItem('ak_role', 'CUSTOMER');
+      if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
+      if (userAge) localStorage.setItem('ak_customer_age', userAge);
+      if (userPhone) localStorage.setItem('ak_phone', userPhone);
+    }
+
+    if (!userPhone) {
+      setTempGoogleUser({ token, name, email: googleUser.email });
+      setGoogleModalOpen(true);
+      return;
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    setSuccessMsg(`Welcome, ${name}! Redirecting...`);
+    setTimeout(() => router.push(returnUrl), 800);
+  };
+
+  useEffect(() => {
+    // Handle return from Firebase Google redirect if popup was blocked
+    let cancelled = false;
+    (async () => {
+      try {
+        const redirectUser = await consumeGoogleRedirectResult();
+        if (redirectUser && !cancelled) {
+          setLoading(true);
+          await completeCustomerGoogleAuth(redirectUser);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMsg(err?.response?.data?.message || err.message || 'Google sign-in failed.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   // 1-Click Google Sign-In
   const handleGoogleSignIn = async () => {
     setErrorMsg('');
     setLoading(true);
     try {
-      const googleUser = await signInWithGoogle();
-      const res = await authApi.googleLogin({
-        email: googleUser.email,
-        name: googleUser.displayName,
-        phone: googleUser.phoneNumber,
-        role: 'CUSTOMER'
-      });
-      const token = res?.data?.data?.token || 'mock-customer-jwt-' + Date.now();
-      const name = res?.data?.data?.name || googleUser.displayName || 'Customer';
-      const userAge = res?.data?.data?.age ? String(res.data.data.age) : '';
-      const userPhone = res?.data?.data?.phone || '';
-
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('ak_logged_in', 'true');
-        localStorage.setItem('ak_token', token);
-        localStorage.setItem('ak_customer_name', name);
-        localStorage.setItem('ak_role', 'CUSTOMER');
-        if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
-        if (userAge) localStorage.setItem('ak_customer_age', userAge);
-        if (userPhone) localStorage.setItem('ak_phone', userPhone);
-      }
-
-      // If user has no phone linked yet, open modal to link mobile number (or skip)
-      if (!userPhone) {
-        setTempGoogleUser({ token, name, email: googleUser.email });
-        setGoogleModalOpen(true);
-        setLoading(false);
-        return;
-      }
-
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('storage'));
-      }
-
-      setSuccessMsg(`Welcome, ${name}! Redirecting...`);
-      setTimeout(() => router.push(returnUrl), 800);
+      const googleUser = await signInWithGoogle('login');
+      if (!googleUser || googleUser.redirected) return;
+      await completeCustomerGoogleAuth(googleUser);
     } catch (err) {
       console.error("Google sign-in error:", err);
-      setErrorMsg(err.message || 'Google sign-in was cancelled or failed.');
+      setErrorMsg(err?.response?.data?.message || err.message || 'Google sign-in was cancelled or failed.');
     } finally {
       setLoading(false);
     }

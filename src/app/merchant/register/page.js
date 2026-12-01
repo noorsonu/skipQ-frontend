@@ -15,7 +15,7 @@ import OfficialBrandLogo from '@/components/OfficialBrandLogo';
 import { downloadStandeePoster } from '@/lib/standeeGenerator';
 import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi, authApi } from '@/lib/api';
-import { signInWithGoogle } from '@/lib/googleAuth';
+import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '@/lib/phoneAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
 
@@ -216,53 +216,106 @@ export default function MerchantRegisterPage() {
     'Indira Nagar', 'Gomti Nagar', 'Hazratganj', 'Alambagh', 'Mahanagar', 'Aliganj'
   ];
 
+  const completeMerchantGoogleAuth = async (googleUser) => {
+    const res = await authApi.googleLogin({
+      email: googleUser.email,
+      name: googleUser.displayName,
+      phone: googleUser.phoneNumber,
+      googleId: googleUser.uid,
+      role: 'SHOP_OWNER'
+    });
+    const token = res?.data?.data?.token;
+    if (!token) {
+      throw new Error(res?.data?.message || 'Google authentication failed on server. Please try again.');
+    }
+
+    const returnedName = res?.data?.data?.name || googleUser.displayName || '';
+    const returnedPhoneRaw = res?.data?.data?.phone || googleUser.phoneNumber || '';
+    const cleanPhone = returnedPhoneRaw ? returnedPhoneRaw.replace(/\D/g, '').slice(-10) : '';
+
+    localStorage.setItem('ak_token', token);
+    localStorage.setItem('ak_role', 'MERCHANT');
+    if (googleUser.email) {
+      localStorage.setItem('ak_email', googleUser.email);
+      setOwnerEmail(googleUser.email);
+    }
+    if (returnedName) {
+      setOwnerName(returnedName);
+      localStorage.setItem('ak_customer_name', returnedName);
+    }
+    if (cleanPhone.length === 10) {
+      setOwnerPhone(cleanPhone);
+      localStorage.setItem('ak_phone', cleanPhone);
+    }
+
+    // Check if merchant already owns a shop (by JWT owner first, then fallback by phone)
+    let matchedShop = null;
+    try {
+      const myRes = await shopApi.getMyShops();
+      if (Array.isArray(myRes?.data?.data) && myRes.data.data.length > 0) {
+        matchedShop = myRes.data.data[0];
+      }
+    } catch (e) {}
+
+    if (!matchedShop && cleanPhone.length === 10) {
+      try {
+        const sRes = await shopApi.getShopsByPhone(cleanPhone);
+        if (Array.isArray(sRes?.data?.data) && sRes.data.data.length > 0) {
+          matchedShop = sRes.data.data[0];
+        }
+      } catch (e) {}
+    }
+
+    if (matchedShop) {
+      localStorage.setItem('ak_logged_in', 'true');
+      localStorage.setItem('ak_active_merchant_shop', JSON.stringify(matchedShop));
+      localStorage.setItem('ak_role', 'MERCHANT');
+      if (matchedShop.phone) localStorage.setItem('ak_phone', matchedShop.phone);
+      window.dispatchEvent(new Event('storage'));
+      router.replace('/merchant/dashboard');
+    } else {
+      setIsPhoneVerified(true);
+      setStep(2);
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (sessionStorage.getItem('ak_google_redirect_context') !== 'merchant') return;
+    (async () => {
+      try {
+        const redirectUser = await consumeGoogleRedirectResult();
+        sessionStorage.removeItem('ak_google_redirect_context');
+        if (redirectUser) {
+          setLoginLoading(true);
+          await completeMerchantGoogleAuth(redirectUser);
+        }
+      } catch (err) {
+        const msg = err?.response?.data?.message || err.message || 'Google Sign-In failed. Please try again.';
+        setAuthError(msg);
+        setLoginError(msg);
+      } finally {
+        setLoginLoading(false);
+      }
+    })();
+  }, []);
+
   // 1-Click Google Sign-In for Merchants
   const handleMerchantGoogleSignIn = async () => {
     setAuthError('');
     setLoginError('');
+    setLoginLoading(true);
     try {
-      const googleUser = await signInWithGoogle();
-      const res = await authApi.googleLogin({
-        email: googleUser.email,
-        name: googleUser.displayName,
-        phone: googleUser.phoneNumber,
-        role: 'SHOP_OWNER'
-      });
-      const token = res?.data?.data?.token || 'mock-merchant-jwt-' + Date.now();
-      localStorage.setItem('ak_token', token);
-      localStorage.setItem('ak_role', 'MERCHANT');
-      if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
-      if (googleUser.displayName) {
-        setOwnerName(googleUser.displayName);
-        localStorage.setItem('ak_customer_name', googleUser.displayName);
-      }
-      if (googleUser.phoneNumber) {
-        setOwnerPhone(googleUser.phoneNumber.replace(/\D/g, '').slice(-10));
-      }
-
-      // Check if user has an existing shop in backend
-      let matchedShop = null;
-      if (googleUser.phoneNumber) {
-        const clean = googleUser.phoneNumber.replace(/\D/g, '').slice(-10);
-        try {
-          const sRes = await shopApi.getShopsByPhone(clean);
-          if (sRes?.data?.data && sRes.data.data.length > 0) matchedShop = sRes.data.data[0];
-        } catch (e) {}
-      }
-
-      if (matchedShop) {
-        localStorage.setItem('ak_logged_in', 'true');
-        localStorage.setItem('ak_active_merchant_shop', JSON.stringify(matchedShop));
-        localStorage.setItem('ak_role', 'MERCHANT');
-        window.dispatchEvent(new Event('storage'));
-        router.replace('/merchant/dashboard');
-      } else {
-        setIsPhoneVerified(true);
-        setStep(2);
-      }
+      const googleUser = await signInWithGoogle('merchant');
+      if (!googleUser || googleUser.redirected) return;
+      await completeMerchantGoogleAuth(googleUser);
     } catch (err) {
       console.error("Merchant Google Sign-In error:", err);
-      setAuthError(err.message || 'Google Sign-In failed. Please try again.');
+      const msg = err?.response?.data?.message || err.message || 'Google Sign-In failed. Please try again.';
+      setAuthError(msg);
+      setLoginError(msg);
+    } finally {
+      setLoginLoading(false);
     }
   };
 
@@ -677,6 +730,10 @@ export default function MerchantRegisterPage() {
 
     const selectedCategoryObj = categoriesList.find(c => c.id === category);
     const cleanPhone = ownerPhone.replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length !== 10) {
+      alert('Please enter a valid 10-digit store contact mobile number.');
+      return;
+    }
 
     // Save to real PostgreSQL Database via API
     const backendPayload = {
@@ -876,7 +933,7 @@ export default function MerchantRegisterPage() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                 </svg>
-                <span>Continue with Google</span>
+                <span>{loginLoading ? 'Connecting with Google...' : 'Continue with Google'}</span>
               </button>
 
               <div className="flex items-center gap-3 my-2">
@@ -1278,6 +1335,23 @@ export default function MerchantRegisterPage() {
                 required
                 className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-3 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
               />
+            </div>
+
+            {/* Store Contact Mobile Number (Required for Google signup too) */}
+            <div>
+              <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Store Contact Mobile Number (10-digit)</label>
+              <div className="relative">
+                <span className="absolute left-4 top-3 text-xs font-bold text-slate-400">+91</span>
+                <input
+                  type="tel"
+                  maxLength={10}
+                  placeholder="9876543210"
+                  value={ownerPhone}
+                  onChange={(e) => setOwnerPhone(e.target.value.replace(/\D/g, ''))}
+                  required
+                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl pl-12 pr-4 py-3 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
             </div>
 
             {/* Category Selector Grid */}

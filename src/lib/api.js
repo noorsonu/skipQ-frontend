@@ -51,6 +51,7 @@ export const authApi = {
 // Shop Discovery & Management APIs
 export const shopApi = {
   getShops: (params) => apiClient.get('/api/shops', { params }),
+  getMyShops: () => apiClient.get('/api/shops/my'),
   getShopBySlug: (slug) => apiClient.get(`/api/shops/slug/${slug}`),
   getShopById: (id) => apiClient.get(`/api/shops/${id}`),
   getShopsByPhone: (phone) => apiClient.get(`/api/shops/by-phone/${phone}`),

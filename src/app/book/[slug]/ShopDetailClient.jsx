@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { authApi, queueApi, shopApi, reviewApi } from '@/lib/api';
 import { shareTokenPass } from '@/lib/shareToken';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
-import { signInWithGoogle } from '@/lib/googleAuth';
+import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
 
 const resolveShopImage = (shop) => {
@@ -574,43 +574,65 @@ export default function ShopDetailClient() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  const completeBookingGoogleAuth = async (googleUser) => {
+    const res = await authApi.googleLogin({
+      email: googleUser.email,
+      name: googleUser.displayName,
+      phone: googleUser.phoneNumber,
+      googleId: googleUser.uid,
+      role: 'CUSTOMER'
+    });
+
+    const token = res?.data?.data?.token;
+    if (!token) {
+      throw new Error("Login failed. No token returned from server.");
+    }
+
+    const name = res?.data?.data?.name || googleUser.displayName || 'Customer';
+    const phone = res?.data?.data?.phone || googleUser.phoneNumber || '';
+
+    localStorage.setItem('ak_token', token);
+    localStorage.setItem('ak_role', 'CUSTOMER');
+    localStorage.setItem('ak_logged_in', 'true');
+    localStorage.setItem('ak_customer_name', name);
+    if (phone) localStorage.setItem('ak_phone', phone);
+    if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
+
+    setCustomerName(name);
+    if (phone) setCustomerPhone(phone.replace(/\D/g, '').slice(-10));
+    if (googleUser.email) setCustomerEmail(googleUser.email);
+    setIsCustomerAuthenticated(true);
+    setUserRole('CUSTOMER');
+
+    window.dispatchEvent(new Event('storage'));
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (sessionStorage.getItem('ak_google_redirect_context') !== 'booking') return;
+    (async () => {
+      try {
+        const redirectUser = await consumeGoogleRedirectResult();
+        sessionStorage.removeItem('ak_google_redirect_context');
+        if (redirectUser) {
+          setGoogleBookingLoading(true);
+          await completeBookingGoogleAuth(redirectUser);
+        }
+      } catch (err) {
+        setErrorMsg(err?.response?.data?.message || err.message || 'Google Sign-In failed.');
+      } finally {
+        setGoogleBookingLoading(false);
+      }
+    })();
+  }, []);
+
   const handleGoogleSignInForBooking = async () => {
     try {
       setGoogleBookingLoading(true);
       setErrorMsg('');
-      const googleUser = await signInWithGoogle();
-      if (!googleUser) return;
-
-      const res = await authApi.googleLogin({
-        email: googleUser.email,
-        name: googleUser.displayName,
-        phone: googleUser.phoneNumber,
-        googleId: googleUser.uid,
-        action: 'login'
-      });
-
-      const token = res?.data?.data?.token;
-      if (!token) {
-        throw new Error("Login failed. No token returned from server.");
-      }
-
-      const name = res?.data?.data?.name || googleUser.displayName || 'Customer';
-      const phone = res?.data?.data?.phone || googleUser.phoneNumber || '';
-
-      localStorage.setItem('ak_token', token);
-      localStorage.setItem('ak_role', 'CUSTOMER');
-      localStorage.setItem('ak_logged_in', 'true');
-      localStorage.setItem('ak_customer_name', name);
-      if (phone) localStorage.setItem('ak_phone', phone);
-      if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
-
-      setCustomerName(name);
-      if (phone) setCustomerPhone(phone.replace(/\D/g, '').slice(-10));
-      if (googleUser.email) setCustomerEmail(googleUser.email);
-      setIsCustomerAuthenticated(true);
-      setUserRole('CUSTOMER');
-
-      window.dispatchEvent(new Event('storage'));
+      const googleUser = await signInWithGoogle('booking');
+      if (!googleUser || googleUser.redirected) return;
+      await completeBookingGoogleAuth(googleUser);
     } catch (err) {
       console.error("Google booking login error:", err);
       setErrorMsg(err?.response?.data?.message || err.message || 'Google Sign-In failed.');
