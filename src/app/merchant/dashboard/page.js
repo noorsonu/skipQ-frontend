@@ -10074,49 +10074,63 @@ export default function MerchantDashboardPage() {
             : Math.min(totalGroupCount, Math.max(1, customBillCount));
 
           return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => {
-                  setBillingModalOpen(false);
-                  setActiveBillingCustomer(null);
-                }}
-                className="fixed inset-0"
-              />
-
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#DCE9E3] space-y-5 z-10 max-h-[92vh] overflow-y-auto"
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 shadow-2xs">
-                      <Receipt className="w-5 h-5" />
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              className="fixed inset-0 z-50 bg-[#F3F1E9] overflow-y-auto no-scrollbar"
+            >
+              {/* Full-Page Sticky Top Bar */}
+              <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] shadow-2xs">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBillingModalOpen(false);
+                        setActiveBillingCustomer(null);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                    >
+                      <span>← Back</span>
+                    </button>
+                    <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 hidden sm:flex items-center justify-center border border-emerald-200 shrink-0">
+                      <Receipt className="w-4 h-4" />
                     </div>
-                    <div>
-                      <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-full border border-emerald-300/80 whitespace-nowrap">
+                    <div className="min-w-0">
+                      <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-full border border-emerald-300/80 whitespace-nowrap">
                         Service Complete • Billing & Ledger
                       </span>
-                      <h3 className="font-black text-base text-[#283B3D] mt-0.5">
+                      <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
                         Record Service Billing (Optional)
                       </h3>
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => {
                       setBillingModalOpen(false);
                       setActiveBillingCustomer(null);
                     }}
-                    className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
+                    title="Close Billing"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
+              </div>
+
+              {/* Full-Page 2-Column Billing Workspace */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleFinalizeService({ skipBilling: false });
+                }}
+                className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8"
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  {/* LEFT COLUMN: Customer, Group Mode & Services */}
+                  <div className="lg:col-span-7 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm">
 
                 {/* Customer Pass Summary Banner */}
                 {(() => {
@@ -10369,16 +10383,8 @@ export default function MerchantDashboardPage() {
                   </div>
                 )}
 
-                {/* Billing Form */}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleFinalizeService({ skipBilling: false });
-                  }}
-                  className="space-y-4"
-                >
-                  {/* 1. Services Availed Note */}
-                  <div className="space-y-1.5">
+                  {/* 1. Services Availed Dropdown */}
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-bold text-[#283B3D]">
                         Customer Ne Kya-Kya Karaya? (Services Breakdown)
@@ -10397,13 +10403,55 @@ export default function MerchantDashboardPage() {
                         </button>
                       )}
                     </div>
-                    <textarea
-                      rows={2}
-                      placeholder="e.g. Haircut + Beard Grooming + Head Massage"
-                      value={billServices}
-                      onChange={(e) => setBillServices(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] resize-none"
-                    />
+
+                    {(() => {
+                      const breakdownGroups = (billServices || '')
+                        .split('|')
+                        .map(s => s.trim())
+                        .filter(Boolean);
+                      const breakdownItems = breakdownGroups.flatMap(grp =>
+                        grp.split('+').map(p => p.trim()).filter(Boolean)
+                      );
+
+                      return (
+                        <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={breakdownItems.length > 0 && breakdownItems.length <= 3}>
+                          <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-[#176B65] text-white shrink-0">
+                                {breakdownItems.length} {breakdownItems.length === 1 ? 'Service' : 'Services'}
+                              </span>
+                              <span className="text-xs font-bold text-[#283B3D] truncate">
+                                {billServices ? billServices : 'Koi service selected nahi hai (neeche se chunein)'}
+                              </span>
+                            </div>
+                            <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
+                          </summary>
+
+                          <div className="px-3.5 pb-3 pt-2 border-t border-[#DCE9E3] bg-white space-y-2">
+                            {breakdownGroups.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {breakdownGroups.map((grp, gIdx) => (
+                                  <div key={gIdx} className="p-2 rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 text-xs font-bold text-[#283B3D] leading-relaxed">
+                                    {grp}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-slate-400 font-medium">
+                                Neeche 1-Tap Services ya Custom Service se add karein, ya manually likhein:
+                              </p>
+                            )}
+                            <input
+                              type="text"
+                              placeholder="Manually edit services (e.g. Haircut + Beard Grooming)"
+                              value={billServices}
+                              onChange={(e) => setBillServices(e.target.value)}
+                              className="w-full bg-[#F3F1E9]/50 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                            />
+                          </div>
+                        </details>
+                      );
+                    })()}
 
                     {/* Dynamic Rate Card Service Chips with 1-Tap Auto-Amount Calculation */}
                     <div className="space-y-1.5 pt-1">
@@ -10482,6 +10530,11 @@ export default function MerchantDashboardPage() {
                     </div>
                   </div>
 
+                  </div>
+                  {/* END LEFT COLUMN */}
+
+                  {/* RIGHT COLUMN: Amount, Payment Mode & Finalize */}
+                  <div className="lg:col-span-5 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm lg:sticky lg:top-20">
                   {/* 2. Total Amount Input */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -10663,9 +10716,11 @@ export default function MerchantDashboardPage() {
                       })()}
                     </button>
                   </div>
-                </form>
-              </motion.div>
-            </div>
+                  </div>
+                  {/* END RIGHT COLUMN */}
+                </div>
+              </form>
+            </motion.div>
           );
         })()}
       </AnimatePresence>
