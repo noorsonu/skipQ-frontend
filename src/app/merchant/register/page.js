@@ -855,10 +855,11 @@ export default function MerchantRegisterPage() {
       return;
     }
 
-    // If live GPS was not detected yet, geocode the entered address so 10km nearby search works accurately
+    // Verify shop location on Maps if live GPS was not detected yet
     let finalLat = Number(gpsCoords.lat) || 26.8861;
     let finalLng = Number(gpsCoords.lng) || 80.9951;
     if (!gpsDetected) {
+      let matchedOnMaps = false;
       try {
         const matches = await searchLocations({
           query: address.trim() || shopLocality.trim(),
@@ -870,9 +871,15 @@ export default function MerchantRegisterPage() {
           finalLat = matches[0].lat;
           finalLng = matches[0].lng;
           setGpsCoords({ lat: finalLat, lng: finalLng });
+          setGpsDetected(true);
+          matchedOnMaps = true;
         }
       } catch (geoErr) {
         console.warn('Forward geocode fallback:', geoErr?.message);
+      }
+      if (!matchedOnMaps) {
+        alert('Could not verify this shop address on Maps. Please select a matching Maps location, enter a valid City & Pincode, or tap "Use Live GPS".');
+        return;
       }
     }
 
@@ -1581,6 +1588,7 @@ export default function MerchantRegisterPage() {
               </div>
 
               <div>
+                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Pincode</label>
                 <label className="block text-xs font-bold text-[#283B3D] mb-1.5">
                   Pincode {regPinLoading && <span className="text-[#176B65]">(Resolving...)</span>}
                 </label>
@@ -1687,11 +1695,22 @@ export default function MerchantRegisterPage() {
                     <span className="text-xs font-bold text-[#283B3D] block">
                       {gpsDetected ? 'Live GPS Location Detected ✓' : 'Detect Live GPS & Auto-Fill Address'}
                     </span>
-                    <span className="text-[11px] text-[#283B3D]/70">
+                    <span className="text-[11px] text-[#283B3D]/70 block">
                       {gpsDetected
                         ? `Lat: ${gpsCoords.lat}, Lng: ${gpsCoords.lng}`
                         : 'Tap to capture exact shop coordinates'}
                     </span>
+                    {gpsDetected && (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${gpsCoords.lat},${gpsCoords.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline mt-0.5"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Verify on Google Maps</span>
+                      </a>
+                    )}
                   </div>
                 </div>
 

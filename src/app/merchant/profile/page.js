@@ -26,10 +26,13 @@ import {
   X,
   KeyRound,
   Send,
-  Smartphone
+  Smartphone,
+  Navigation,
+  ExternalLink
 } from 'lucide-react';
 import { shopApi } from '@/lib/api';
 import { enforceCleanSlate } from '@/lib/storageSync';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress } from '@/lib/location';
 
 export default function MerchantProfilePage() {
   const router = useRouter();
@@ -46,7 +49,15 @@ export default function MerchantProfilePage() {
   const [shopName, setShopName] = useState('');
   const [categoryName, setCategoryName] = useState('');
   const [shopZone, setShopZone] = useState('');
+  const [shopState, setShopState] = useState('');
+  const [shopCity, setShopCity] = useState('');
+  const [shopPincode, setShopPincode] = useState('');
   const [shopAddress, setShopAddress] = useState('');
+  const [shopGps, setShopGps] = useState({ lat: null, lng: null });
+  const [pinMismatchError, setPinMismatchError] = useState('');
+  const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
+  const [pinLoading, setPinLoading] = useState(false);
+  const [mapSuggestions, setMapSuggestions] = useState([]);
   const [tokenPrefix, setTokenPrefix] = useState('SQ');
   const [tokenCap, setTokenCap] = useState(100);
   const [activeCounters, setActiveCounters] = useState(1);
@@ -102,8 +113,12 @@ export default function MerchantProfilePage() {
     const initialEmail = activeShop?.email || storedEmail || '';
     const initialShopName = activeShop?.name || '';
     const initialCategory = activeShop?.categoryName || activeShop?.category || 'Services & Retail';
-    const initialZone = activeShop?.city || activeShop?.zone || activeShop?.address || 'Not Set';
     const initialAddress = activeShop?.address || 'Address Not Set';
+    const initialCity = activeShop?.city || (activeShop?.address ? activeShop.address.split(',')[0].trim() : '') || activeShop?.zone || '';
+    const initialState = activeShop?.state || '';
+    const initialPinMatch = String(activeShop?.pincode || activeShop?.address || '').match(/\b\d{6}\b/);
+    const initialPincode = initialPinMatch ? initialPinMatch[0] : '';
+    const initialZone = initialCity || initialAddress || 'Not Set';
     const initialPrefix = activeShop?.tokenPrefix || 'SQ';
     const initialCap = activeShop?.tokenCap || 100;
     const initialCounters = activeShop?.activeCounters || 1;
@@ -115,7 +130,13 @@ export default function MerchantProfilePage() {
     setShopName(initialShopName);
     setCategoryName(initialCategory);
     setShopZone(initialZone);
+    setShopCity(initialCity);
+    setShopState(initialState);
+    setShopPincode(initialPincode);
     setShopAddress(initialAddress);
+    if (activeShop?.lat && activeShop?.lng) {
+      setShopGps({ lat: Number(activeShop.lat), lng: Number(activeShop.lng) });
+    }
     setTokenPrefix(initialPrefix);
     setTokenCap(initialCap);
     setActiveCounters(initialCounters);
@@ -137,7 +158,15 @@ export default function MerchantProfilePage() {
             if (matched.email) setOwnerEmail(matched.email);
             if (matched.name) setShopName(matched.name);
             if (matched.address) setShopAddress(matched.address);
-            if (matched.city || matched.zone || matched.address) setShopZone(matched.city || matched.zone || matched.address);
+            if (matched.lat && matched.lng) setShopGps({ lat: Number(matched.lat), lng: Number(matched.lng) });
+            const resolvedCity = matched.city || (matched.address ? matched.address.split(',')[0].trim() : '') || matched.zone || '';
+            if (resolvedCity) {
+              setShopCity(resolvedCity);
+              setShopZone(resolvedCity);
+            }
+            if (matched.state) setShopState(matched.state);
+            const pinMatch = String(matched.pincode || matched.address || '').match(/\b\d{6}\b/);
+            if (pinMatch) setShopPincode(pinMatch[0]);
           }
         })
         .catch(() => {})
@@ -162,13 +191,113 @@ export default function MerchantProfilePage() {
     }
   };
 
+  // Auto-fill City & State from 6-digit Pincode + validate mismatch when editing
+  useEffect(() => {
+    if (!isEditing) return;
+    if (shopPincode.length !== 6) {
+      setResolvedPinInfo(null);
+      setPinMismatchError('');
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      setPinLoading(true);
+      try {
+        const info = await lookupIndianPincode(shopPincode);
+        if (cancelled) return;
+        if (!info) {
+          setResolvedPinInfo(null);
+          setPinMismatchError(`Pincode ${shopPincode} is invalid or not found.`);
+          return;
+        }
+        setResolvedPinInfo(info);
+        if (shopCity.trim() && info.city && !isLocationFieldMatch(shopCity, info.city)) {
+          setPinMismatchError(`Pincode ${shopPincode} belongs to ${info.city}, ${info.state} — does not match "${shopCity.trim()}".`);
+          return;
+        }
+        setPinMismatchError('');
+        if (info.city) {
+          setShopCity(info.city);
+          setShopZone(info.city);
+        }
+        if (info.state) setShopState(info.state);
+        if (info.coords) setShopGps(info.coords);
+      } finally {
+        if (!cancelled) setPinLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [shopPincode, shopCity, isEditing]);
+
+  // Auto-fill State when City is typed (when editing)
+  useEffect(() => {
+    if (!isEditing) return;
+    const cityTrim = shopCity.trim();
+    if (cityTrim.length < 3 || shopPincode.length === 6) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchLocations({ city: cityTrim });
+        if (res.length > 0 && res[0].state) {
+          setShopState(res[0].state);
+        }
+      } catch (e) { }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [shopCity, shopPincode, isEditing]);
+
+  // Real-time Maps matching suggestions when editing address
+  useEffect(() => {
+    if (!isEditing || pinMismatchError) {
+      setMapSuggestions([]);
+      return;
+    }
+    const q = shopAddress.trim();
+    if (q.length < 3 && shopPincode.length !== 6) {
+      setMapSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchLocations({
+          query: q,
+          city: shopCity.trim(),
+          state: shopState.trim(),
+          pincode: shopPincode.trim()
+        });
+        setMapSuggestions(res.slice(0, 4));
+      } catch (e) {
+        setMapSuggestions([]);
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [shopAddress, shopCity, shopState, shopPincode, pinMismatchError, isEditing]);
+
   // Save General Profile & Shop Details (Name, Category, Address, Cap, etc.)
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async (e) => {
     if (e) e.preventDefault();
     if (!shopName.trim()) {
       alert("Shop name cannot be empty.");
       return;
     }
+
+    if (shopPincode.trim()) {
+      const check = await validatePincodeWithAddress({
+        pincode: shopPincode,
+        city: shopCity,
+        state: shopState
+      });
+      if (!check.valid) {
+        setPinMismatchError(check.error);
+        alert(check.error);
+        return;
+      }
+    }
+
+    const finalCity = shopCity.trim() || shopZone.trim();
+    const addrParts = [shopAddress.trim(), finalCity, shopState.trim(), shopPincode.trim()].filter(Boolean);
+    const composedAddress = addrParts
+      .filter((p, idx) => addrParts.findIndex(x => x.toLowerCase() === p.toLowerCase()) === idx)
+      .join(', ');
 
     const updatedShop = {
       ...shop,
@@ -177,8 +306,12 @@ export default function MerchantProfilePage() {
       phone: ownerPhone.replace(/\D/g, '').slice(-10),
       email: ownerEmail.trim(),
       categoryName: categoryName.trim(),
-      zone: shopZone.trim(),
-      address: shopAddress.trim(),
+      city: finalCity,
+      state: shopState.trim(),
+      pincode: shopPincode.trim(),
+      zone: finalCity,
+      address: composedAddress || shopAddress.trim(),
+      ...(shopGps.lat && shopGps.lng ? { lat: shopGps.lat, lng: shopGps.lng } : {}),
       tokenPrefix: tokenPrefix.trim().toUpperCase(),
       tokenCap: Number(tokenCap) || 100,
       activeCounters: Number(activeCounters) || 1,
@@ -626,61 +759,171 @@ export default function MerchantProfilePage() {
               )}
             </div>
 
-            {/* City & Zone (Editable) */}
+            {/* Pincode, City & State (Auto-filled & Matched) */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
               <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                 <Compass className="w-3 h-3 text-blue-600" />
-                <span>City & Zone</span>
+                <span>City &amp; State</span>
               </div>
               {isEditing ? (
-                <input
-                  type="text"
-                  value={shopZone}
-                  onChange={(e) => setShopZone(e.target.value)}
-                  className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
-                  placeholder="e.g. Deoria, Gurugram, New Delhi"
-                />
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={shopCity}
+                    onChange={(e) => {
+                      setShopCity(e.target.value);
+                      setShopZone(e.target.value);
+                    }}
+                    className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
+                    placeholder="City (auto-fills State)"
+                  />
+                  <input
+                    type="text"
+                    list="skipq-profile-states"
+                    value={shopState}
+                    onChange={(e) => setShopState(e.target.value)}
+                    className="w-full text-xs font-bold text-[#283B3D] bg-white border border-[#176B65]/30 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
+                    placeholder="State (auto-filled)"
+                  />
+                  <datalist id="skipq-profile-states">
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st} />
+                    ))}
+                  </datalist>
+                </div>
               ) : (
-                <p className="text-xs font-black text-[#283B3D]">{shopZone}</p>
+                <p className="text-xs font-black text-[#283B3D]">
+                  {[shopCity || shopZone, shopState].filter(Boolean).join(', ') || 'Not Set'}
+                </p>
               )}
             </div>
 
-            {/* Full Street Address (Editable with Live GPS) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  <MapPin className="w-3 h-3 text-rose-500" />
-                  <span>Full Address</span>
-                </div>
-                {isEditing && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
-                        const coords = await getCurrentGpsPosition();
-                        const rev = await reverseGeocode(coords.lat, coords.lng);
-                        if (rev.city || rev.locality) setShopZone(rev.city || rev.locality);
-                        if (rev.fullAddress) setShopAddress(rev.fullAddress);
-                      } catch (err) {
-                        alert(err?.message || 'Unable to detect live GPS.');
-                      }
-                    }}
-                    className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
-                  >
-                    <MapPin className="w-3 h-3" />
-                    <span>Use Live GPS</span>
-                  </button>
-                )}
+            {/* Pincode */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <MapPin className="w-3 h-3 text-[#176B65]" />
+                <span>Pincode {pinLoading ? '(Resolving...)' : ''}</span>
               </div>
               {isEditing ? (
                 <input
                   type="text"
-                  value={shopAddress}
-                  onChange={(e) => setShopAddress(e.target.value)}
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={shopPincode}
+                  onChange={(e) => setShopPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
-                  placeholder="Shop street address"
+                  placeholder="6-digit Pincode (auto-fills City & State)"
                 />
+              ) : (
+                <p className="text-xs font-black text-[#283B3D]">{shopPincode || '—'}</p>
+              )}
+            </div>
+
+            {/* Full Street Address & Google Maps Verification */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2 sm:col-span-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  <MapPin className="w-3 h-3 text-rose-500" />
+                  <span>Full Address &amp; Maps Verification</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  {shopGps.lat && shopGps.lng && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${shopGps.lat},${shopGps.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Verify on Google Maps</span>
+                    </a>
+                  )}
+                  {isEditing && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const coords = await getCurrentGpsPosition();
+                          setShopGps(coords);
+                          const rev = await reverseGeocode(coords.lat, coords.lng);
+                          if (rev.city) {
+                            setShopCity(rev.city);
+                            setShopZone(rev.city);
+                          }
+                          if (rev.state) setShopState(rev.state);
+                          if (rev.pincode) setShopPincode(rev.pincode);
+                          if (rev.fullAddress) setShopAddress(rev.fullAddress);
+                          setPinMismatchError('');
+                        } catch (err) {
+                          alert(err?.message || 'Unable to detect live GPS.');
+                        }
+                      }}
+                      className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>Use Live GPS</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              {isEditing ? (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={shopAddress}
+                    onChange={(e) => setShopAddress(e.target.value)}
+                    className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
+                    placeholder="Shop street address / landmark"
+                  />
+                  {pinMismatchError && (
+                    <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-rose-700">⚠️ {pinMismatchError}</span>
+                      {resolvedPinInfo && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShopCity(resolvedPinInfo.city);
+                            setShopZone(resolvedPinInfo.city);
+                            setShopState(resolvedPinInfo.state);
+                            setPinMismatchError('');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-black cursor-pointer shrink-0"
+                        >
+                          Use {resolvedPinInfo.city}, {resolvedPinInfo.state}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!pinMismatchError && mapSuggestions.length > 0 && (
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-slate-400 block">Match on Maps:</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {mapSuggestions.map((loc) => (
+                          <button
+                            key={loc.id}
+                            type="button"
+                            onClick={() => {
+                              if (loc.city) {
+                                setShopCity(loc.city);
+                                setShopZone(loc.city);
+                              }
+                              if (loc.state) setShopState(loc.state);
+                              if (loc.pincode) setShopPincode(loc.pincode);
+                              if (loc.fullAddress) setShopAddress(loc.fullAddress);
+                              setShopGps({ lat: loc.lat, lng: loc.lng });
+                              setMapSuggestions([]);
+                            }}
+                            className="p-2 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] text-left cursor-pointer"
+                          >
+                            <span className="text-[11px] font-bold text-[#283B3D] block truncate">
+                              {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <p className="text-xs font-bold text-[#283B3D]">{shopAddress}</p>
               )}
