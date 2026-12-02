@@ -785,8 +785,71 @@ function ShopsDirectoryContent() {
               </button>
             </div>
 
-            {/* Structured Fields: Pincode | Mohalla / Gali No. | City | State */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {/* Instant Live Dropdown right under Quick Search (Swiggy/Zomato style) */}
+            {addrLocalityOrPincode.trim().length > 0 && (
+              <div className="rounded-xl border border-[#DCE9E3] bg-[#F8FAF9] overflow-hidden">
+                {searchingAddr || pincodeLoading ? (
+                  <p className="px-3 py-2.5 text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
+                ) : !addrMismatchError && addrSuggestions.length > 0 ? (
+                  <div className="divide-y divide-[#DCE9E3]">
+                    {addrSuggestions.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => handleSelectAddressLocation(loc)}
+                        className="w-full px-3 py-2.5 hover:bg-[#DCE9E3]/50 text-left transition-all cursor-pointer flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-[#283B3D] block truncate">
+                              {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block truncate">
+                              {loc.displayName}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-black text-[#176B65] shrink-0">Select</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : !addrMismatchError ? (
+                  <p className="px-3 py-2 text-[11px] text-slate-500 font-medium">
+                    No exact area found for &quot;{addrLocalityOrPincode.trim()}&quot;. Try a nearby landmark or pincode.
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            {/* Header for Structured Fields + 1-Tap Clear All */}
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                Or Enter Address Details
+              </span>
+              {(addrState || addrCity || addrPincode || addrMohalla || addrLocalityOrPincode) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddrLocalityOrPincode('');
+                    setAddrPincode('');
+                    setAddrMohalla('');
+                    setAddrCity('');
+                    setAddrState('');
+                    setCityLocalities([]);
+                    setAddrSuggestions([]);
+                    setAddrMismatchError('');
+                    setResolvedPinInfo(null);
+                  }}
+                  className="text-[10px] font-black text-rose-600 hover:text-rose-700 cursor-pointer"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+
+            {/* Compact 2x2 Grid: Pincode | Mohalla / Gali No. | City | State */}
+            <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 mb-1">
                   Pincode {pincodeLoading && <span className="text-[#176B65]">(Resolving...)</span>}
@@ -795,30 +858,31 @@ function ShopsDirectoryContent() {
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="e.g. 274001 / 226010"
+                  placeholder="e.g. 274001"
                   value={addrPincode}
                   onChange={(e) => {
                     setAddrLocalityOrPincode('');
+                    setAddrMismatchError('');
                     setAddrPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 mb-1">
-                  Mohalla / Colony / Gali No.
+                  Mohalla / Gali No.
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Raghav Nagar, Gali No. 4"
+                  placeholder="e.g. Raghav Nagar"
                   value={addrMohalla}
                   onChange={(e) => {
                     setAddrLocalityOrPincode('');
                     setAddrMismatchError('');
                     setAddrMohalla(e.target.value);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
               </div>
 
@@ -826,7 +890,7 @@ function ShopsDirectoryContent() {
                 <label className="block text-[10px] font-bold text-slate-500 mb-1">City</label>
                 <input
                   type="text"
-                  placeholder="e.g. Deoria, Lucknow"
+                  placeholder="e.g. Deoria"
                   value={addrCity}
                   onChange={(e) => {
                     setAddrLocalityOrPincode('');
@@ -837,7 +901,7 @@ function ShopsDirectoryContent() {
                     setAddrSuggestions([]);
                     setAddrCity(e.target.value);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
               </div>
 
@@ -846,7 +910,7 @@ function ShopsDirectoryContent() {
                 <input
                   type="text"
                   list="skipq-customer-states"
-                  placeholder="e.g. Uttar Pradesh, Delhi"
+                  placeholder="e.g. Delhi"
                   value={addrState}
                   onChange={(e) => {
                     setAddrLocalityOrPincode('');
@@ -859,7 +923,7 @@ function ShopsDirectoryContent() {
                     setResolvedPinInfo(null);
                     setAddrState(e.target.value);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
                 <datalist id="skipq-customer-states">
                   {INDIAN_STATES.map((st) => (
@@ -873,12 +937,12 @@ function ShopsDirectoryContent() {
             {!addrMismatchError && cityLocalities.length > 0 && (
               <div className="space-y-1.5">
                 <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Choose Mohalla / Area {addrCity ? `in ${addrCity}` : ''}:
+                  Popular Areas {addrCity ? `in ${addrCity}` : ''}:
                 </span>
-                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
                   {cityLocalities
                     .filter((item) => !addrMohalla.trim() || item.locality.toLowerCase().includes(addrMohalla.trim().toLowerCase()))
-                    .slice(0, 16)
+                    .slice(0, 12)
                     .map((item, idx) => {
                       const isActive = addrMohalla.trim().toLowerCase() === item.locality.toLowerCase();
                       return (
@@ -887,6 +951,7 @@ function ShopsDirectoryContent() {
                           type="button"
                           onClick={() => {
                             setAddrLocalityOrPincode('');
+                            setAddrMismatchError('');
                             setAddrMohalla(item.locality);
                             if (item.pincode) setAddrPincode(item.pincode);
                             if (item.city) setAddrCity(item.city);
@@ -906,7 +971,7 @@ function ShopsDirectoryContent() {
               </div>
             )}
 
-            {/* Pincode-City Mismatch Error + 1-Tap Fix */}
+            {/* Pincode / Mohalla Mismatch Error + 1-Tap Fix */}
             {addrMismatchError && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="text-[11px] font-bold text-rose-700">⚠️ {addrMismatchError}</span>
@@ -926,40 +991,41 @@ function ShopsDirectoryContent() {
               </div>
             )}
 
-            {/* Real-Time Matching Locations List */}
-            {searchingAddr || pincodeLoading ? (
-              <p className="text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
-            ) : !addrMismatchError && addrSuggestions.length > 0 ? (
-              <div className="space-y-1.5">
-                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Select Your Exact Area (10 km range):
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {addrSuggestions.map((loc) => (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => handleSelectAddressLocation(loc)}
-                      className="p-2.5 rounded-xl bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 border border-[#DCE9E3] hover:border-[#176B65] text-left transition-all cursor-pointer flex items-start gap-2"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-xs font-bold text-[#283B3D] block truncate">
-                          {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
-                        </span>
-                        <span className="text-[10px] text-slate-500 block truncate">
-                          {loc.displayName}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
+            {/* Matching Locations List for Structured Fields (when Quick Search is empty) */}
+            {!addrLocalityOrPincode.trim() && (
+              searchingAddr || pincodeLoading ? (
+                <p className="text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
+              ) : !addrMismatchError && addrSuggestions.length > 0 ? (
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Tap to Confirm Area (10 km range):
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {addrSuggestions.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => handleSelectAddressLocation(loc)}
+                        className="p-2.5 rounded-xl bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 border border-[#DCE9E3] hover:border-[#176B65] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-[#283B3D] block truncate">
+                              {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block truncate">
+                              {loc.displayName}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-black text-[#176B65] shrink-0">Select</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : (addrState.trim() || addrCity.trim() || addrPincode.trim() || addrMohalla.trim() || addrLocalityOrPincode.trim()) ? (
-              <p className="text-[11px] text-slate-500 font-medium">
-                Click &quot;Find Shops&quot; or select a matching area above.
-              </p>
-            ) : null}
+              ) : null
+            )}
           </div>
         )}
       </div>
