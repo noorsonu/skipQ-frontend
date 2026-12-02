@@ -1400,7 +1400,7 @@ export default function MerchantDashboardPage() {
         // When queue has 0 customers and all chairs are free and no billing is pending:
         // Shop is completely clear! Auto-complete any orphan backend token so it never haunts the screen.
         if (servingItem && shop.id) {
-          queueApi.completeToken(shop.id, servingItem.id).catch(() => {});
+          queueApi.completeToken(shop.id, servingItem.id).catch(() => { });
           const currentCompleted = loadShopCompleted(shop);
           saveShopCompleted(shop, [{ ...servingItem, status: 'COMPLETED' }, ...currentCompleted]);
         }
@@ -1536,9 +1536,9 @@ export default function MerchantDashboardPage() {
                     setShopServicesList(cloudServs);
                     localStorage.setItem(getServicesStorageKey(parsed), JSON.stringify(cloudServs));
                   }
-                } catch (e) {}
+                } catch (e) { }
               } else if (cloudShop.id && Array.isArray(servs) && servs.length > 0) {
-                shopApi.updateServices(cloudShop.id, servs).catch(() => {});
+                shopApi.updateServices(cloudShop.id, servs).catch(() => { });
               }
 
               if (cloudShop.photosJson) {
@@ -1549,11 +1549,11 @@ export default function MerchantDashboardPage() {
                     setShopPhotosList(realPhotos);
                     localStorage.setItem(getPhotosStorageKey(parsed), JSON.stringify(realPhotos));
                   }
-                } catch (e) {}
+                } catch (e) { }
               } else if (cloudShop.id && Array.isArray(photos) && photos.length > 0) {
-                shopApi.updatePhotos(cloudShop.id, photos).catch(() => {});
+                shopApi.updatePhotos(cloudShop.id, photos).catch(() => { });
               }
-            }).catch(() => {});
+            }).catch(() => { });
           }
 
           // Load Shop & Work Photos
@@ -2439,7 +2439,7 @@ export default function MerchantDashboardPage() {
         window.dispatchEvent(new Event('storage'));
       } catch (e) { }
       if (activeShop.id && String(activeShop.id).includes('-')) {
-        shopApi.updateServices(activeShop.id, updated).catch(() => {});
+        shopApi.updateServices(activeShop.id, updated).catch(() => { });
       }
     }
   };
@@ -4778,8 +4778,8 @@ export default function MerchantDashboardPage() {
               type="button"
               onClick={toggleSound}
               className={`px-3 py-1.5 sm:py-2 rounded-2xl border transition-all cursor-pointer flex items-center gap-1.5 font-bold text-xs shadow-2xs active:scale-95 whitespace-nowrap ${soundEnabled
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                  : 'bg-rose-50 border-rose-200 text-rose-700'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-700'
                 }`}
               title={soundEnabled ? 'Click to Mute Voice Announcements' : 'Click to Unmute Voice Announcements'}
             >
@@ -4887,10 +4887,10 @@ export default function MerchantDashboardPage() {
                 type="button"
                 onClick={() => setQrModalOpen(true)}
                 className="px-3 py-2 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/40 text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
-                title="Print QR Standee"
+                title="Print Shop QR Code"
               >
                 <QrCode className="w-3.5 h-3.5 text-[#176B65]" />
-                <span>QR Standee</span>
+                <span>Shop QR</span>
               </button>
 
               <button
@@ -4999,8 +4999,8 @@ export default function MerchantDashboardPage() {
                             <QrCode className="w-4 h-4" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D]">Counter QR Standee</div>
-                            <div className="text-[10px] text-slate-500 truncate">Print branded counter tabletop standee</div>
+                            <div className="text-xs font-bold text-[#283B3D]">Shop QR Code</div>
+                            <div className="text-[10px] text-slate-500 truncate">Print branded shop QR display</div>
                           </div>
                         </button>
 
@@ -5174,10 +5174,10 @@ export default function MerchantDashboardPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             className={`p-4 sm:p-5 rounded-3xl text-white shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-2 ${activeBroadcast.severity === 'CRITICAL'
-                ? 'bg-gradient-to-r from-rose-700 via-rose-600 to-rose-700 border-rose-300'
-                : activeBroadcast.severity === 'INFO'
-                  ? 'bg-gradient-to-r from-teal-700 via-teal-600 to-teal-700 border-teal-300'
-                  : 'bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 border-amber-300'
+              ? 'bg-gradient-to-r from-rose-700 via-rose-600 to-rose-700 border-rose-300'
+              : activeBroadcast.severity === 'INFO'
+                ? 'bg-gradient-to-r from-teal-700 via-teal-600 to-teal-700 border-teal-300'
+                : 'bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 border-amber-300'
               }`}
           >
             <div className="flex items-center gap-3">
@@ -5234,13 +5234,13 @@ export default function MerchantDashboardPage() {
       <div className="sm:hidden relative w-full">
         {(() => {
           const currentTabInfo = {
-            COUNTER: { label: 'Live Counter Station', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' },
-            ANALYTICS: { label: 'Daily Analytics & Reports', icon: BarChart3, badge: 'FR-710', badgeClass: 'bg-[#F2A15A]/20 text-[#D97706]' },
-            KHATA: { label: 'Khata & Udhaar', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')} Due`, badgeClass: 'bg-rose-100 text-rose-800' },
-            PROFILE: { label: 'Shop Profile & Timings', icon: Settings, badge: 'FR-602', badgeClass: 'bg-emerald-100 text-emerald-800' },
-            REVIEWS: { label: 'Customer Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0 Reviews', badgeClass: 'bg-amber-100 text-amber-900' },
-            STAFF: { label: 'Staff & Attendance', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
-          }[activeTab] || { label: 'Live Counter Station', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' };
+            COUNTER: { label: 'Live Counter', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' },
+            ANALYTICS: { label: 'Analytics', icon: BarChart3, badge: 'Reports', badgeClass: 'bg-[#F2A15A]/20 text-[#D97706]' },
+            KHATA: { label: 'Credit Ledger', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')} Due`, badgeClass: 'bg-rose-100 text-rose-800' },
+            PROFILE: { label: 'Shop Profile', icon: Settings, badge: 'Timings', badgeClass: 'bg-emerald-100 text-emerald-800' },
+            REVIEWS: { label: 'Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0', badgeClass: 'bg-amber-100 text-amber-900' },
+            STAFF: { label: 'Staff', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
+          }[activeTab] || { label: 'Live Counter', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' };
 
           const CurrentIcon = currentTabInfo.icon;
 
@@ -5285,12 +5285,12 @@ export default function MerchantDashboardPage() {
                       className="absolute left-0 right-0 top-full mt-2 z-50 bg-white rounded-3xl border border-[#DCE9E3] shadow-2xl p-2.5 space-y-1 overflow-y-auto no-scrollbar max-h-[70vh]"
                     >
                       {[
-                        { id: 'COUNTER', label: 'Live Counter Station', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' },
-                        { id: 'ANALYTICS', label: 'Daily Analytics & Reports', icon: BarChart3, badge: 'FR-710', badgeClass: 'bg-[#F2A15A]/20 text-[#D97706]' },
-                        { id: 'KHATA', label: 'Khata & Udhaar', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')}`, badgeClass: 'bg-rose-100 text-rose-800' },
-                        { id: 'PROFILE', label: 'Shop Profile & Timings', icon: Settings, badge: 'FR-602', badgeClass: 'bg-emerald-100 text-emerald-800' },
-                        { id: 'REVIEWS', label: 'Customer Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0 Reviews', badgeClass: 'bg-amber-100 text-amber-900' },
-                        { id: 'STAFF', label: 'Staff & Attendance', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
+                        { id: 'COUNTER', label: 'Live Counter', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' },
+                        { id: 'ANALYTICS', label: 'Analytics', icon: BarChart3, badge: 'Reports', badgeClass: 'bg-[#F2A15A]/20 text-[#D97706]' },
+                        { id: 'KHATA', label: 'Credit Ledger', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')}`, badgeClass: 'bg-rose-100 text-rose-800' },
+                        { id: 'PROFILE', label: 'Shop Profile', icon: Settings, badge: 'Timings', badgeClass: 'bg-emerald-100 text-emerald-800' },
+                        { id: 'REVIEWS', label: 'Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0', badgeClass: 'bg-amber-100 text-amber-900' },
+                        { id: 'STAFF', label: 'Staff', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
                       ].map((tab) => {
                         const TabIcon = tab.icon;
                         const isSelected = activeTab === tab.id;
@@ -5303,8 +5303,8 @@ export default function MerchantDashboardPage() {
                               setTabDropdownOpen(false);
                             }}
                             className={`w-full flex items-center justify-between p-2.5 rounded-2xl transition-all cursor-pointer ${isSelected
-                                ? 'bg-[#176B65] text-white shadow-sm font-black'
-                                : 'hover:bg-[#DCE9E3]/40 text-[#283B3D] font-bold'
+                              ? 'bg-[#176B65] text-white shadow-sm font-black'
+                              : 'hover:bg-[#DCE9E3]/40 text-[#283B3D] font-bold'
                               }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -5330,100 +5330,94 @@ export default function MerchantDashboardPage() {
         })()}
       </div>
 
-      {/* Desktop Tab Strip (Hidden on mobile, visible sm and up) */}
-      <div className="hidden sm:block w-full max-w-full bg-white p-1.5 sm:p-2.5 rounded-3xl border border-[#DCE9E3] shadow-xs overflow-hidden">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 w-full">
+      {/* Desktop Tab Strip (Responsive Wrap - Zero Horizontal Scroll) */}
+      <div className="hidden sm:block w-full bg-white p-1.5 sm:p-2 rounded-3xl border border-[#DCE9E3] shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 w-full">
           <button
             type="button"
             onClick={() => setActiveTab('COUNTER')}
-            className={`shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${activeTab === 'COUNTER'
-                ? 'bg-[#176B65] text-white shadow-md'
-                : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'COUNTER'
+              ? 'bg-[#176B65] text-white shadow-md'
+              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
               }`}
           >
-            <Store className="w-4 h-4" />
-            <span>Live Counter Station</span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === 'COUNTER' ? 'bg-white/20 text-white' : 'bg-[#DCE9E3] text-[#176B65]'
+            <Store className="w-3.5 h-3.5 shrink-0" />
+            <span>Live Counter</span>
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === 'COUNTER' ? 'bg-white/20 text-white' : 'bg-[#DCE9E3] text-[#176B65]'
               }`}>
-              {waitingQueue.length} Waiting
+              {waitingQueue.length}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('ANALYTICS')}
-            className={`shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${activeTab === 'ANALYTICS'
-                ? 'bg-[#176B65] text-white shadow-md'
-                : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'ANALYTICS'
+              ? 'bg-[#176B65] text-white shadow-md'
+              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
               }`}
           >
-            <BarChart3 className="w-4 h-4" />
-            <span>Daily Analytics & Reports</span>
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#F2A15A]/20 text-[#D97706] hidden sm:inline-block">
-              FR-710
-            </span>
+            <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+            <span>Analytics</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('KHATA')}
-            className={`shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${activeTab === 'KHATA'
-                ? 'bg-[#176B65] text-white shadow-md'
-                : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'KHATA'
+              ? 'bg-[#176B65] text-white shadow-md'
+              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
               }`}
           >
-            <BookOpen className="w-4 h-4" />
-            <span>Khata & Udhaar</span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === 'KHATA' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800 border border-rose-200'
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span>Credit Ledger</span>
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === 'KHATA' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-800 border border-rose-200'
               }`}>
-              ₹{khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')} Due
+              ₹{khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('PROFILE')}
-            className={`shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${activeTab === 'PROFILE'
-                ? 'bg-[#176B65] text-white shadow-md'
-                : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'PROFILE'
+              ? 'bg-[#176B65] text-white shadow-md'
+              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
               }`}
           >
-            <Settings className="w-4 h-4" />
-            <span>Shop Profile & Timings</span>
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 hidden sm:inline-block border border-emerald-300">
-              FR-602
-            </span>
+            <Settings className="w-3.5 h-3.5 shrink-0" />
+            <span>Shop Profile</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('REVIEWS')}
-            className={`shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${activeTab === 'REVIEWS'
-                ? 'bg-[#176B65] text-white shadow-md'
-                : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'REVIEWS'
+              ? 'bg-[#176B65] text-white shadow-md'
+              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
               }`}
           >
-            <Star className="w-4 h-4 text-[#F2A15A]" />
-            <span>Customer Reviews</span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === 'REVIEWS' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300'
+            <Star className="w-3.5 h-3.5 text-[#F2A15A] shrink-0" />
+            <span>Reviews</span>
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === 'REVIEWS' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300'
               }`}>
-              {totalReviewsCount > 0 ? `★ ${avgRating}` : '0 Reviews'}
+              {totalReviewsCount > 0 ? `★ ${avgRating}` : '0'}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('STAFF')}
-            className={`shrink-0 whitespace-nowrap px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${activeTab === 'STAFF'
-                ? 'bg-[#176B65] text-white shadow-md'
-                : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'STAFF'
+              ? 'bg-[#176B65] text-white shadow-md'
+              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
               }`}
           >
-            <BadgeCheck className="w-4 h-4 text-emerald-400" />
-            <span>Staff & Attendance</span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${activeTab === 'STAFF' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+            <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>Staff</span>
+            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === 'STAFF' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
               }`}>
-              {staffList.filter(s => s.status === 'ON_DUTY').length}/{staffList.length} On Duty
+              {staffList.filter(s => s.status === 'ON_DUTY').length}/{staffList.length}
             </span>
           </button>
         </div>
@@ -5499,8 +5493,8 @@ export default function MerchantDashboardPage() {
                     </span>
                     {isCapEnabled ? (
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${isCapReached
-                          ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         }`}>
                         {isCapReached ? '● CAP FULL' : '● ACTIVE'}
                       </span>
@@ -5553,10 +5547,10 @@ export default function MerchantDashboardPage() {
                 <div className="h-2.5 w-full bg-[#F3F1E9] rounded-full overflow-hidden p-0.5 border border-[#DCE9E3]">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${capPercent >= 100
-                        ? 'bg-rose-500'
-                        : capPercent >= 80
-                          ? 'bg-amber-500'
-                          : 'bg-emerald-500'
+                      ? 'bg-rose-500'
+                      : capPercent >= 80
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500'
                       }`}
                     style={{ width: `${Math.min(capPercent, 100)}%` }}
                   />
@@ -5663,11 +5657,10 @@ export default function MerchantDashboardPage() {
                           return (
                             <div
                               key={st.id}
-                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-1.5 border select-none min-w-0 ${
-                                isBusy
+                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-1.5 border select-none min-w-0 ${isBusy
                                   ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
                                   : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
-                              }`}
+                                }`}
                             >
                               <span className="text-white font-extrabold truncate">{st.name}</span>
                               {isBusy ? (
@@ -5691,42 +5684,42 @@ export default function MerchantDashboardPage() {
                 {readyForBillingList.length > 0 && (() => {
                   const groupedBillingList = groupReadyForBillingList(readyForBillingList);
                   return (
-                  <div className="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/10 border border-amber-400/40 rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2.5">
-                    {/* Header */}
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs shrink-0">
-                        <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs sm:text-sm font-black text-amber-200">
-                            Ready for Billing
-                          </span>
-                          <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-2xs shrink-0">
-                            {groupedBillingList.length} Pending
-                          </span>
+                    <div className="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-emerald-500/10 border border-amber-400/40 rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2.5">
+                      {/* Header */}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shadow-xs shrink-0">
+                          <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </div>
-                        <p className="text-[10px] text-slate-300">
-                          Completed at chairs
-                        </p>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-xs sm:text-sm font-black text-amber-200">
+                              Ready for Billing
+                            </span>
+                            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-2xs shrink-0">
+                              {groupedBillingList.length} Pending
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-slate-300">
+                            Completed at chairs
+                          </p>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Select Customer Button -> Opens Full-Page Customer Selection */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBillingPage(1);
-                        setBillingDeskModalOpen(true);
-                      }}
-                      className="w-full bg-black/40 hover:bg-black/55 text-white text-xs font-bold py-2.5 px-3.5 rounded-xl border border-amber-400/40 focus:border-amber-400 focus:outline-none transition-all cursor-pointer shadow-xs flex items-center justify-between gap-2 active:scale-[0.99]"
-                    >
-                      <span className="truncate">
-                        🧾 Select Customer ({groupedBillingList.length} Pending)
-                      </span>
-                      <ExternalLink className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    </button>
-                  </div>
+                      {/* Select Customer Button -> Opens Full-Page Customer Selection */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillingPage(1);
+                          setBillingDeskModalOpen(true);
+                        }}
+                        className="w-full bg-black/40 hover:bg-black/55 text-white text-xs font-bold py-2.5 px-3.5 rounded-xl border border-amber-400/40 focus:border-amber-400 focus:outline-none transition-all cursor-pointer shadow-xs flex items-center justify-between gap-2 active:scale-[0.99]"
+                      >
+                        <span className="truncate">
+                          🧾 Select Customer ({groupedBillingList.length} Pending)
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      </button>
+                    </div>
                   );
                 })()}
 
@@ -6016,11 +6009,10 @@ export default function MerchantDashboardPage() {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => !isBusy && handleAssignStationToServingToken(st, deskCustomer)}
-                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 ${
-                                    isBusy
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 ${isBusy
                                       ? 'bg-slate-800/60 text-slate-500 border border-white/5 cursor-not-allowed opacity-75'
                                       : 'bg-white/10 hover:bg-white/20 text-white border border-white/20 active:scale-95 cursor-pointer'
-                                  }`}
+                                    }`}
                                 >
                                   <span>{st.name}</span>
                                   {isBusy ? (
@@ -6334,8 +6326,8 @@ export default function MerchantDashboardPage() {
                                   onClick={() => handleOpenWhatsAppModal(item, index === 0 ? 'CALLING_SOON' : 'CALLING_SOON')}
                                   title="Send WhatsApp Turn Reminder"
                                   className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 ${sentTime
-                                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                      : 'bg-[#25D366] hover:bg-[#20ba59] text-white'
+                                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : 'bg-[#25D366] hover:bg-[#20ba59] text-white'
                                     }`}
                                 >
                                   <MessageCircle className="w-3.5 h-3.5 fill-current" />
@@ -6446,10 +6438,10 @@ export default function MerchantDashboardPage() {
                   <div
                     key={station.id}
                     className={`rounded-2xl p-4 border transition-all flex flex-col justify-between ${!station.active
-                        ? 'bg-slate-50 border-slate-200 opacity-60'
-                        : isStationServing
-                          ? 'bg-gradient-to-br from-emerald-50/80 via-white to-white border-emerald-300 shadow-xs'
-                          : 'bg-[#F3F1E9]/40 border-[#DCE9E3] hover:border-[#176B65]/40'
+                      ? 'bg-slate-50 border-slate-200 opacity-60'
+                      : isStationServing
+                        ? 'bg-gradient-to-br from-emerald-50/80 via-white to-white border-emerald-300 shadow-xs'
+                        : 'bg-[#F3F1E9]/40 border-[#DCE9E3] hover:border-[#176B65]/40'
                       }`}
                   >
                     <div>
@@ -6468,10 +6460,10 @@ export default function MerchantDashboardPage() {
                           </span>
                         </div>
                         <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${!station.active
-                            ? 'bg-slate-200 text-slate-600'
-                            : isStationServing
-                              ? 'bg-emerald-600 text-white animate-pulse'
-                              : 'bg-slate-100 text-slate-700'
+                          ? 'bg-slate-200 text-slate-600'
+                          : isStationServing
+                            ? 'bg-emerald-600 text-white animate-pulse'
+                            : 'bg-slate-100 text-slate-700'
                           }`}>
                           {!station.active ? 'On Leave' : isStationServing ? 'Serving' : 'Available'}
                         </span>
@@ -6798,8 +6790,8 @@ export default function MerchantDashboardPage() {
                       type="button"
                       onClick={() => setAnalyticsDateRange(range.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${analyticsDateRange === range.id
-                          ? 'bg-[#176B65] text-white shadow-xs'
-                          : 'text-[#283B3D]/70 hover:text-[#283B3D]'
+                        ? 'bg-[#176B65] text-white shadow-xs'
+                        : 'text-[#283B3D]/70 hover:text-[#283B3D]'
                         }`}
                     >
                       {range.label}
@@ -6996,10 +6988,10 @@ export default function MerchantDashboardPage() {
                           <div
                             style={{ height: `${heightPercent}%` }}
                             className={`w-full rounded-t-lg transition-all cursor-pointer relative group-hover:brightness-95 ${isPeak
-                                ? 'bg-gradient-to-t from-amber-500 to-[#F2A15A] shadow-md shadow-amber-500/25 ring-1 ring-amber-400'
-                                : item.count > 0
-                                  ? 'bg-gradient-to-t from-[#176B65] to-[#283B3D]'
-                                  : 'bg-slate-100 group-hover:bg-slate-200'
+                              ? 'bg-gradient-to-t from-amber-500 to-[#F2A15A] shadow-md shadow-amber-500/25 ring-1 ring-amber-400'
+                              : item.count > 0
+                                ? 'bg-gradient-to-t from-[#176B65] to-[#283B3D]'
+                                : 'bg-slate-100 group-hover:bg-slate-200'
                               }`}
                             title={`${item.displayLabel}: ${item.count} customers recorded`}
                           >
@@ -7106,8 +7098,8 @@ export default function MerchantDashboardPage() {
                         type="button"
                         onClick={() => setCustomerStatusFilter(tab.id)}
                         className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${customerStatusFilter === tab.id
-                            ? 'bg-[#176B65] text-white shadow-xs'
-                            : 'text-[#283B3D]/70 hover:text-[#283B3D]'
+                          ? 'bg-[#176B65] text-white shadow-xs'
+                          : 'text-[#283B3D]/70 hover:text-[#283B3D]'
                           }`}
                       >
                         {tab.label}
@@ -7364,7 +7356,7 @@ export default function MerchantDashboardPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-black text-base text-[#283B3D]">
-                        Customer Khata & Udhaar Ledger
+                        Customer Credit Ledger
                       </h3>
                       <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#176B65] text-white">
                         BRD FR-712
@@ -7435,8 +7427,8 @@ export default function MerchantDashboardPage() {
                       type="button"
                       onClick={() => setKhataFilter(flt.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${khataFilter === flt.id
-                          ? 'bg-[#176B65] text-white shadow-xs'
-                          : 'bg-white border border-[#DCE9E3] text-[#283B3D] hover:bg-slate-50'
+                        ? 'bg-[#176B65] text-white shadow-xs'
+                        : 'bg-white border border-[#DCE9E3] text-[#283B3D] hover:bg-slate-50'
                         }`}
                     >
                       {flt.label}
@@ -7564,8 +7556,8 @@ export default function MerchantDashboardPage() {
                               <a
                                 href={customer.customerPhone && customer.customerPhone !== 'Offline' ? `tel:${customer.customerPhone}` : '#'}
                                 className={`py-2.5 px-3 rounded-xl border border-[#DCE9E3] font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${customer.customerPhone && customer.customerPhone !== 'Offline'
-                                    ? 'bg-white hover:bg-slate-50 text-[#283B3D] cursor-pointer'
-                                    : 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                                  ? 'bg-white hover:bg-slate-50 text-[#283B3D] cursor-pointer'
+                                  : 'bg-slate-50 text-slate-400 cursor-not-allowed'
                                   }`}
                               >
                                 <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
@@ -7800,10 +7792,10 @@ export default function MerchantDashboardPage() {
 
               <div className="flex items-center gap-2 shrink-0">
                 <span className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 ${shopStatus === 'OPEN'
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                    : shopStatus === 'PAUSED'
-                      ? 'bg-amber-100 text-amber-800 border border-amber-200 animate-pulse'
-                      : 'bg-rose-100 text-rose-800 border border-rose-200'
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  : shopStatus === 'PAUSED'
+                    ? 'bg-amber-100 text-amber-800 border border-amber-200 animate-pulse'
+                    : 'bg-rose-100 text-rose-800 border border-rose-200'
                   }`}>
                   <span className={`w-2 h-2 rounded-full ${shopStatus === 'OPEN' ? 'bg-emerald-600' : shopStatus === 'PAUSED' ? 'bg-amber-600' : 'bg-rose-600'
                     }`} />
@@ -8062,8 +8054,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setEditWeeklyOff(day)}
                           className={`py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${editWeeklyOff === day
-                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                              : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                            : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
                             }`}
                         >
                           {day === 'None' ? 'Open 7 Days' : day.slice(0, 3)}
@@ -8158,8 +8150,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setEditAvgWaitMin(preset)}
                           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${editAvgWaitMin === preset
-                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                              : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                            : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
                             }`}
                         >
                           {preset}m
@@ -8304,8 +8296,8 @@ export default function MerchantDashboardPage() {
                         <Star
                           key={s}
                           className={`w-4 h-4 ${s <= Math.round(Number(avgRating))
-                              ? 'fill-amber-400 text-amber-500'
-                              : 'fill-slate-200 text-slate-300'
+                            ? 'fill-amber-400 text-amber-500'
+                            : 'fill-slate-200 text-slate-300'
                             }`}
                         />
                       ))}
@@ -8419,8 +8411,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setReviewFilterRating('ALL')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${reviewFilterRating === 'ALL'
-                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                      : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
                 >
                   All ({totalReviewsCount})
@@ -8430,8 +8422,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setReviewFilterRating(5)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 5
-                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                      : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
                 >
                   <span>5 ★</span>
@@ -8442,8 +8434,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setReviewFilterRating(4)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 4
-                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                      : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
                 >
                   <span>4 ★</span>
@@ -8454,8 +8446,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setReviewFilterRating('LOW')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 'LOW'
-                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                      : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
                 >
                   <span>3 ★ or Below</span>
@@ -8466,8 +8458,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setReviewFilterRating('AWAITING_REPLY')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 'AWAITING_REPLY'
-                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                      : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
                 >
                   <span>Awaiting Reply</span>
@@ -8525,8 +8517,8 @@ export default function MerchantDashboardPage() {
                           <Star
                             key={s}
                             className={`w-4 h-4 ${s <= rev.rating
-                                ? 'fill-amber-400 text-amber-500'
-                                : 'fill-slate-200 text-slate-300'
+                              ? 'fill-amber-400 text-amber-500'
+                              : 'fill-slate-200 text-slate-300'
                               }`}
                           />
                         ))}
@@ -8774,17 +8766,17 @@ export default function MerchantDashboardPage() {
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 relative ${staff.status === 'ON_DUTY'
-                            ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-400'
-                            : staff.status === 'ON_BREAK'
-                              ? 'bg-amber-100 text-amber-800 border-2 border-amber-400'
-                              : 'bg-slate-100 text-slate-600 border border-slate-300'
+                          ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-400'
+                          : staff.status === 'ON_BREAK'
+                            ? 'bg-amber-100 text-amber-800 border-2 border-amber-400'
+                            : 'bg-slate-100 text-slate-600 border border-slate-300'
                           }`}>
                           {initials}
                           <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white ${staff.status === 'ON_DUTY'
-                              ? 'bg-emerald-500 animate-pulse'
-                              : staff.status === 'ON_BREAK'
-                                ? 'bg-amber-500'
-                                : 'bg-slate-300'
+                            ? 'bg-emerald-500 animate-pulse'
+                            : staff.status === 'ON_BREAK'
+                              ? 'bg-amber-500'
+                              : 'bg-slate-300'
                             }`} />
                         </div>
 
@@ -8797,10 +8789,10 @@ export default function MerchantDashboardPage() {
                       </div>
 
                       <span className={`text-[10px] uppercase font-black px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap self-start ${staff.status === 'ON_DUTY'
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                          : staff.status === 'ON_BREAK'
-                            ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        : staff.status === 'ON_BREAK'
+                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
                         }`}>
                         {staff.status === 'ON_DUTY' ? '● On Duty' : staff.status === 'ON_BREAK' ? '☕ On Break' : 'Off Duty'}
                       </span>
@@ -8854,8 +8846,8 @@ export default function MerchantDashboardPage() {
                               type="button"
                               onClick={() => handleDirectStaffAttendance(staff, 'BREAK')}
                               className={`py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border active:scale-95 ${staff.status === 'ON_BREAK'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                                  : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                                : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                                 }`}
                             >
                               <Coffee className="w-3.5 h-3.5" />
@@ -9008,8 +9000,8 @@ export default function MerchantDashboardPage() {
                             type="button"
                             onClick={() => setWalkinGroupSize(num)}
                             className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${walkinGroupSize === num
-                                ? 'bg-[#176B65] text-white shadow-xs'
-                                : 'bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+                              ? 'bg-[#176B65] text-white shadow-xs'
+                              : 'bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
                               }`}
                           >
                             {num}
@@ -9267,7 +9259,7 @@ export default function MerchantDashboardPage() {
                     <QrCode className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Counter QR Standee Generator</h3>
+                    <h3 className="text-base font-black text-[#283B3D]">Shop QR Code Generator</h3>
                     <p className="text-[11px] text-slate-500 font-semibold">
                       Printable table-top standee & door poster for customer self-service (BRD FR-605 / FR-302)
                     </p>
@@ -9302,8 +9294,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setStandeeTheme(thm.id)}
                           className={`p-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${standeeTheme === thm.id
-                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                              : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                            : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
                             }`}
                         >
                           <span className={`w-2.5 h-2.5 rounded-full ${thm.dot} border border-white`} />
@@ -9418,10 +9410,10 @@ export default function MerchantDashboardPage() {
                   <div
                     id="printable-standee-card"
                     className={`w-full max-w-sm rounded-3xl p-6 sm:p-7 shadow-xl border-2 transition-all flex flex-col justify-between text-center relative overflow-hidden bg-white ${standeeTheme === 'MIDNIGHT'
-                        ? 'border-[#283B3D]'
-                        : standeeTheme === 'MINIMAL'
-                          ? 'border-slate-800'
-                          : 'border-[#176B65]'
+                      ? 'border-[#283B3D]'
+                      : standeeTheme === 'MINIMAL'
+                        ? 'border-slate-800'
+                        : 'border-[#176B65]'
                       }`}
                   >
                     {/* Top Standee Header Strip */}
@@ -9432,10 +9424,10 @@ export default function MerchantDashboardPage() {
 
                       <div className="space-y-0.5">
                         <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full inline-block ${standeeTheme === 'MIDNIGHT'
-                            ? 'bg-[#283B3D] text-white'
-                            : standeeTheme === 'MINIMAL'
-                              ? 'bg-slate-900 text-white'
-                              : 'bg-[#176B65] text-white'
+                          ? 'bg-[#283B3D] text-white'
+                          : standeeTheme === 'MINIMAL'
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-[#176B65] text-white'
                           }`}>
                           Official Digital Queue Partner
                         </span>
@@ -9451,10 +9443,10 @@ export default function MerchantDashboardPage() {
                     {/* QR Code Center Frame */}
                     <div className="my-4 py-2">
                       <div className={`p-4 rounded-3xl mx-auto shadow-md border-2 inline-block bg-white ${standeeTheme === 'MIDNIGHT'
-                          ? 'border-[#283B3D]'
-                          : standeeTheme === 'MINIMAL'
-                            ? 'border-slate-800'
-                            : 'border-[#176B65]'
+                        ? 'border-[#283B3D]'
+                        : standeeTheme === 'MINIMAL'
+                          ? 'border-slate-800'
+                          : 'border-[#176B65]'
                         }`}>
                         {standeeQrUrl ? (
                           <img
@@ -9729,11 +9721,10 @@ export default function MerchantDashboardPage() {
                       return (
                         <div
                           key={g.key || idx}
-                          className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-                            isSelected
+                          className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${isSelected
                               ? 'bg-amber-500/15 border-amber-400/60 shadow-md ring-1 ring-amber-400/40'
                               : 'bg-white/5 hover:bg-white/10 border-white/10'
-                          }`}
+                            }`}
                         >
                           <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                             {/* Checkbox for Multi-Select Batch Billing */}
@@ -9751,11 +9742,10 @@ export default function MerchantDashboardPage() {
                                   return next;
                                 });
                               }}
-                              className={`w-6 h-6 mt-0.5 sm:mt-0 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${
-                                isSelected
+                              className={`w-6 h-6 mt-0.5 sm:mt-0 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${isSelected
                                   ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-300'
                                   : 'bg-white/10 border border-white/20 text-transparent hover:border-amber-400/50'
-                              }`}
+                                }`}
                               title={isSelected ? 'Unselect' : 'Select for joint/batch billing'}
                             >
                               ✓
@@ -9861,11 +9851,10 @@ export default function MerchantDashboardPage() {
                           key={i}
                           type="button"
                           onClick={() => setBillingPage(i + 1)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            safePage === i + 1
+                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
                               ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
                               : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                          }`}
+                            }`}
                         >
                           {i + 1}
                         </button>
@@ -10008,11 +9997,10 @@ export default function MerchantDashboardPage() {
                         key={p.mode}
                         type="button"
                         onClick={() => setBatchPaymentMode(p.mode)}
-                        className={`py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                          batchPaymentMode === p.mode
+                        className={`py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${batchPaymentMode === p.mode
                             ? `${p.activeClass} shadow-md`
                             : 'bg-[#F3F1E9] text-[#283B3D] hover:bg-slate-200'
-                        }`}
+                          }`}
                       >
                         {p.label}
                       </button>
@@ -10093,93 +10081,160 @@ export default function MerchantDashboardPage() {
                   {/* LEFT COLUMN: Customer, Group Mode & Services */}
                   <div className="lg:col-span-7 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm">
 
-                {/* Customer Pass Summary Banner */}
-                {(() => {
-                  const cleanCustName = getCleanGroupBaseName(activeBillingToken.customerName);
-                  const tokenDisplay = formatTokenNum(activeBillingToken.tokenNumber);
-                  const billingCountNow = billingScope === 'GROUP'
-                    ? totalGroupCount
-                    : billingScope === 'PARTIAL'
-                      ? partialSelectedCount
-                      : 1;
-                  const countBadge = isGroupBooking ? `${billingCountNow}/${totalGroupCount}` : '1/1';
-                  return (
-                    <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className="min-w-[3rem] px-2 h-11 sm:h-12 rounded-xl bg-[#283B3D] text-[#F3F1E9] flex flex-col items-center justify-center font-token font-bold text-xs shadow-xs shrink-0">
-                          <span className="text-[8px] text-[#F2A15A] uppercase tracking-wider leading-none">Pass</span>
-                          <span className="whitespace-nowrap mt-0.5">{tokenDisplay}</span>
-                        </div>
-                        <div className="min-w-0">
-                          <span className="font-black text-sm text-[#283B3D] block truncate">
-                            {cleanCustName} {isGroupBooking ? `(${countBadge})` : ''}
+                    {/* Customer Pass Summary Banner */}
+                    {(() => {
+                      const cleanCustName = getCleanGroupBaseName(activeBillingToken.customerName);
+                      const tokenDisplay = formatTokenNum(activeBillingToken.tokenNumber);
+                      const billingCountNow = billingScope === 'GROUP'
+                        ? totalGroupCount
+                        : billingScope === 'PARTIAL'
+                          ? partialSelectedCount
+                          : 1;
+                      const countBadge = isGroupBooking ? `${billingCountNow}/${totalGroupCount}` : '1/1';
+                      return (
+                        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex items-center justify-between gap-3 flex-wrap">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="min-w-[3rem] px-2 h-11 sm:h-12 rounded-xl bg-[#283B3D] text-[#F3F1E9] flex flex-col items-center justify-center font-token font-bold text-xs shadow-xs shrink-0">
+                              <span className="text-[8px] text-[#F2A15A] uppercase tracking-wider leading-none">Pass</span>
+                              <span className="whitespace-nowrap mt-0.5">{tokenDisplay}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="font-black text-sm text-[#283B3D] block truncate">
+                                {cleanCustName} {isGroupBooking ? `(${countBadge})` : ''}
+                              </span>
+                              <span className="text-xs text-slate-500 font-medium block truncate">
+                                {activeBillingToken.customerPhone && activeBillingToken.customerPhone !== 'Offline'
+                                  ? `+91 ${activeBillingToken.customerPhone}`
+                                  : 'Walk-in Guest'} • {isGroupBooking ? `Party of ${totalGroupCount}` : 'Single'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3] px-2.5 py-1 rounded-xl shrink-0">
+                            Billing {countBadge}
                           </span>
-                          <span className="text-xs text-slate-500 font-medium block truncate">
-                            {activeBillingToken.customerPhone && activeBillingToken.customerPhone !== 'Offline'
-                              ? `+91 ${activeBillingToken.customerPhone}`
-                              : 'Walk-in Guest'} • {isGroupBooking ? `Party of ${totalGroupCount}` : 'Single'}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Group Billing & Checkout Mode Selector (When >1 Person) */}
+                    {isGroupBooking && (
+                      <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
+                            <Users className="w-4 h-4 text-amber-700" />
+                            <span>Group Booking ({totalGroupCount} Persons)</span>
+                          </span>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${groupStatus.hasPendingMembers
+                              ? 'text-orange-900 bg-orange-200/70'
+                              : 'text-emerald-900 bg-emerald-200/70'
+                            }`}>
+                            {groupStatus.hasPendingMembers
+                              ? `⏳ ${groupStatus.readyMembers.length}/${totalGroupCount} Ready • ${groupStatus.inProgressCount} In Service`
+                              : `✓ All ${totalGroupCount} Ready`}
                           </span>
                         </div>
-                      </div>
 
-                      <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3] px-2.5 py-1 rounded-xl shrink-0">
-                        Billing {countBadge}
-                      </span>
-                    </div>
-                  );
-                })()}
+                        {/* Mobile: Custom Responsive Dropdown for Billing Scope (Never overflows) */}
+                        <div className="sm:hidden relative w-full">
+                          <button
+                            type="button"
+                            onClick={() => setBillingScopeDropdownOpen(prev => !prev)}
+                            className="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs flex items-center justify-between gap-2 text-left"
+                          >
+                            <span className="truncate">
+                              {billingScope === 'SINGLE'
+                                ? `👤 Single Member (1/${totalGroupCount})`
+                                : billingScope === 'PARTIAL'
+                                  ? `🧩 Partial Group (${groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})`
+                                  : `👥 Full Group (${totalGroupCount})`}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-[#176B65] shrink-0 transition-transform ${billingScopeDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
 
-                {/* Group Billing & Checkout Mode Selector (When >1 Person) */}
-                {isGroupBooking && (
-                  <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-amber-700" />
-                        <span>Group Booking ({totalGroupCount} Persons)</span>
-                      </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                        groupStatus.hasPendingMembers
-                          ? 'text-orange-900 bg-orange-200/70'
-                          : 'text-emerald-900 bg-emerald-200/70'
-                      }`}>
-                        {groupStatus.hasPendingMembers
-                          ? `⏳ ${groupStatus.readyMembers.length}/${totalGroupCount} Ready • ${groupStatus.inProgressCount} In Service`
-                          : `✓ All ${totalGroupCount} Ready`}
-                      </span>
-                    </div>
+                          {billingScopeDropdownOpen && (
+                            <div className="mt-1.5 w-full bg-white rounded-xl border border-amber-300 shadow-lg overflow-hidden divide-y divide-amber-100">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBillingScope('SINGLE');
+                                  setBillingScopeDropdownOpen(false);
+                                  applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                }}
+                                className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${billingScope === 'SINGLE' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
+                                  }`}
+                              >
+                                <span className="truncate">👤 Single Member (1/{totalGroupCount})</span>
+                                {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                              </button>
 
-                    {/* Mobile: Custom Responsive Dropdown for Billing Scope (Never overflows) */}
-                    <div className="sm:hidden relative w-full">
-                      <button
-                        type="button"
-                        onClick={() => setBillingScopeDropdownOpen(prev => !prev)}
-                        className="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs flex items-center justify-between gap-2 text-left"
-                      >
-                        <span className="truncate">
-                          {billingScope === 'SINGLE'
-                            ? `👤 Single Member (1/${totalGroupCount})`
-                            : billingScope === 'PARTIAL'
-                              ? `🧩 Partial Group (${groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})`
-                              : `👥 Full Group (${totalGroupCount})`}
-                        </span>
-                        <ChevronDown className={`w-4 h-4 text-[#176B65] shrink-0 transition-transform ${billingScopeDropdownOpen ? 'rotate-180' : ''}`} />
-                      </button>
+                              {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setBillingScope('PARTIAL');
+                                    setBillingScopeDropdownOpen(false);
+                                    applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                  }}
+                                  className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${billingScope === 'PARTIAL' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
+                                    }`}
+                                >
+                                  <span className="truncate">
+                                    🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})
+                                  </span>
+                                  {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                                </button>
+                              )}
 
-                      {billingScopeDropdownOpen && (
-                        <div className="mt-1.5 w-full bg-white rounded-xl border border-amber-300 shadow-lg overflow-hidden divide-y divide-amber-100">
+                              <button
+                                type="button"
+                                disabled={!groupStatus.canFullGroupBill}
+                                onClick={() => {
+                                  if (!groupStatus.canFullGroupBill) return;
+                                  setBillingScope('GROUP');
+                                  setBillingScopeDropdownOpen(false);
+                                  applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                }}
+                                className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold transition-colors ${!groupStatus.canFullGroupBill
+                                    ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                                    : billingScope === 'GROUP'
+                                      ? 'bg-emerald-50 text-[#176B65] cursor-pointer'
+                                      : 'text-[#283B3D] hover:bg-amber-50/50 cursor-pointer'
+                                  }`}
+                              >
+                                <span className="truncate">
+                                  {groupStatus.canFullGroupBill
+                                    ? `👥 Full Group (${totalGroupCount}) — All Ready`
+                                    : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
+                                </span>
+                                {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
+                                  <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Desktop / Laptop: Card Grid */}
+                        <div className={`hidden sm:grid ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
                           <button
                             type="button"
                             onClick={() => {
                               setBillingScope('SINGLE');
-                              setBillingScopeDropdownOpen(false);
                               applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
                             }}
-                            className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
-                              billingScope === 'SINGLE' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
-                            }`}
+                            className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'SINGLE'
+                              ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
+                              : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
+                              }`}
                           >
-                            <span className="truncate">👤 Single Member (1/{totalGroupCount})</span>
-                            {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                            <div className="flex items-center justify-between">
+                              <span className="font-black text-xs text-[#176B65]">👤 Single Member</span>
+                              {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
+                            </div>
+                            <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                              Bill only this 1 member. Remaining {Math.max(0, totalGroupCount - 1)} will stay separate.
+                            </p>
                           </button>
 
                           {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
@@ -10187,17 +10242,20 @@ export default function MerchantDashboardPage() {
                               type="button"
                               onClick={() => {
                                 setBillingScope('PARTIAL');
-                                setBillingScopeDropdownOpen(false);
                                 applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
                               }}
-                              className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
-                                billingScope === 'PARTIAL' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
-                              }`}
+                              className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'PARTIAL'
+                                ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
+                                : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
+                                }`}
                             >
-                              <span className="truncate">
-                                🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})
-                              </span>
-                              {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                              <div className="flex items-center justify-between">
+                                <span className="font-black text-xs text-[#176B65]">🧩 Partial Group</span>
+                                {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
+                              </div>
+                              <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                                Bill only completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}).
+                              </p>
                             </button>
                           )}
 
@@ -10207,586 +10265,509 @@ export default function MerchantDashboardPage() {
                             onClick={() => {
                               if (!groupStatus.canFullGroupBill) return;
                               setBillingScope('GROUP');
-                              setBillingScopeDropdownOpen(false);
                               applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
                             }}
-                            className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold transition-colors ${
-                              !groupStatus.canFullGroupBill
-                                ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                            className={`p-3 rounded-xl text-left border transition-all ${!groupStatus.canFullGroupBill
+                                ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-75'
                                 : billingScope === 'GROUP'
-                                  ? 'bg-emerald-50 text-[#176B65] cursor-pointer'
-                                  : 'text-[#283B3D] hover:bg-amber-50/50 cursor-pointer'
-                            }`}
+                                  ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs cursor-pointer'
+                                  : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600 cursor-pointer'
+                              }`}
                           >
-                            <span className="truncate">
-                              {groupStatus.canFullGroupBill
-                                ? `👥 Full Group (${totalGroupCount}) — All Ready`
-                                : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
-                            </span>
-                            {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
-                              <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>
-                            )}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Desktop / Laptop: Card Grid */}
-                    <div className={`hidden sm:grid ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBillingScope('SINGLE');
-                          applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                        }}
-                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'SINGLE'
-                            ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
-                            : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
-                          }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-black text-xs text-[#176B65]">👤 Single Member</span>
-                          {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
-                        </div>
-                        <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                          Bill only this 1 member. Remaining {Math.max(0, totalGroupCount - 1)} will stay separate.
-                        </p>
-                      </button>
-
-                      {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBillingScope('PARTIAL');
-                            applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                          }}
-                          className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'PARTIAL'
-                              ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
-                              : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
-                            }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-black text-xs text-[#176B65]">🧩 Partial Group</span>
-                            {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
-                          </div>
-                          <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                            Bill only completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}).
-                          </p>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={!groupStatus.canFullGroupBill}
-                        onClick={() => {
-                          if (!groupStatus.canFullGroupBill) return;
-                          setBillingScope('GROUP');
-                          applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                        }}
-                        className={`p-3 rounded-xl text-left border transition-all ${
-                          !groupStatus.canFullGroupBill
-                            ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-75'
-                            : billingScope === 'GROUP'
-                              ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs cursor-pointer'
-                              : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600 cursor-pointer'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className={`font-black text-xs ${groupStatus.canFullGroupBill ? 'text-[#176B65]' : 'text-slate-500'}`}>
-                            {groupStatus.canFullGroupBill ? `👥 Full Group (${totalGroupCount})` : `🔒 Full Group (${totalGroupCount})`}
-                          </span>
-                          {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
-                            <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                          {groupStatus.canFullGroupBill
-                            ? `Finalize combined payment for all ${totalGroupCount} members together.`
-                            : `${groupStatus.inProgressCount} member(s) still in service. Unlocks once all finish.`}
-                        </p>
-                      </button>
-                    </div>
-
-                    {/* Partial Selection: Responsive Collapsible Dropdown (Only Completed Members) */}
-                    {billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1 && (
-                      <details className="group/partial bg-white rounded-xl border border-amber-300 shadow-2xs overflow-hidden">
-                        <summary className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-amber-50/50 transition-colors">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-xs font-black text-[#176B65] truncate">
-                              Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
-                              {groupStatus.readyMembers.length} Ready
-                            </span>
-                            <span className="text-xs font-black text-[#176B65] group-open/partial:rotate-180 transition-transform">▾</span>
-                          </div>
-                        </summary>
-
-                        <div className="px-3 pb-3 pt-2 border-t border-amber-200/70 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold text-slate-500">
-                              Tap to include or exclude completed members:
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const allIds = groupStatus.readyMembers.map(getTokenUid);
-                                const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
-                                setSelectedPartialMemberIds(nextIds);
-                                applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
-                              }}
-                              className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer shrink-0"
-                            >
-                              {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
-                            </button>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            {groupStatus.readyMembers.map((rm) => {
-                              const uid = getTokenUid(rm);
-                              const isChecked = selectedPartialMemberIds.includes(uid);
-                              const sum = getTokenServiceSummary(rm);
-                              return (
-                                <label
-                                  key={uid}
-                                  className={`block p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
-                                    isChecked
-                                      ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
-                                      : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <input
-                                        type="checkbox"
-                                        checked={isChecked}
-                                        onChange={() => {
-                                          const nextIds = isChecked
-                                            ? selectedPartialMemberIds.filter(id => id !== uid)
-                                            : [...selectedPartialMemberIds, uid];
-                                          setSelectedPartialMemberIds(nextIds);
-                                          applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
-                                        }}
-                                        className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
-                                      />
-                                      <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
-                                      <span className="font-bold truncate">{sum.cleanName}</span>
-                                    </div>
-                                    {sum.estAmount > 0 && (
-                                      <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
-                                    )}
-                                  </div>
-                                  {sum.servicesText && (
-                                    <p className="text-[10px] text-slate-500 font-medium mt-1 pl-6 break-words">
-                                      {sum.servicesText}
-                                    </p>
-                                  )}
-                                </label>
-                              );
-                            })}
-                          </div>
-
-                          {groupStatus.hasPendingMembers && (
-                            <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
-                              ⏳ Currently in service (cannot be selected for billing yet):{' '}
-                              {[
-                                ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
-                                ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
-                              ].join(', ')}
+                            <div className="flex items-center justify-between">
+                              <span className={`font-black text-xs ${groupStatus.canFullGroupBill ? 'text-[#176B65]' : 'text-slate-500'}`}>
+                                {groupStatus.canFullGroupBill ? `👥 Full Group (${totalGroupCount})` : `🔒 Full Group (${totalGroupCount})`}
+                              </span>
+                              {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
+                                <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>
+                              )}
                             </div>
-                          )}
-                        </div>
-                      </details>
-                    )}
-
-                    {/* Fallback counter only when group is a single merged token (groupSize > 1) */}
-                    {billingScope === 'PARTIAL' && groupStatus.readyMembers.length <= 1 && groupStatus.isMergedGroupToken && (
-                      <div className="p-3 bg-white rounded-xl border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
-                        <div>
-                          <span className="text-xs font-black text-[#176B65] block">How many members to bill now?</span>
-                          <span className="text-[10px] text-slate-500 font-medium">
-                            {customBillCount} member(s) will be billed now, remaining {Math.max(0, totalGroupCount - customBillCount)} will stay in queue.
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3]">
-                          <button
-                            type="button"
-                            onClick={() => setCustomBillCount(prev => Math.max(1, prev - 1))}
-                            className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
-                          >
-                            -
-                          </button>
-                          <span className="w-8 text-center font-black text-sm text-[#283B3D]">
-                            {customBillCount}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setCustomBillCount(prev => Math.min(totalGroupCount, prev + 1))}
-                            className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
-                          >
-                            +
+                            <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                              {groupStatus.canFullGroupBill
+                                ? `Finalize combined payment for all ${totalGroupCount} members together.`
+                                : `${groupStatus.inProgressCount} member(s) still in service. Unlocks once all finish.`}
+                            </p>
                           </button>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                )}
 
-                  {/* 1. Services Availed Dropdown (Pre-booked services locked; extra services toggleable) */}
-                  {(() => {
-                    const selectedScopeMembers = billingScope === 'GROUP'
-                      ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
-                      : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
-                        ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
-                        : [activeBillingToken];
+                        {/* Partial Selection: Responsive Collapsible Dropdown (Only Completed Members) */}
+                        {billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1 && (
+                          <details className="group/partial bg-white rounded-xl border border-amber-300 shadow-2xs overflow-hidden">
+                            <summary className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-amber-50/50 transition-colors">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-xs font-black text-[#176B65] truncate">
+                                  Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
+                                  {groupStatus.readyMembers.length} Ready
+                                </span>
+                                <span className="text-xs font-black text-[#176B65] group-open/partial:rotate-180 transition-transform">▾</span>
+                              </div>
+                            </summary>
 
-                    const initialBookedText = buildCombinedBillingFields(selectedScopeMembers).servicesText || '';
-                    const hasExtraAdded = extraSelectedServiceIds.length > 0 || (billServices.trim() !== initialBookedText.trim());
+                            <div className="px-3 pb-3 pt-2 border-t border-amber-200/70 space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-slate-500">
+                                  Tap to include or exclude completed members:
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const allIds = groupStatus.readyMembers.map(getTokenUid);
+                                    const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
+                                    setSelectedPartialMemberIds(nextIds);
+                                    applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                                  }}
+                                  className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer shrink-0"
+                                >
+                                  {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
+                                </button>
+                              </div>
 
-                    const breakdownGroups = (billServices || '')
-                      .split('|')
-                      .map(s => s.trim())
-                      .filter(Boolean);
-                    const breakdownItems = breakdownGroups.flatMap(grp =>
-                      grp.split('+').map(p => p.trim()).filter(Boolean)
-                    );
-
-                    return (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Services Breakdown
-                      </label>
-                      {hasExtraAdded && (
-                        <button
-                          type="button"
-                          onClick={() => applyScopeToBillFields(billingScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds)}
-                          className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
-                        >
-                          Reset Extras
-                        </button>
-                      )}
-                    </div>
-
-                        <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
-                          <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
-                            <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-[#176B65] text-white shrink-0">
-                              {selectedScopeMembers.length > 1
-                                ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
-                                : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
-                            </span>
-                            <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
-                          </summary>
-
-                          <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
-                            {/* Per-member clickable dropdown (click any customer to see their itemized services) */}
-                            {selectedScopeMembers.length > 0 && (
                               <div className="space-y-1.5">
-                                {selectedScopeMembers.map((mem, mIdx) => {
-                                  const sum = getTokenServiceSummary(mem);
-                                  const memberItems = sum.items.length > 0
-                                    ? sum.items
-                                    : (sum.servicesText ? sum.servicesText.split('+').map(s => s.trim()).filter(Boolean) : ['General Service']);
-                                  const chairInfo = mem.stationCompletedFrom || mem.assignedStation?.name || mem.assignedStation;
+                                {groupStatus.readyMembers.map((rm) => {
+                                  const uid = getTokenUid(rm);
+                                  const isChecked = selectedPartialMemberIds.includes(uid);
+                                  const sum = getTokenServiceSummary(rm);
                                   return (
-                                    <details key={getTokenUid(mem) || mIdx} className="group/member rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 overflow-hidden">
-                                      <summary className="p-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
-                                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A] shrink-0">
-                                            {formatTokenNum(mem.tokenNumber)}
-                                          </span>
-                                          <span className="text-xs font-black text-[#283B3D] truncate">
-                                            {sum.cleanName}
-                                          </span>
-                                          <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.5 rounded shrink-0">
-                                            {memberItems.length} {memberItems.length === 1 ? 'item' : 'items'}
-                                          </span>
+                                    <label
+                                      key={uid}
+                                      className={`block p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${isChecked
+                                          ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
+                                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
+                                        }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <input
+                                            type="checkbox"
+                                            checked={isChecked}
+                                            onChange={() => {
+                                              const nextIds = isChecked
+                                                ? selectedPartialMemberIds.filter(id => id !== uid)
+                                                : [...selectedPartialMemberIds, uid];
+                                              setSelectedPartialMemberIds(nextIds);
+                                              applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                                            }}
+                                            className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
+                                          />
+                                          <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
+                                          <span className="font-bold truncate">{sum.cleanName}</span>
                                         </div>
-                                        <div className="flex items-center gap-1.5 shrink-0">
-                                          {sum.estAmount > 0 && (
-                                            <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                                              ₹{sum.estAmount}
-                                            </span>
-                                          )}
-                                          <span className="text-xs font-black text-[#176B65] group-open/member:rotate-180 transition-transform">▾</span>
-                                        </div>
-                                      </summary>
-                                      <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1">
-                                        {chairInfo && (
-                                          <p className="text-[10px] font-bold text-slate-400">
-                                            Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
-                                          </p>
+                                        {sum.estAmount > 0 && (
+                                          <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
                                         )}
-                                        {memberItems.map((it, iIdx) => (
-                                          <div key={iIdx} className="text-[11px] font-bold text-[#283B3D] flex items-center gap-1.5">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
-                                            <span>{it}</span>
-                                          </div>
-                                        ))}
                                       </div>
-                                    </details>
+                                      {sum.servicesText && (
+                                        <p className="text-[10px] text-slate-500 font-medium mt-1 pl-6 break-words">
+                                          {sum.servicesText}
+                                        </p>
+                                      )}
+                                    </label>
                                   );
                                 })}
                               </div>
+
+                              {groupStatus.hasPendingMembers && (
+                                <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
+                                  ⏳ Currently in service (cannot be selected for billing yet):{' '}
+                                  {[
+                                    ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
+                                    ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
+                                  ].join(', ')}
+                                </div>
+                              )}
+                            </div>
+                          </details>
+                        )}
+
+                        {/* Fallback counter only when group is a single merged token (groupSize > 1) */}
+                        {billingScope === 'PARTIAL' && groupStatus.readyMembers.length <= 1 && groupStatus.isMergedGroupToken && (
+                          <div className="p-3 bg-white rounded-xl border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
+                            <div>
+                              <span className="text-xs font-black text-[#176B65] block">How many members to bill now?</span>
+                              <span className="text-[10px] text-slate-500 font-medium">
+                                {customBillCount} member(s) will be billed now, remaining {Math.max(0, totalGroupCount - customBillCount)} will stay in queue.
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3]">
+                              <button
+                                type="button"
+                                onClick={() => setCustomBillCount(prev => Math.max(1, prev - 1))}
+                                className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
+                              >
+                                -
+                              </button>
+                              <span className="w-8 text-center font-black text-sm text-[#283B3D]">
+                                {customBillCount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setCustomBillCount(prev => Math.min(totalGroupCount, prev + 1))}
+                                className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* 1. Services Availed Dropdown (Pre-booked services locked; extra services toggleable) */}
+                    {(() => {
+                      const selectedScopeMembers = billingScope === 'GROUP'
+                        ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
+                        : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
+                          ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
+                          : [activeBillingToken];
+
+                      const initialBookedText = buildCombinedBillingFields(selectedScopeMembers).servicesText || '';
+                      const hasExtraAdded = extraSelectedServiceIds.length > 0 || (billServices.trim() !== initialBookedText.trim());
+
+                      const breakdownGroups = (billServices || '')
+                        .split('|')
+                        .map(s => s.trim())
+                        .filter(Boolean);
+                      const breakdownItems = breakdownGroups.flatMap(grp =>
+                        grp.split('+').map(p => p.trim()).filter(Boolean)
+                      );
+
+                      return (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label className="block text-xs font-bold text-[#283B3D]">
+                              Services Breakdown
+                            </label>
+                            {hasExtraAdded && (
+                              <button
+                                type="button"
+                                onClick={() => applyScopeToBillFields(billingScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds)}
+                                className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Reset Extras
+                              </button>
                             )}
                           </div>
-                        </details>
 
-                    {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500 font-bold">Services</span>
-                        <button
-                          type="button"
-                          onClick={() => setServicesModalOpen(true)}
-                          className="text-[10px] text-[#176B65] hover:underline font-bold cursor-pointer"
-                        >
-                          Edit Rate Card
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {shopServicesList.filter(s => s.active).map((srv) => {
-                          const isPrebooked = initialBookedText.toLowerCase().includes(srv.name.toLowerCase());
-                          const isExtraAdded = !isPrebooked && extraSelectedServiceIds.includes(srv.id);
-                          return (
-                            <button
-                              key={srv.id}
-                              type="button"
-                              disabled={isPrebooked}
-                              onClick={() => handleAddRateCardService(srv, isPrebooked)}
-                              title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
-                              className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${
-                                isPrebooked
-                                  ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
-                                  : isExtraAdded
-                                    ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
-                                    : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
-                              }`}
-                            >
-                              <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
-                              {srv.price > 0 && (
-                                <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
-                                  ₹{srv.price}
-                                </span>
+                          <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
+                            <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
+                              <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-[#176B65] text-white shrink-0">
+                                {selectedScopeMembers.length > 1
+                                  ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
+                                  : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
+                              </span>
+                              <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
+                            </summary>
+
+                            <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
+                              {/* Per-member clickable dropdown (click any customer to see their itemized services) */}
+                              {selectedScopeMembers.length > 0 && (
+                                <div className="space-y-1.5">
+                                  {selectedScopeMembers.map((mem, mIdx) => {
+                                    const sum = getTokenServiceSummary(mem);
+                                    const memberItems = sum.items.length > 0
+                                      ? sum.items
+                                      : (sum.servicesText ? sum.servicesText.split('+').map(s => s.trim()).filter(Boolean) : ['General Service']);
+                                    const chairInfo = mem.stationCompletedFrom || mem.assignedStation?.name || mem.assignedStation;
+                                    return (
+                                      <details key={getTokenUid(mem) || mIdx} className="group/member rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 overflow-hidden">
+                                        <summary className="p-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
+                                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A] shrink-0">
+                                              {formatTokenNum(mem.tokenNumber)}
+                                            </span>
+                                            <span className="text-xs font-black text-[#283B3D] truncate">
+                                              {sum.cleanName}
+                                            </span>
+                                            <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.5 rounded shrink-0">
+                                              {memberItems.length} {memberItems.length === 1 ? 'item' : 'items'}
+                                            </span>
+                                          </div>
+                                          <div className="flex items-center gap-1.5 shrink-0">
+                                            {sum.estAmount > 0 && (
+                                              <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                                                ₹{sum.estAmount}
+                                              </span>
+                                            )}
+                                            <span className="text-xs font-black text-[#176B65] group-open/member:rotate-180 transition-transform">▾</span>
+                                          </div>
+                                        </summary>
+                                        <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1">
+                                          {chairInfo && (
+                                            <p className="text-[10px] font-bold text-slate-400">
+                                              Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
+                                            </p>
+                                          )}
+                                          {memberItems.map((it, iIdx) => (
+                                            <div key={iIdx} className="text-[11px] font-bold text-[#283B3D] flex items-center gap-1.5">
+                                              <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
+                                              <span>{it}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </details>
+                                    );
+                                  })}
+                                </div>
                               )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                            </div>
+                          </details>
 
-                    {/* Optional Custom / Extra Service Input */}
-                    <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
-                      <span className="block text-[10px] font-bold text-[#176B65]">
-                        Custom
-                      </span>
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <input
-                          type="text"
-                          placeholder="Service name (e.g. Face Pack / Serum)"
-                          value={customExtraService}
-                          onChange={(e) => setCustomExtraService(e.target.value)}
-                          className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                        />
-                        <div className="flex items-center gap-1.5">
-                          <div className="relative w-24">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
-                            <input
-                              type="number"
-                              min={0}
-                              max={500000}
-                              placeholder="Amount"
-                              value={customExtraAmount}
-                              onChange={(e) => setCustomExtraAmount(e.target.value)}
-                              className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-1.5 text-xs font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                            />
+                          {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
+                          <div className="space-y-1.5 pt-1">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] text-slate-500 font-bold">Services</span>
+                              <button
+                                type="button"
+                                onClick={() => setServicesModalOpen(true)}
+                                className="text-[10px] text-[#176B65] hover:underline font-bold cursor-pointer"
+                              >
+                                Edit Rate Card
+                              </button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {shopServicesList.filter(s => s.active).map((srv) => {
+                                const isPrebooked = initialBookedText.toLowerCase().includes(srv.name.toLowerCase());
+                                const isExtraAdded = !isPrebooked && extraSelectedServiceIds.includes(srv.id);
+                                return (
+                                  <button
+                                    key={srv.id}
+                                    type="button"
+                                    disabled={isPrebooked}
+                                    onClick={() => handleAddRateCardService(srv, isPrebooked)}
+                                    title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
+                                    className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${isPrebooked
+                                        ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
+                                        : isExtraAdded
+                                          ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
+                                          : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
+                                      }`}
+                                  >
+                                    <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
+                                    {srv.price > 0 && (
+                                      <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
+                                        ₹{srv.price}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={handleAddCustomExtraService}
-                            disabled={!customExtraService.trim() && !(Number(customExtraAmount) > 0)}
-                            className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#12544f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs cursor-pointer transition-all shrink-0"
-                          >
-                            + Add
-                          </button>
+
+                          {/* Optional Custom / Extra Service Input */}
+                          <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
+                            <span className="block text-[10px] font-bold text-[#176B65]">
+                              Custom
+                            </span>
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder="Service name (e.g. Face Pack / Serum)"
+                                value={customExtraService}
+                                onChange={(e) => setCustomExtraService(e.target.value)}
+                                className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                              />
+                              <div className="flex items-center gap-1.5">
+                                <div className="relative w-24">
+                                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={500000}
+                                    placeholder="Amount"
+                                    value={customExtraAmount}
+                                    onChange={(e) => setCustomExtraAmount(e.target.value)}
+                                    className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-1.5 text-xs font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={handleAddCustomExtraService}
+                                  disabled={!customExtraService.trim() && !(Number(customExtraAmount) > 0)}
+                                  className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#12544f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs cursor-pointer transition-all shrink-0"
+                                >
+                                  + Add
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                    );
-                  })()}
+                      );
+                    })()}
 
                   </div>
                   {/* END LEFT COLUMN */}
 
                   {/* RIGHT COLUMN: Amount, Payment Mode & Finalize */}
                   <div className="lg:col-span-5 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm lg:sticky lg:top-20">
-                  {/* 2. Total Amount (Auto-Calculated & Fixed) */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Total Bill Amount
-                    </label>
+                    {/* 2. Total Amount (Auto-Calculated & Fixed) */}
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-bold text-[#283B3D]">
+                        Total Bill Amount
+                      </label>
 
-                    <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center">
-                      <span className="text-xl font-token font-black text-[#283B3D]">
-                        ₹{Number(billAmount || 0).toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 3. Payment Mode Selector with Udhaar / Khata Support (BRD FR-712) */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Payment Mode
-                    </label>
-
-                    {/* Mobile: Compact Dropdown */}
-                    <div className="sm:hidden relative">
-                      <select
-                        value={billPaymentMode}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setBillPaymentMode(val);
-                          if (val === 'PENDING') setBillPaidAmount('0');
-                        }}
-                        className="w-full appearance-none bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-3 pr-9 text-xs font-black text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
-                      >
-                        <option value="CASH">💵 Cash — Direct cash handed</option>
-                        <option value="UPI">📱 UPI / QR — GPay / PhonePe / Paytm</option>
-                        <option value="PENDING">⏳ Credit / Pay Later — 100% Ledger Due</option>
-                        <option value="PARTIAL">⚖️ Partial + Credit — Paid part, rest due</option>
-                      </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
-                        <ChevronDown className="w-4 h-4" />
+                      <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center">
+                        <span className="text-xl font-token font-black text-[#283B3D]">
+                          ₹{Number(billAmount || 0).toLocaleString('en-IN')}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Laptop / Desktop: Card Grid */}
-                    <div className="hidden sm:grid sm:grid-cols-2 gap-2">
-                      {[
-                        { id: 'CASH', label: 'Cash', icon: '💵', desc: 'Direct cash handed' },
-                        { id: 'UPI', label: 'UPI / QR', icon: '📱', desc: 'GPay / PhonePe / Paytm' },
-                        { id: 'PENDING', label: 'Credit (Pay Later)', icon: '⏳', desc: '100% Ledger Due' },
-                        { id: 'PARTIAL', label: 'Partial + Credit', icon: '⚖️', desc: 'Paid part, rest due' }
-                      ].map((mode) => (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          onClick={() => {
-                            setBillPaymentMode(mode.id);
-                            if (mode.id === 'PENDING') setBillPaidAmount('0');
+                    {/* 3. Payment Mode Selector with Udhaar / Khata Support (BRD FR-712) */}
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-bold text-[#283B3D]">
+                        Payment Mode
+                      </label>
+
+                      {/* Mobile: Compact Dropdown */}
+                      <div className="sm:hidden relative">
+                        <select
+                          value={billPaymentMode}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setBillPaymentMode(val);
+                            if (val === 'PENDING') setBillPaidAmount('0');
                           }}
-                          className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${billPaymentMode === mode.id
+                          className="w-full appearance-none bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-3 pr-9 text-xs font-black text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                        >
+                          <option value="CASH">💵 Cash — Direct cash handed</option>
+                          <option value="UPI">📱 UPI / QR — GPay / PhonePe / Paytm</option>
+                          <option value="PENDING">⏳ Credit / Pay Later — 100% Ledger Due</option>
+                          <option value="PARTIAL">⚖️ Partial + Credit — Paid part, rest due</option>
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
+                          <ChevronDown className="w-4 h-4" />
+                        </div>
+                      </div>
+
+                      {/* Laptop / Desktop: Card Grid */}
+                      <div className="hidden sm:grid sm:grid-cols-2 gap-2">
+                        {[
+                          { id: 'CASH', label: 'Cash', icon: '💵', desc: 'Direct cash handed' },
+                          { id: 'UPI', label: 'UPI / QR', icon: '📱', desc: 'GPay / PhonePe / Paytm' },
+                          { id: 'PENDING', label: 'Credit (Pay Later)', icon: '⏳', desc: '100% Ledger Due' },
+                          { id: 'PARTIAL', label: 'Partial + Credit', icon: '⚖️', desc: 'Paid part, rest due' }
+                        ].map((mode) => (
+                          <button
+                            key={mode.id}
+                            type="button"
+                            onClick={() => {
+                              setBillPaymentMode(mode.id);
+                              if (mode.id === 'PENDING') setBillPaidAmount('0');
+                            }}
+                            className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${billPaymentMode === mode.id
                               ? 'bg-emerald-50/70 border-emerald-600 ring-1 ring-emerald-500 shadow-xs'
                               : 'bg-white border-[#DCE9E3] hover:bg-slate-50'
-                            }`}
-                        >
-                          <span className="text-base block mb-0.5">{mode.icon}</span>
-                          <span className={`text-xs font-black block ${billPaymentMode === mode.id ? 'text-emerald-800' : 'text-[#283B3D]'}`}>
-                            {mode.label}
-                          </span>
-                          <span className="text-[10px] text-slate-400 block leading-tight mt-0.5">
-                            {mode.desc}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                              }`}
+                          >
+                            <span className="text-base block mb-0.5">{mode.icon}</span>
+                            <span className={`text-xs font-black block ${billPaymentMode === mode.id ? 'text-emerald-800' : 'text-[#283B3D]'}`}>
+                              {mode.label}
+                            </span>
+                            <span className="text-[10px] text-slate-400 block leading-tight mt-0.5">
+                              {mode.desc}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
 
-                    {/* Partial Payment Calculation Breakdown */}
-                    {billPaymentMode === 'PARTIAL' && (
-                      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-amber-900">Partial Payment Breakdown:</span>
-                          <span className="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
-                            Auto-adds to Khata Ledger
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                              Amount Paid Now (₹) *
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              max={Number(billAmount) || 0}
-                              placeholder="0"
-                              value={billPaidAmount}
-                              onChange={(e) => setBillPaidAmount(e.target.value)}
-                              className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                              required
-                            />
+                      {/* Partial Payment Calculation Breakdown */}
+                      {billPaymentMode === 'PARTIAL' && (
+                        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-black text-amber-900">Partial Payment Breakdown:</span>
+                            <span className="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
+                              Auto-adds to Khata Ledger
+                            </span>
                           </div>
-                          <div>
-                            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                              Pending Balance (Khata Due)
-                            </label>
-                            <div className="w-full bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-black text-rose-700 flex items-center justify-between">
-                              <span>₹{Math.max(0, (Number(billAmount) || 0) - (Number(billPaidAmount) || 0)).toLocaleString('en-IN')}</span>
-                              <span className="text-[9px] uppercase font-bold text-rose-500">Khata Due</span>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                                Amount Paid Now (₹) *
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                max={Number(billAmount) || 0}
+                                placeholder="0"
+                                value={billPaidAmount}
+                                onChange={(e) => setBillPaidAmount(e.target.value)}
+                                className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                required
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                                Pending Balance (Khata Due)
+                              </label>
+                              <div className="w-full bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-black text-rose-700 flex items-center justify-between">
+                                <span>₹{Math.max(0, (Number(billAmount) || 0) - (Number(billPaidAmount) || 0)).toLocaleString('en-IN')}</span>
+                                <span className="text-[9px] uppercase font-bold text-rose-500">Khata Due</span>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Full Udhaar Alert */}
-                    {billPaymentMode === 'PENDING' && (
-                      <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span>
-                          Full bill amount of <strong>₹{Number(billAmount || 0).toLocaleString('en-IN')}</strong> will be added to <strong>{activeBillingToken.customerName}</strong>&apos;s Khata ledger.
+                      {/* Full Udhaar Alert */}
+                      {billPaymentMode === 'PENDING' && (
+                        <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                          <span>
+                            Full bill amount of <strong>₹{Number(billAmount || 0).toLocaleString('en-IN')}</strong> will be added to <strong>{activeBillingToken.customerName}</strong>&apos;s Khata ledger.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 4. Optional Remark / Bill Note */}
+                    <div className="space-y-1">
+                      <label className="block text-xs font-bold text-[#283B3D]">
+                        Customer / Billing Note (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Paid online, ₹50 balance remaining next time"
+                        value={billNotes}
+                        onChange={(e) => setBillNotes(e.target.value)}
+                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                      />
+                    </div>
+
+                    {/* Actions: Save & Complete vs Skip (₹0) */}
+                    <div className="pt-2 space-y-2">
+                      <button
+                        type="submit"
+                        className="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 text-center"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
+                        <span className="leading-snug">
+                          {(() => {
+                            if (!isGroupBooking) return 'Save Billing & Mark Complete';
+                            if (billingScope === 'SINGLE') return 'Save Billing for 1 Member & Complete';
+                            if (billingScope === 'PARTIAL') return `Save Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
+                            return `Save Billing for Full Group (${totalGroupCount}) & Complete`;
+                          })()}
                         </span>
-                      </div>
-                    )}
-                  </div>
+                      </button>
 
-                  {/* 4. Optional Remark / Bill Note */}
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Customer / Billing Note (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Paid online, ₹50 balance remaining next time"
-                      value={billNotes}
-                      onChange={(e) => setBillNotes(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-
-                  {/* Actions: Save & Complete vs Skip (₹0) */}
-                  <div className="pt-2 space-y-2">
-                    <button
-                      type="submit"
-                      className="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 text-center"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
-                      <span className="leading-snug">
+                      <button
+                        type="button"
+                        onClick={() => handleFinalizeService({ skipBilling: true })}
+                        className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
+                      >
                         {(() => {
-                          if (!isGroupBooking) return 'Save Billing & Mark Complete';
-                          if (billingScope === 'SINGLE') return 'Save Billing for 1 Member & Complete';
-                          if (billingScope === 'PARTIAL') return `Save Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
-                          return `Save Billing for Full Group (${totalGroupCount}) & Complete`;
+                          if (!isGroupBooking) return "Skip Billing (Complete without Bill / ₹0)";
+                          if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (${Math.max(0, totalGroupCount - 1)} Remaining)`;
+                          if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (${Math.max(0, totalGroupCount - partialSelectedCount)} Remaining)`;
+                          return `Skip Billing for Full Group (${totalGroupCount} Persons)`;
                         })()}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleFinalizeService({ skipBilling: true })}
-                      className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
-                    >
-                      {(() => {
-                        if (!isGroupBooking) return "Skip Billing (Complete without Bill / ₹0)";
-                        if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (${Math.max(0, totalGroupCount - 1)} Remaining)`;
-                        if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (${Math.max(0, totalGroupCount - partialSelectedCount)} Remaining)`;
-                        return `Skip Billing for Full Group (${totalGroupCount} Persons)`;
-                      })()}
-                    </button>
-                  </div>
+                      </button>
+                    </div>
                   </div>
                   {/* END RIGHT COLUMN */}
                 </div>
@@ -11081,8 +11062,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setTempCapInput(preset)}
                           className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${tempCapInput === preset
-                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                              : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                            : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                             }`}
                         >
                           {preset}
@@ -11266,8 +11247,8 @@ export default function MerchantDashboardPage() {
                         type="button"
                         onClick={() => setEditWeeklyOff(day)}
                         className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border text-center ${editWeeklyOff === day
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                          : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
                           }`}
                       >
                         {day === 'None' ? '7 Days' : day.slice(0, 3)}
@@ -11323,8 +11304,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setEditAvgWaitMin(num)}
                           className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${editAvgWaitMin === num
-                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                              : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                            : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
                             }`}
                         >
                           {num}m
@@ -11465,8 +11446,8 @@ export default function MerchantDashboardPage() {
                       type="button"
                       onClick={() => setUnservedResolution('EXPIRE')}
                       className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${unservedResolution === 'EXPIRE'
-                          ? 'bg-white border-[#176B65] shadow-2xs'
-                          : 'bg-white/60 border-amber-200 hover:bg-white'
+                        ? 'bg-white border-[#176B65] shadow-2xs'
+                        : 'bg-white/60 border-amber-200 hover:bg-white'
                         }`}
                     >
                       <input
@@ -11489,8 +11470,8 @@ export default function MerchantDashboardPage() {
                       type="button"
                       onClick={() => setUnservedResolution('NO_SHOW')}
                       className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${unservedResolution === 'NO_SHOW'
-                          ? 'bg-white border-[#176B65] shadow-2xs'
-                          : 'bg-white/60 border-amber-200 hover:bg-white'
+                        ? 'bg-white border-[#176B65] shadow-2xs'
+                        : 'bg-white/60 border-amber-200 hover:bg-white'
                         }`}
                     >
                       <input
@@ -11620,8 +11601,8 @@ export default function MerchantDashboardPage() {
                       <Star
                         key={s}
                         className={`w-3 h-3 ${s <= replyingToReview.rating
-                            ? 'fill-amber-400 text-amber-500'
-                            : 'fill-slate-200 text-slate-300'
+                          ? 'fill-amber-400 text-amber-500'
+                          : 'fill-slate-200 text-slate-300'
                           }`}
                       />
                     ))}
@@ -11920,8 +11901,8 @@ export default function MerchantDashboardPage() {
                         type="button"
                         onClick={() => setBroadcastDelayMinutes(mins)}
                         className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors ${broadcastDelayMinutes === mins
-                            ? 'bg-[#176B65] text-white border-[#176B65]'
-                            : 'bg-white hover:bg-slate-100 text-[#283B3D] border-[#DCE9E3]'
+                          ? 'bg-[#176B65] text-white border-[#176B65]'
+                          : 'bg-white hover:bg-slate-100 text-[#283B3D] border-[#DCE9E3]'
                           }`}
                       >
                         {mins === 0 ? '0m' : `+${mins}m`}
@@ -11953,10 +11934,10 @@ export default function MerchantDashboardPage() {
                     📱 Live Customer Pass Preview:
                   </span>
                   <div className={`p-3.5 rounded-2xl border text-xs shadow-xs ${broadcastSeverity === 'CRITICAL'
-                      ? 'bg-rose-50 border-rose-300 text-rose-950'
-                      : broadcastSeverity === 'INFO'
-                        ? 'bg-teal-50 border-teal-300 text-teal-950'
-                        : 'bg-amber-50 border-amber-300 text-amber-950'
+                    ? 'bg-rose-50 border-rose-300 text-rose-950'
+                    : broadcastSeverity === 'INFO'
+                      ? 'bg-teal-50 border-teal-300 text-teal-950'
+                      : 'bg-amber-50 border-amber-300 text-amber-950'
                     }`}>
                     <div className="flex items-center gap-2 mb-1">
                       <Radio className="w-3.5 h-3.5 animate-pulse text-amber-600" />
@@ -12164,8 +12145,8 @@ export default function MerchantDashboardPage() {
                       <div
                         key={srv.id || idx}
                         className={`p-3 sm:p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${srv.active
-                            ? 'bg-white border-[#DCE9E3] hover:border-[#176B65]'
-                            : 'bg-slate-50/70 border-slate-200 opacity-60'
+                          ? 'bg-white border-[#DCE9E3] hover:border-[#176B65]'
+                          : 'bg-slate-50/70 border-slate-200 opacity-60'
                           }`}
                       >
                         <div className="flex items-center gap-3">
@@ -12201,8 +12182,8 @@ export default function MerchantDashboardPage() {
                             type="button"
                             onClick={() => handleToggleService(srv.id)}
                             className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-colors cursor-pointer ${srv.active
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-slate-100 text-slate-500 border-slate-200'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-slate-100 text-slate-500 border-slate-200'
                               }`}
                           >
                             {srv.active ? 'Active' : 'Disabled'}
@@ -12288,11 +12269,10 @@ export default function MerchantDashboardPage() {
 
               {/* Feedback Alert */}
               {photoFeedbackMsg && (
-                <div className={`mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${
-                  photoFeedbackMsg.startsWith('⚠️')
+                <div className={`mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${photoFeedbackMsg.startsWith('⚠️')
                     ? 'bg-amber-50 border-amber-200 text-amber-900'
                     : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                }`}>
+                  }`}>
                   <span>{photoFeedbackMsg}</span>
                   <button
                     type="button"
@@ -12556,8 +12536,8 @@ export default function MerchantDashboardPage() {
                         setWhatsappCustomText(getWhatsAppMessageText(whatsappTargetCustomer, tpl.id));
                       }}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${whatsappMessagePreset === tpl.id
-                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                          : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
+                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                        : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
                         }`}
                     >
                       <div className="text-xs font-black">{tpl.label}</div>
@@ -12767,8 +12747,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => handleToggleStationActive(st.id)}
                           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${st.active
-                              ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
-                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+                            ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
                             }`}
                         >
                           {st.active ? 'Mark On Leave' : 'Mark Active'}
@@ -12853,8 +12833,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setKhataEntryType('PAYMENT')}
                   className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${khataEntryType === 'PAYMENT'
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   🟢 Payment Received
@@ -12863,8 +12843,8 @@ export default function MerchantDashboardPage() {
                   type="button"
                   onClick={() => setKhataEntryType('CREDIT')}
                   className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${khataEntryType === 'CREDIT'
-                      ? 'bg-rose-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   🔴 Credit / Due Added
@@ -12937,8 +12917,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setKhataEntryMode(m.id)}
                           className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${khataEntryMode === m.id
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-1 ring-emerald-500'
-                              : 'bg-white border-[#DCE9E3] text-[#283B3D]'
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-1 ring-emerald-500'
+                            : 'bg-white border-[#DCE9E3] text-[#283B3D]'
                             }`}
                         >
                           <span>{m.icon}</span>
@@ -13322,8 +13302,8 @@ export default function MerchantDashboardPage() {
                           setPinError('');
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border shrink-0 ${isSelected
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-slate-50 text-[#283B3D] border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                          : 'bg-slate-50 text-[#283B3D] border-slate-200 hover:bg-slate-100'
                           }`}
                       >
                         <span className={`w-2 h-2 rounded-full ${st.status === 'ON_DUTY' ? 'bg-emerald-400 animate-pulse' : st.status === 'ON_BREAK' ? 'bg-amber-400' : 'bg-slate-300'}`} />
@@ -13340,8 +13320,8 @@ export default function MerchantDashboardPage() {
                       setPinError('');
                     }}
                     className={`px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border shrink-0 ${pinTargetStaff === 'OWNER'
-                        ? 'bg-[#283B3D] text-white border-[#283B3D] shadow-xs'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[#283B3D] text-white border-[#283B3D] shadow-xs'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                       }`}
                   >
                     👑 Owner
@@ -13400,8 +13380,8 @@ export default function MerchantDashboardPage() {
                       <div
                         key={idx}
                         className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black font-mono transition-all border-2 ${isFilled
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs scale-105'
-                            : 'bg-[#F3F1E9]/70 text-slate-300 border-[#DCE9E3]'
+                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs scale-105'
+                          : 'bg-[#F3F1E9]/70 text-slate-300 border-[#DCE9E3]'
                           }`}
                       >
                         {isFilled ? '●' : '○'}
@@ -13507,8 +13487,8 @@ export default function MerchantDashboardPage() {
                   disabled={pinInput.length !== 4}
                   onClick={handleVerifyAndExecutePin}
                   className={`w-full py-2.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 ${pinInput.length === 4
-                      ? 'bg-[#176B65] hover:bg-[#125550] text-white shadow-teal-900/20'
-                      : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    ? 'bg-[#176B65] hover:bg-[#125550] text-white shadow-teal-900/20'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                 >
                   <Check className="w-4 h-4" />
@@ -13796,8 +13776,8 @@ export default function MerchantDashboardPage() {
                               <Star
                                 key={s}
                                 className={`w-5 h-5 ${s <= review.rating
-                                    ? 'fill-amber-400 text-amber-500'
-                                    : 'fill-slate-200 text-slate-300'
+                                  ? 'fill-amber-400 text-amber-500'
+                                  : 'fill-slate-200 text-slate-300'
                                   }`}
                               />
                             ))}
@@ -13857,8 +13837,8 @@ export default function MerchantDashboardPage() {
                                 <div
                                   key={rep.id || rIdx}
                                   className={`p-2.5 rounded-xl text-xs space-y-0.5 border ${isMerch
-                                      ? 'bg-white border-[#DCE9E3] text-[#283B3D]'
-                                      : 'bg-amber-50/80 border-amber-200 text-amber-950'
+                                    ? 'bg-white border-[#DCE9E3] text-[#283B3D]'
+                                    : 'bg-amber-50/80 border-amber-200 text-amber-950'
                                     }`}
                                 >
                                   <div className="flex items-center justify-between text-[10px]">
