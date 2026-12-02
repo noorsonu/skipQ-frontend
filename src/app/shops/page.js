@@ -782,97 +782,10 @@ function ShopsDirectoryContent() {
         {addressPanelOpen && (
           <div className="pt-3 border-t border-[#DCE9E3] space-y-3">
             {/* Direct Quick Search Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Quick search: Pincode, Mohalla, City, or Full Address..."
-                  value={addrLocalityOrPincode}
-                  onChange={(e) => {
-                    editSourceRef.current = 'quick';
-                    cityManualRef.current = false;
-                    const val = e.target.value;
-                    setAddrLocalityOrPincode(val);
-                    if (!val.trim()) {
-                      setAddrSuggestions([]);
-                      setAddrMismatchError('');
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleApplyDirectAddress();
-                    }
-                  }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-9 pr-8 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-                {addrLocalityOrPincode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddrLocalityOrPincode('');
-                      setAddrSuggestions([]);
-                      setAddrMismatchError('');
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    aria-label="Clear quick search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={handleApplyDirectAddress}
-                disabled={searchingAddr || (!addrState.trim() && !addrCity.trim() && !addrPincode.trim() && !addrMohalla.trim() && !addrLocalityOrPincode.trim())}
-                className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-xs font-black cursor-pointer transition-all shrink-0"
-              >
-                {searchingAddr ? 'Searching...' : 'Find Shops'}
-              </button>
-            </div>
-
-            {/* Instant Live Dropdown right under Quick Search (Swiggy/Zomato style) */}
-            {addrLocalityOrPincode.trim().length > 0 && (
-              <div className="rounded-xl border border-[#DCE9E3] bg-[#F8FAF9] overflow-hidden">
-                {searchingAddr || pincodeLoading ? (
-                  <p className="px-3 py-2.5 text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
-                ) : !addrMismatchError && addrSuggestions.length > 0 ? (
-                  <div className="divide-y divide-[#DCE9E3]">
-                    {addrSuggestions.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        onClick={() => handleSelectAddressLocation(loc)}
-                        className="w-full px-3 py-2.5 hover:bg-[#DCE9E3]/50 text-left transition-all cursor-pointer flex items-center justify-between gap-2"
-                      >
-                        <div className="flex items-start gap-2 min-w-0">
-                          <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
-                          <div className="min-w-0">
-                            <span className="text-xs font-bold text-[#283B3D] block truncate">
-                              {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
-                            </span>
-                            <span className="text-[10px] text-slate-500 block truncate">
-                              {loc.displayName}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-black text-[#176B65] shrink-0">Select</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : !addrMismatchError ? (
-                  <p className="px-3 py-2 text-[11px] text-slate-500 font-medium">
-                    No exact area found for &quot;{addrLocalityOrPincode.trim()}&quot;. Try a nearby landmark or pincode.
-                  </p>
-                ) : null}
-              </div>
-            )}
-
-            {/* Header for Structured Fields + 1-Tap Clear All */}
+            {/* Header for Address Details + 1-Tap Clear All */}
             <div className="flex items-center justify-between pt-1">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Or Enter Address Details
+                Enter Address Details
               </span>
               {(addrState || addrCity || addrPincode || addrMohalla || addrLocalityOrPincode) && (
                 <button
@@ -1053,6 +966,15 @@ function ShopsDirectoryContent() {
                 )}
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={handleApplyDirectAddress}
+              disabled={searchingAddr || !!addrMismatchError || (!addrState.trim() && !addrCity.trim() && !addrPincode.trim() && !addrMohalla.trim())}
+              className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-xs font-black cursor-pointer transition-all"
+            >
+              {searchingAddr ? 'Searching...' : 'Find Shops'}
+            </button>
 
             {/* Matching Locations List for Structured Fields (when Quick Search is empty) */}
             {!addrLocalityOrPincode.trim() && (
