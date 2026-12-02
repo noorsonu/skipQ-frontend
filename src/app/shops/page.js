@@ -830,6 +830,11 @@ function ShopsDirectoryContent() {
                   value={addrCity}
                   onChange={(e) => {
                     setAddrLocalityOrPincode('');
+                    setAddrPincode('');
+                    setAddrMohalla('');
+                    setAddrMismatchError('');
+                    setResolvedPinInfo(null);
+                    setAddrSuggestions([]);
                     setAddrCity(e.target.value);
                   }}
                   className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
@@ -845,6 +850,13 @@ function ShopsDirectoryContent() {
                   value={addrState}
                   onChange={(e) => {
                     setAddrLocalityOrPincode('');
+                    setAddrPincode('');
+                    setAddrCity('');
+                    setAddrMohalla('');
+                    setCityLocalities([]);
+                    setAddrSuggestions([]);
+                    setAddrMismatchError('');
+                    setResolvedPinInfo(null);
                     setAddrState(e.target.value);
                   }}
                   className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
