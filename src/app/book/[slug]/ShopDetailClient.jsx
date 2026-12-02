@@ -1807,9 +1807,48 @@ export default function ShopDetailClient() {
           </div>
         </div>
 
-        {/* Right Side: Token Booking Form (Or Shopkeeper Block Notice) */}
+        {/* Right Side: Token Booking Form (Or Closed/Break/Shopkeeper Notice) */}
         <div className="md:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-[#DCE9E3] shadow-md space-y-6">
-          {userRole === 'MERCHANT' ? (
+          {(isShopClosed || isShopBreak || !isAcceptingTokens) && userRole !== 'MERCHANT' ? (
+            <div className="text-center py-10 space-y-5">
+              <div className={`w-16 h-16 rounded-3xl flex items-center justify-center mx-auto shadow-xs border ${
+                isShopClosed
+                  ? 'bg-rose-50 text-rose-600 border-rose-200'
+                  : 'bg-amber-50 text-amber-600 border-amber-200'
+              }`}>
+                <Clock className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-2">
+                <span className={`text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full border ${
+                  isShopClosed
+                    ? 'text-rose-700 bg-rose-50 border-rose-200'
+                    : 'text-amber-700 bg-amber-50 border-amber-200'
+                }`}>
+                  {isShopClosed ? 'Shop Closed' : 'Counter on Break'}
+                </span>
+                <h2 className="text-2xl font-black text-[#283B3D]">
+                  {isShopClosed ? `${shop?.name || 'This Shop'} is Currently Closed` : `${shop?.name || 'This Shop'} is on a Short Break`}
+                </h2>
+                <p className="text-xs text-[#283B3D]/70 font-medium max-w-md mx-auto leading-relaxed">
+                  {isShopClosed
+                    ? 'Token generation is closed right now. Please check back when the shopkeeper opens the counter, or explore other nearby open shops.'
+                    : 'The shopkeeper has temporarily paused the queue for a break. Token booking will automatically resume once the counter reopens.'}
+                </p>
+              </div>
+
+              <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+                <Link
+                  href="/shops"
+                  className="w-full py-3.5 px-6 rounded-2xl bg-[#176B65] hover:bg-[#135954] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Store className="w-4 h-4 text-[#DCE9E3]" />
+                  <span>Explore Open Shops</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          ) : userRole === 'MERCHANT' ? (
             <div className="text-center py-10 space-y-5">
               <div className="w-16 h-16 rounded-3xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center mx-auto shadow-xs border border-[#176B65]/20">
                 <Store className="w-8 h-8" />
