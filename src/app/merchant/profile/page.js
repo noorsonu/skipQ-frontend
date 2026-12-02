@@ -252,10 +252,11 @@ export default function MerchantProfilePage() {
       return;
     }
     const q = shopAddress.trim();
-    if (q.length < 3 && shopPincode.length !== 6) {
+    if (q.length < 2 && shopPincode.length !== 6) {
       setMapSuggestions([]);
       return;
     }
+    let cancelled = false;
     const timer = setTimeout(async () => {
       try {
         const res = await searchLocations({
@@ -264,12 +265,15 @@ export default function MerchantProfilePage() {
           state: shopState.trim(),
           pincode: shopPincode.trim()
         });
-        setMapSuggestions(res.slice(0, 4));
+        if (!cancelled) setMapSuggestions(res.slice(0, 6));
       } catch (e) {
-        setMapSuggestions([]);
+        if (!cancelled) setMapSuggestions([]);
       }
-    }, 450);
-    return () => clearTimeout(timer);
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [shopAddress, shopCity, shopState, shopPincode, pinMismatchError, isEditing]);
 
   // Save General Profile & Shop Details (Name, Category, Address, Cap, etc.)
@@ -962,6 +966,9 @@ export default function MerchantProfilePage() {
                           >
                             <span className="text-[11px] font-bold text-[#283B3D] block truncate">
                               {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block truncate">
+                              {loc.displayName}
                             </span>
                           </button>
                         ))}

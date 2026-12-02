@@ -247,24 +247,75 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
   if (parts.length <= 1) return [];
 
   const q = parts.join(', ');
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`;
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' }
-  });
-  if (!res.ok) return [];
-  const data = await res.json();
-  if (!Array.isArray(data)) return [];
+  const photonParts = [query, city, state, pincode]
+    .map((p) => (p || '').trim())
+    .filter(Boolean);
+  const photonQ = photonParts.join(' ');
 
-  return data.map((item) => {
-    const parsed = extractAddressParts(item.address || {}, item.display_name || '');
-    return {
-      id: String(item.place_id || `${item.lat}-${item.lon}`),
-      displayName: item.display_name || parsed.fullAddress,
-      lat: Number(Number(item.lat).toFixed(6)),
-      lng: Number(Number(item.lon).toFixed(6)),
-      ...parsed
-    };
-  });
+  const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`;
+  const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(photonQ)}&limit=6&lang=en&bbox=68.1,6.5,97.4,35.5`;
+
+  const [nomRes, phoRes] = await Promise.allSettled([
+    fetch(nominatimUrl, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : [])),
+    fetch(photonUrl, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null))
+  ]);
+
+  const combined = [];
+  const seen = new Set();
+  const pushUnique = (item) => {
+    if (!item || !item.lat || !item.lng) return;
+    const key = `${item.lat.toFixed(3)}|${item.lng.toFixed(3)}|${(item.locality || item.city || '').toLowerCase()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    combined.push(item);
+  };
+
+  // 1. Photon prefix-autocomplete results (best for partial typing like "han", "ram", "gom")
+  if (phoRes.status === 'fulfilled' && Array.isArray(phoRes.value?.features)) {
+    for (const f of phoRes.value.features) {
+      const coords = f?.geometry?.coordinates;
+      const p = f?.properties || {};
+      if (!Array.isArray(coords) || coords.length < 2) continue;
+      const lng = Number(Number(coords[0]).toFixed(6));
+      const lat = Number(Number(coords[1]).toFixed(6));
+      const locName = p.name || p.suburb || p.locality || p.district || p.street || '';
+      const resolvedCity = p.city || p.county || p.state_district || '';
+      const resolvedState = p.state || '';
+      const resolvedPin = p.postcode || '';
+      if (city.trim() && resolvedCity && !isLocationFieldMatch(city, resolvedCity)) {
+        continue;
+      }
+      const dispParts = [locName, p.street && p.street !== locName ? p.street : '', resolvedCity, resolvedState, resolvedPin].filter(Boolean);
+      const displayName = dispParts.join(', ');
+      pushUnique({
+        id: `pho-${p.osm_id || `${lat}-${lng}`}`,
+        displayName,
+        lat,
+        lng,
+        locality: locName,
+        city: resolvedCity,
+        state: resolvedState,
+        pincode: resolvedPin,
+        fullAddress: displayName
+      });
+    }
+  }
+
+  // 2. Nominatim exact/structured results
+  if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+    for (const item of nomRes.value) {
+      const parsed = extractAddressParts(item.address || {}, item.display_name || '');
+      pushUnique({
+        id: String(item.place_id || `${item.lat}-${item.lon}`),
+        displayName: item.display_name || parsed.fullAddress,
+        lat: Number(Number(item.lat).toFixed(6)),
+        lng: Number(Number(item.lon).toFixed(6)),
+        ...parsed
+      });
+    }
+  }
+
+  return combined.slice(0, 6);
 }
 
 export function calculateHaversineKm(lat1, lng1, lat2, lng2) {

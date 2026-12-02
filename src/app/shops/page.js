@@ -264,7 +264,7 @@ function ShopsDirectoryContent() {
     setAddrMismatchError('');
     setLocationError('');
 
-    if (quickTrim.length < 3) return;
+    if (quickTrim.length < 2) return;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
