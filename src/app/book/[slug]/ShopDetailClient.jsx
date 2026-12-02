@@ -938,9 +938,9 @@ export default function ShopDetailClient() {
 
   const rawShopStatus = String(shop?.status || 'OPEN').toUpperCase();
   const rawSessionStatus = String(shop?.sessionStatus || '').toUpperCase();
-  const isShopClosed = rawShopStatus === 'CLOSED' || rawSessionStatus === 'CLOSED';
+  const isShopClosed = rawShopStatus === 'CLOSED';
   const isShopBreak = !isShopClosed && (rawShopStatus === 'PAUSED' || rawShopStatus === 'BREAK' || rawSessionStatus === 'PAUSED');
-  const isAcceptingTokens = !isShopClosed && !isShopBreak && shop?.acceptingTokens !== false;
+  const isAcceptingTokens = !isShopClosed && !isShopBreak && (rawShopStatus === 'OPEN' || rawShopStatus === 'BUSY' || shop?.acceptingTokens !== false);
   const displayStatusLabel = isShopClosed ? 'CLOSED' : isShopBreak ? 'BREAK' : (rawShopStatus || 'OPEN');
   const statusBadgeClass = isShopClosed
     ? 'bg-rose-600 text-white'
