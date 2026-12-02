@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi } from '@/lib/api';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { enforceCleanSlate } from '@/lib/storageSync';
-import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, formatDistance } from '@/lib/location';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, formatDistance } from '@/lib/location';
 
 // Standard business categories with full aliases so home page & query params match perfectly
 const CATEGORIES = [
@@ -121,6 +121,8 @@ function ShopsDirectoryContent() {
   const [addrSuggestions, setAddrSuggestions] = useState([]);
   const [searchingAddr, setSearchingAddr] = useState(false);
   const [pincodeLoading, setPincodeLoading] = useState(false);
+  const [addrMismatchError, setAddrMismatchError] = useState('');
+  const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
 
   useEffect(() => {
     setCatPage(1);
@@ -156,35 +158,53 @@ function ShopsDirectoryContent() {
     }
   }, [searchParams]);
 
-  // Auto-fill State & City when a 6-digit Pincode is entered
+  // Auto-fill State & City from 6-digit Pincode + validate mismatch if City was already typed
   useEffect(() => {
     if (!addressPanelOpen) return;
     const pinFromQuick = /^\d{6}$/.test(addrLocalityOrPincode.trim()) ? addrLocalityOrPincode.trim() : '';
     const pin = addrPincode.length === 6 ? addrPincode : pinFromQuick;
-    if (pin.length !== 6) return;
+    if (pin.length !== 6) {
+      setResolvedPinInfo(null);
+      setAddrMismatchError('');
+      return;
+    }
 
     let cancelled = false;
     (async () => {
       setPincodeLoading(true);
       try {
         const info = await lookupIndianPincode(pin);
-        if (!cancelled && info) {
-          if (info.state) setAddrState(info.state);
-          if (info.city) setAddrCity(info.city);
-          if (!addrPincode) setAddrPincode(info.pincode);
-          if (info.coords) {
-            const pinSuggestions = (info.localities || []).slice(0, 4).map((locName, idx) => ({
-              id: `pin-${info.pincode}-${idx}`,
-              displayName: `${locName}, ${info.city}, ${info.state} ${info.pincode}`,
-              lat: info.coords.lat,
-              lng: info.coords.lng,
-              state: info.state,
-              city: info.city,
-              pincode: info.pincode,
-              locality: locName
-            }));
-            if (pinSuggestions.length > 0) setAddrSuggestions(pinSuggestions);
-          }
+        if (cancelled) return;
+        if (!info) {
+          setResolvedPinInfo(null);
+          setAddrMismatchError(`Pincode ${pin} is invalid or not found. Please enter a valid 6-digit pincode.`);
+          setAddrSuggestions([]);
+          return;
+        }
+        setResolvedPinInfo(info);
+
+        if (addrCity.trim() && info.city && !isLocationFieldMatch(addrCity, info.city)) {
+          setAddrMismatchError(`Pincode ${pin} belongs to ${info.city}, ${info.state} — it does not match "${addrCity.trim()}".`);
+          setAddrSuggestions([]);
+          return;
+        }
+
+        setAddrMismatchError('');
+        if (info.state) setAddrState(info.state);
+        if (info.city) setAddrCity(info.city);
+        if (!addrPincode) setAddrPincode(info.pincode);
+        if (info.coords) {
+          const pinSuggestions = (info.localities || []).slice(0, 4).map((locName, idx) => ({
+            id: `pin-${info.pincode}-${idx}`,
+            displayName: `${locName}, ${info.city}, ${info.state} ${info.pincode}`,
+            lat: info.coords.lat,
+            lng: info.coords.lng,
+            state: info.state,
+            city: info.city,
+            pincode: info.pincode,
+            locality: locName
+          }));
+          if (pinSuggestions.length > 0) setAddrSuggestions(pinSuggestions);
         }
       } finally {
         if (!cancelled) setPincodeLoading(false);
@@ -192,13 +212,13 @@ function ShopsDirectoryContent() {
     })();
 
     return () => { cancelled = true; };
-  }, [addrPincode, addrLocalityOrPincode, addressPanelOpen]);
+  }, [addrPincode, addrLocalityOrPincode, addrCity, addressPanelOpen]);
 
-  // Auto-fill State when City is typed (and State is empty)
+  // Auto-fill State automatically whenever City is typed
   useEffect(() => {
     if (!addressPanelOpen) return;
     const cityTrim = addrCity.trim();
-    if (cityTrim.length < 3 || addrState.trim()) return;
+    if (cityTrim.length < 3 || addrPincode.length === 6) return;
 
     const timer = setTimeout(async () => {
       try {
@@ -210,11 +230,11 @@ function ShopsDirectoryContent() {
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [addrCity, addrState, addressPanelOpen]);
+  }, [addrCity, addrPincode, addressPanelOpen]);
 
-  // Real-time debounced geocoding suggestions for Direct Search / State / City / Pincode / Mohalla
+  // Real-time debounced geocoding suggestions (only when there is no Pincode-City mismatch)
   useEffect(() => {
-    if (!addressPanelOpen) return;
+    if (!addressPanelOpen || addrMismatchError) return;
     const hasInput = addrState.trim() || addrCity.trim() || addrPincode.trim() || addrLocalityOrPincode.trim();
     if (!hasInput) {
       setAddrSuggestions([]);
@@ -239,9 +259,10 @@ function ShopsDirectoryContent() {
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [addrState, addrCity, addrPincode, addrLocalityOrPincode, addressPanelOpen]);
+  }, [addrState, addrCity, addrPincode, addrLocalityOrPincode, addrMismatchError, addressPanelOpen]);
 
   const handleApplyDirectAddress = async () => {
+    if (addrMismatchError) return;
     if (addrSuggestions.length > 0) {
       handleSelectAddressLocation(addrSuggestions[0]);
       return;
@@ -605,10 +626,30 @@ function ShopsDirectoryContent() {
               </div>
             </div>
 
+            {/* Pincode-City Mismatch Error + 1-Tap Fix */}
+            {addrMismatchError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-rose-700">⚠️ {addrMismatchError}</span>
+                {resolvedPinInfo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddrCity(resolvedPinInfo.city);
+                      setAddrState(resolvedPinInfo.state);
+                      setAddrMismatchError('');
+                    }}
+                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black cursor-pointer shrink-0"
+                  >
+                    Use {resolvedPinInfo.city}, {resolvedPinInfo.state}
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Real-Time Matching Locations List */}
             {searchingAddr || pincodeLoading ? (
               <p className="text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
-            ) : addrSuggestions.length > 0 ? (
+            ) : !addrMismatchError && addrSuggestions.length > 0 ? (
               <div className="space-y-1.5">
                 <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   Select Your Exact Area (10 km range):

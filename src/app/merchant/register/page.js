@@ -15,7 +15,7 @@ import OfficialBrandLogo from '@/components/OfficialBrandLogo';
 import { downloadStandeePoster } from '@/lib/standeeGenerator';
 import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi, authApi } from '@/lib/api';
-import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations } from '@/lib/location';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress } from '@/lib/location';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '@/lib/phoneAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
@@ -76,6 +76,10 @@ export default function MerchantRegisterPage() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsDetected, setGpsDetected] = useState(false);
   const [gpsError, setGpsError] = useState('');
+  const [regPinMismatchError, setRegPinMismatchError] = useState('');
+  const [regResolvedPinInfo, setRegResolvedPinInfo] = useState(null);
+  const [regPinLoading, setRegPinLoading] = useState(false);
+  const [regPlaceSuggestions, setRegPlaceSuggestions] = useState([]);
 
   // Step 3: Queue Settings
   const [avgWaitMin, setAvgWaitMin] = useState(12);
@@ -696,6 +700,93 @@ export default function MerchantRegisterPage() {
     setStep(2);
   };
 
+  // Auto-fill City & State from 6-digit Pincode + check mismatch on Step 2
+  useEffect(() => {
+    if (step !== 2) return;
+    if (shopPincode.length !== 6) {
+      setRegResolvedPinInfo(null);
+      setRegPinMismatchError('');
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      setRegPinLoading(true);
+      try {
+        const info = await lookupIndianPincode(shopPincode);
+        if (cancelled) return;
+        if (!info) {
+          setRegResolvedPinInfo(null);
+          setRegPinMismatchError(`Pincode ${shopPincode} is invalid or not found. Please enter a valid 6-digit pincode.`);
+          return;
+        }
+        setRegResolvedPinInfo(info);
+
+        if (shopCity.trim() && info.city && !isLocationFieldMatch(shopCity, info.city)) {
+          setRegPinMismatchError(`Pincode ${shopPincode} belongs to ${info.city}, ${info.state} — it does not match "${shopCity.trim()}".`);
+          return;
+        }
+
+        setRegPinMismatchError('');
+        if (info.city) setShopCity(info.city);
+        if (info.state) setShopState(info.state);
+        if (info.coords && !gpsDetected) {
+          setGpsCoords(info.coords);
+        }
+      } finally {
+        if (!cancelled) setRegPinLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [shopPincode, shopCity, step]);
+
+  // Auto-fill State when City is typed (without 6-digit pincode conflict)
+  useEffect(() => {
+    if (step !== 2) return;
+    const cityTrim = shopCity.trim();
+    if (cityTrim.length < 3 || shopPincode.length === 6) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchLocations({ city: cityTrim });
+        if (res.length > 0 && res[0].state) {
+          setShopState(res[0].state);
+        }
+      } catch (e) { }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [shopCity, shopPincode, step]);
+
+  // Real-time Maps place matching suggestions when typing Locality / Address
+  useEffect(() => {
+    if (step !== 2 || regPinMismatchError) {
+      setRegPlaceSuggestions([]);
+      return;
+    }
+    const q = shopLocality.trim() || address.trim();
+    if (q.length < 3 && shopPincode.length !== 6) {
+      setRegPlaceSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchLocations({
+          query: q,
+          state: shopState.trim(),
+          city: shopCity.trim(),
+          pincode: shopPincode.trim()
+        });
+        setRegPlaceSuggestions(results.slice(0, 4));
+      } catch (e) {
+        setRegPlaceSuggestions([]);
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [shopLocality, address, shopCity, shopState, shopPincode, regPinMismatchError, step]);
+
   // Detect Live GPS Location & Auto-Fill Address (State, City, Pincode, Locality)
   const handleDetectGps = async () => {
     setDetectingGps(true);
@@ -742,6 +833,19 @@ export default function MerchantRegisterPage() {
     if (!composedAddress) {
       alert('Please enter your complete shop address or detect live GPS.');
       return;
+    }
+
+    if (shopPincode.trim()) {
+      const pinCheck = await validatePincodeWithAddress({
+        pincode: shopPincode,
+        city: shopCity,
+        state: shopState
+      });
+      if (!pinCheck.valid) {
+        setRegPinMismatchError(pinCheck.error);
+        alert(pinCheck.error);
+        return;
+      }
     }
 
     const selectedCategoryObj = categoriesList.find(c => c.id === category);
@@ -1477,7 +1581,9 @@ export default function MerchantRegisterPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Pincode</label>
+                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">
+                  Pincode {regPinLoading && <span className="text-[#176B65]">(Resolving...)</span>}
+                </label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1500,6 +1606,62 @@ export default function MerchantRegisterPage() {
                 />
               </div>
             </div>
+
+            {/* Pincode-City Mismatch Error + 1-Tap Fix */}
+            {regPinMismatchError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-rose-700">⚠️ {regPinMismatchError}</span>
+                {regResolvedPinInfo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShopCity(regResolvedPinInfo.city);
+                      setShopState(regResolvedPinInfo.state);
+                      setRegPinMismatchError('');
+                    }}
+                    className="px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black cursor-pointer shrink-0"
+                  >
+                    Use {regResolvedPinInfo.city}, {regResolvedPinInfo.state}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Matching Maps / Area Suggestions */}
+            {!regPinMismatchError && regPlaceSuggestions.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Tap to match exact Maps location:
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {regPlaceSuggestions.map((loc) => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => {
+                        if (loc.state) setShopState(loc.state);
+                        if (loc.city) setShopCity(loc.city);
+                        if (loc.pincode) setShopPincode(loc.pincode);
+                        if (loc.locality) setShopLocality(loc.locality);
+                        if (loc.fullAddress) setAddress(loc.fullAddress);
+                        setGpsCoords({ lat: loc.lat, lng: loc.lng });
+                        setGpsDetected(true);
+                        setRegPlaceSuggestions([]);
+                      }}
+                      className="p-2 rounded-xl bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 border border-[#DCE9E3] hover:border-[#176B65] text-left transition-all cursor-pointer flex items-start gap-2"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-bold text-[#283B3D] block truncate">
+                          {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                        </span>
+                        <span className="text-[10px] text-slate-500 block truncate">{loc.displayName}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Street Address */}
             <div>

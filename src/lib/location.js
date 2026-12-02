@@ -140,6 +140,47 @@ export async function lookupIndianPincode(pincode) {
   return null;
 }
 
+export function isLocationFieldMatch(entered, actual) {
+  const a = String(entered || '').trim().toLowerCase();
+  const b = String(actual || '').trim().toLowerCase();
+  if (!a || !b) return true;
+  if (a === b || a.includes(b) || b.includes(a)) return true;
+  // Common Delhi NCR / Gurgaon aliases
+  if ((a.includes('delhi') && b.includes('delhi')) ||
+      ((a.includes('gurgaon') || a.includes('gurugram')) && (b.includes('gurgaon') || b.includes('gurugram'))) ||
+      ((a.includes('bengaluru') || a.includes('bangalore')) && (b.includes('bengaluru') || b.includes('bangalore')))) {
+    return true;
+  }
+  return false;
+}
+
+export async function validatePincodeWithAddress({ pincode, city = '', state = '' }) {
+  const cleanPin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
+  if (!cleanPin) return { valid: true, info: null };
+  if (cleanPin.length !== 6) {
+    return { valid: false, error: 'Please enter a valid 6-digit Pincode.', info: null };
+  }
+  const info = await lookupIndianPincode(cleanPin);
+  if (!info) {
+    return { valid: false, error: `Pincode ${cleanPin} was not found. Please check and enter a valid Indian pincode.`, info: null };
+  }
+  if (city.trim() && info.city && !isLocationFieldMatch(city, info.city)) {
+    return {
+      valid: false,
+      error: `Pincode ${cleanPin} belongs to ${info.city}, ${info.state} — it does not match "${city.trim()}".`,
+      info
+    };
+  }
+  if (state.trim() && info.state && !isLocationFieldMatch(state, info.state)) {
+    return {
+      valid: false,
+      error: `Pincode ${cleanPin} belongs to ${info.state} — it does not match "${state.trim()}".`,
+      info
+    };
+  }
+  return { valid: true, info };
+}
+
 export async function searchLocations({ query = '', state = '', city = '', pincode = '' } = {}) {
   const parts = [query, pincode, city, state, 'India']
     .map((p) => (p || '').trim())
