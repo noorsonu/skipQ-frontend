@@ -539,6 +539,7 @@ function ShopsDirectoryContent() {
     if (loc.state) setAddrState(loc.state);
     if (loc.pincode) setAddrPincode(loc.pincode);
     if (loc.locality) setAddrMohalla(loc.locality);
+    setAddrSuggestions([]);
     setAddrMismatchError('');
     const chosenLocality = loc.locality || addrMohalla.trim();
     const label = [chosenLocality, loc.city, loc.pincode || loc.state].filter(Boolean).slice(0, 3).join(', ') || loc.displayName;
