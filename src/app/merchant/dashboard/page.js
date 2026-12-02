@@ -4760,7 +4760,9 @@ export default function MerchantDashboardPage() {
 
               <p className="text-xs text-[#283B3D]/70 font-medium flex items-center gap-1.5 mt-1 flex-wrap">
                 <MapPin className="w-3.5 h-3.5 text-[#F2A15A] shrink-0" />
-                <span className="truncate max-w-[220px] sm:max-w-none">{activeShop?.zone ? `${activeShop.zone}, Lucknow` : 'Location Not Set'}</span>
+                <span className="truncate max-w-[220px] sm:max-w-none">
+                  {activeShop?.address || (activeShop?.city ? `${activeShop.city}${activeShop.state ? `, ${activeShop.state}` : ''}` : activeShop?.zone) || 'Location Not Set'}
+                </span>
                 <span>•</span>
                 <span className="text-slate-400 shrink-0">Prefix: {activeShop?.tokenPrefix || 'AK'}</span>
               </p>
@@ -7950,33 +7952,47 @@ export default function MerchantDashboardPage() {
 
                     <div className="space-y-1">
                       <label className="block text-xs font-bold text-[#283B3D]">
-                        Market / Zone
+                        City / Area
                       </label>
-                      <select
+                      <input
+                        type="text"
                         value={editZone}
                         onChange={(e) => setEditZone(e.target.value)}
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      >
-                        <option value="Hazratganj Main Market">Hazratganj Main Market</option>
-                        <option value="Aminabad Bazaar">Aminabad Bazaar</option>
-                        <option value="Alambagh Market">Alambagh Market</option>
-                        <option value="Gomti Nagar Commercial">Gomti Nagar Commercial</option>
-                        <option value="Indira Nagar">Indira Nagar</option>
-                        <option value="Chowk Old City">Chowk Old City</option>
-                        <option value="Charbagh Station Road">Charbagh Station Road</option>
-                      </select>
+                        placeholder="e.g. Deoria, Gurugram, New Delhi"
+                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                      />
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Shop Address & Landmark
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-xs font-bold text-[#283B3D]">
+                        Shop Address &amp; Landmark
+                      </label>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
+                            const coords = await getCurrentGpsPosition();
+                            const rev = await reverseGeocode(coords.lat, coords.lng);
+                            if (rev.city || rev.locality) setEditZone(rev.city || rev.locality);
+                            if (rev.fullAddress) setEditAddress(rev.fullAddress);
+                          } catch (err) {
+                            alert(err?.message || 'Unable to detect GPS location.');
+                          }
+                        }}
+                        className="text-[11px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
+                      >
+                        <MapPin className="w-3 h-3" />
+                        <span>Use Live GPS</span>
+                      </button>
+                    </div>
                     <textarea
                       rows={2}
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
-                      placeholder="e.g. Shop #12, Near Mayfair Cinema, Hazratganj, Lucknow"
+                      placeholder="Shop No., Market / Road, City, State, Pincode"
                       className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                     />
                   </div>

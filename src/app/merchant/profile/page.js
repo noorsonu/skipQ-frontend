@@ -102,8 +102,8 @@ export default function MerchantProfilePage() {
     const initialEmail = activeShop?.email || storedEmail || '';
     const initialShopName = activeShop?.name || '';
     const initialCategory = activeShop?.categoryName || activeShop?.category || 'Services & Retail';
-    const initialZone = activeShop?.zone || 'Indira Nagar, Lucknow';
-    const initialAddress = activeShop?.address || 'Indira Nagar, Lucknow';
+    const initialZone = activeShop?.city || activeShop?.zone || activeShop?.address || 'Not Set';
+    const initialAddress = activeShop?.address || 'Address Not Set';
     const initialPrefix = activeShop?.tokenPrefix || 'SQ';
     const initialCap = activeShop?.tokenCap || 100;
     const initialCounters = activeShop?.activeCounters || 1;
@@ -136,6 +136,8 @@ export default function MerchantProfilePage() {
             if (matched.phone) setOwnerPhone(matched.phone);
             if (matched.email) setOwnerEmail(matched.email);
             if (matched.name) setShopName(matched.name);
+            if (matched.address) setShopAddress(matched.address);
+            if (matched.city || matched.zone || matched.address) setShopZone(matched.city || matched.zone || matched.address);
           }
         })
         .catch(() => {})
@@ -636,18 +638,40 @@ export default function MerchantProfilePage() {
                   value={shopZone}
                   onChange={(e) => setShopZone(e.target.value)}
                   className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
-                  placeholder="e.g. Indira Nagar, Lucknow"
+                  placeholder="e.g. Deoria, Gurugram, New Delhi"
                 />
               ) : (
                 <p className="text-xs font-black text-[#283B3D]">{shopZone}</p>
               )}
             </div>
 
-            {/* Full Street Address (Editable) */}
+            {/* Full Street Address (Editable with Live GPS) */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <MapPin className="w-3 h-3 text-rose-500" />
-                <span>Full Address</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  <MapPin className="w-3 h-3 text-rose-500" />
+                  <span>Full Address</span>
+                </div>
+                {isEditing && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
+                        const coords = await getCurrentGpsPosition();
+                        const rev = await reverseGeocode(coords.lat, coords.lng);
+                        if (rev.city || rev.locality) setShopZone(rev.city || rev.locality);
+                        if (rev.fullAddress) setShopAddress(rev.fullAddress);
+                      } catch (err) {
+                        alert(err?.message || 'Unable to detect live GPS.');
+                      }
+                    }}
+                    className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
+                  >
+                    <MapPin className="w-3 h-3" />
+                    <span>Use Live GPS</span>
+                  </button>
+                )}
               </div>
               {isEditing ? (
                 <input
