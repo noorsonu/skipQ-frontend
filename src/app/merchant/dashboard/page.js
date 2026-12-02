@@ -4469,7 +4469,7 @@ export default function MerchantDashboardPage() {
       : (activeShop?.avgWaitMin || 12);
     const currentQueueCount = waitingQueue.length + (servingToken ? 1 : 0);
 
-    // Calculate next sequential token number guaranteed not to collide with any existing/completed token today
+    // Calculate next sequential token number based ONLY on currently active customers (starts at 01 when none)
     let maxNum = 0;
     const inspectToken = (t) => {
       if (!t) return;
@@ -4481,33 +4481,29 @@ export default function MerchantDashboardPage() {
     };
 
     waitingQueue.forEach(inspectToken);
-    if (servingToken) inspectToken(servingToken);
+    if (servingToken && !isCompletedToken(servingToken)) inspectToken(servingToken);
     stationsList.forEach(st => st.currentToken && inspectToken(st.currentToken));
     readyForBillingList.forEach(inspectToken);
-    completedList.forEach(inspectToken);
-    absentList.forEach(inspectToken);
 
     try {
-      const savedCompleted = loadShopCompleted(activeShop);
-      if (Array.isArray(savedCompleted)) savedCompleted.forEach(inspectToken);
-
       const allTokensStr = localStorage.getItem('ak_customer_tokens');
       if (allTokensStr) {
         const allTokens = JSON.parse(allTokensStr);
-        if (Array.isArray(allTokens)) allTokens.forEach(inspectToken);
-      }
-
-      const hStr = localStorage.getItem('ak_customer_history');
-      if (hStr) {
-        const history = JSON.parse(hStr);
-        if (Array.isArray(history)) {
-          const today = new Date().toISOString().slice(0, 10);
-          history.filter(h => h.date === today).forEach(inspectToken);
+        if (Array.isArray(allTokens)) {
+          allTokens
+            .filter(t =>
+              t &&
+              (!activeShop?.slug || !t.shopSlug || t.shopSlug === activeShop.slug) &&
+              t.status !== 'COMPLETED' &&
+              t.status !== 'CANCELLED' &&
+              t.status !== 'NO_SHOW'
+            )
+            .forEach(inspectToken);
         }
       }
     } catch (e) { }
 
-    const startNum = maxNum > 0 ? maxNum + 1 : (completedList.length + currentQueueCount + 1);
+    const startNum = maxNum > 0 ? maxNum + 1 : 1;
 
     const nowIso = new Date().toISOString();
     const todayDate = nowIso.slice(0, 10);
@@ -4518,7 +4514,7 @@ export default function MerchantDashboardPage() {
       const walkinGroupId = `wg-${Date.now()}-${startNum}`;
       const newTokens = [];
       for (let i = 0; i < count; i++) {
-        const tokenNum = `${prefix}-${(startNum + i).toString().padStart(3, '0')}`;
+        const tokenNum = String(startNum + i).padStart(2, '0');
         const personList = Array.isArray(walkinPersonServices[i]) && walkinPersonServices[i].length > 0
           ? walkinPersonServices[i]
           : walkinSelectedServices;
@@ -4582,8 +4578,8 @@ export default function MerchantDashboardPage() {
       const lastToken = newTokens[newTokens.length - 1].tokenNumber;
       setAnnouncementMsg(`✅ Generated ${count} Consecutive Tokens: ${firstToken} to ${lastToken}`);
     } else {
-      // Single token for the group
-      const formattedToken = `${prefix}-${startNum.toString().padStart(3, '0')}`;
+      // Single token without prefix (01, 02, 03...)
+      const formattedToken = String(startNum).padStart(2, '0');
       const newWalkin = {
         id: `walkin-${Date.now()}`,
         tokenNumber: formattedToken,
