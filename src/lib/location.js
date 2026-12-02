@@ -1,0 +1,150 @@
+/**
+ * Location, GPS & Real-Time Address Geocoding Helpers (India-focused)
+ * Uses browser Geolocation API + OpenStreetMap Nominatim (no API key required).
+ */
+
+export const INDIAN_STATES = [
+  'Delhi',
+  'Haryana',
+  'Uttar Pradesh',
+  'Maharashtra',
+  'Karnataka',
+  'Rajasthan',
+  'Punjab',
+  'Uttarakhand',
+  'Bihar',
+  'Madhya Pradesh',
+  'Gujarat',
+  'West Bengal',
+  'Tamil Nadu',
+  'Telangana',
+  'Andhra Pradesh',
+  'Kerala',
+  'Jharkhand',
+  'Odisha',
+  'Chhattisgarh',
+  'Assam',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Chandigarh',
+  'Goa'
+];
+
+export function getCurrentGpsPosition() {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(new Error('GPS is not supported on this device or browser.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        resolve({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        });
+      },
+      (err) => {
+        if (err?.code === 1) {
+          reject(new Error('Location permission denied. Please allow GPS access or search by address.'));
+        } else if (err?.code === 3) {
+          reject(new Error('GPS request timed out. Please try again or enter your address.'));
+        } else {
+          reject(new Error('Unable to detect live GPS location. Please search by address.'));
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  });
+}
+
+function extractAddressParts(addr = {}, displayName = '') {
+  const state = addr.state || addr.state_district || '';
+  const city =
+    addr.city ||
+    addr.town ||
+    addr.municipality ||
+    addr.county ||
+    addr.district ||
+    '';
+  const pincode = addr.postcode || '';
+  const locality =
+    addr.suburb ||
+    addr.neighbourhood ||
+    addr.quarter ||
+    addr.village ||
+    addr.residential ||
+    addr.road ||
+    '';
+
+  const streetParts = [
+    addr.house_number,
+    addr.road,
+    locality && locality !== addr.road ? locality : ''
+  ].filter(Boolean);
+
+  const fullAddress =
+    [...streetParts, city, state, pincode].filter(Boolean).join(', ') ||
+    displayName;
+
+  return { state, city, pincode, locality, fullAddress };
+}
+
+export async function reverseGeocode(lat, lng) {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1`;
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' }
+  });
+  if (!res.ok) {
+    throw new Error('Could not resolve address from GPS coordinates.');
+  }
+  const data = await res.json();
+  return extractAddressParts(data.address || {}, data.display_name || '');
+}
+
+export async function searchLocations({ query = '', state = '', city = '', pincode = '' } = {}) {
+  const parts = [query, pincode, city, state, 'India']
+    .map((p) => (p || '').trim())
+    .filter(Boolean);
+
+  if (parts.length <= 1) return [];
+
+  const q = parts.join(', ');
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, {
+    headers: { Accept: 'application/json' }
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  if (!Array.isArray(data)) return [];
+
+  return data.map((item) => {
+    const parsed = extractAddressParts(item.address || {}, item.display_name || '');
+    return {
+      id: String(item.place_id || `${item.lat}-${item.lon}`),
+      displayName: item.display_name || parsed.fullAddress,
+      lat: Number(Number(item.lat).toFixed(6)),
+      lng: Number(Number(item.lon).toFixed(6)),
+      ...parsed
+    };
+  });
+}
+
+export function calculateHaversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+export function formatDistance(km) {
+  if (km == null || Number.isNaN(Number(km))) return '';
+  const num = Number(km);
+  if (num < 1) return `${Math.round(num * 1000)} m`;
+  return `${num.toFixed(1)} km`;
+}

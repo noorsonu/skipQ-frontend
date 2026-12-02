@@ -15,6 +15,7 @@ import OfficialBrandLogo from '@/components/OfficialBrandLogo';
 import { downloadStandeePoster } from '@/lib/standeeGenerator';
 import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi, authApi } from '@/lib/api';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations } from '@/lib/location';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '@/lib/phoneAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
@@ -65,11 +66,16 @@ export default function MerchantRegisterPage() {
   const [shopName, setShopName] = useState('');
   const [category, setCategory] = useState('salon');
   const [zone, setZone] = useState('Indira Nagar');
+  const [shopState, setShopState] = useState('');
+  const [shopCity, setShopCity] = useState('');
+  const [shopPincode, setShopPincode] = useState('');
+  const [shopLocality, setShopLocality] = useState('');
   const [address, setAddress] = useState('');
   const [openingHours, setOpeningHours] = useState('09:00 AM – 09:00 PM');
   const [gpsCoords, setGpsCoords] = useState({ lat: 26.8861, lng: 80.9951 });
   const [detectingGps, setDetectingGps] = useState(false);
-  const [gpsDetected, setGpsDetected] = useState(true);
+  const [gpsDetected, setGpsDetected] = useState(false);
+  const [gpsError, setGpsError] = useState('');
 
   // Step 3: Queue Settings
   const [avgWaitMin, setAvgWaitMin] = useState(12);
@@ -690,29 +696,28 @@ export default function MerchantRegisterPage() {
     setStep(2);
   };
 
-  // Detect GPS Location
-  const handleDetectGps = () => {
+  // Detect Live GPS Location & Auto-Fill Address (State, City, Pincode, Locality)
+  const handleDetectGps = async () => {
     setDetectingGps(true);
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setGpsCoords({
-            lat: Number(pos.coords.latitude.toFixed(6)),
-            lng: Number(pos.coords.longitude.toFixed(6))
-          });
-          setDetectingGps(false);
-          setGpsDetected(true);
-        },
-        () => {
-          // Fallback to Lucknow Indira Nagar center
-          setGpsCoords({ lat: 26.8861, lng: 80.9951 });
-          setDetectingGps(false);
-          setGpsDetected(true);
-        }
-      );
-    } else {
-      setDetectingGps(false);
+    setGpsError('');
+    try {
+      const coords = await getCurrentGpsPosition();
+      setGpsCoords(coords);
       setGpsDetected(true);
+      try {
+        const rev = await reverseGeocode(coords.lat, coords.lng);
+        if (rev.state) setShopState(rev.state);
+        if (rev.city) setShopCity(rev.city);
+        if (rev.pincode) setShopPincode(rev.pincode);
+        if (rev.locality) setShopLocality(rev.locality);
+        if (rev.fullAddress) setAddress(rev.fullAddress);
+      } catch (revErr) {
+        console.warn('Reverse geocode notice:', revErr?.message);
+      }
+    } catch (err) {
+      setGpsError(err?.message || 'Unable to detect GPS. Please enter your address below.');
+    } finally {
+      setDetectingGps(false);
     }
   };
 
@@ -723,8 +728,19 @@ export default function MerchantRegisterPage() {
       alert('Please enter your business / shop display name.');
       return;
     }
-    if (!address.trim()) {
-      alert('Please enter your complete shop street address.');
+    const addrParts = [
+      address.trim(),
+      shopLocality.trim(),
+      shopCity.trim(),
+      shopState.trim(),
+      shopPincode.trim()
+    ].filter(Boolean);
+    const composedAddress = addrParts.length > 0
+      ? addrParts.filter((p, idx) => addrParts.findIndex(x => x.toLowerCase() === p.toLowerCase()) === idx).join(', ')
+      : '';
+
+    if (!composedAddress) {
+      alert('Please enter your complete shop address or detect live GPS.');
       return;
     }
 
@@ -735,12 +751,33 @@ export default function MerchantRegisterPage() {
       return;
     }
 
+    // If live GPS was not detected yet, geocode the entered address so 10km nearby search works accurately
+    let finalLat = Number(gpsCoords.lat) || 26.8861;
+    let finalLng = Number(gpsCoords.lng) || 80.9951;
+    if (!gpsDetected) {
+      try {
+        const matches = await searchLocations({
+          query: address.trim() || shopLocality.trim(),
+          state: shopState.trim(),
+          city: shopCity.trim(),
+          pincode: shopPincode.trim()
+        });
+        if (matches.length > 0) {
+          finalLat = matches[0].lat;
+          finalLng = matches[0].lng;
+          setGpsCoords({ lat: finalLat, lng: finalLng });
+        }
+      } catch (geoErr) {
+        console.warn('Forward geocode fallback:', geoErr?.message);
+      }
+    }
+
     // Save to real PostgreSQL Database via API
     const backendPayload = {
       name: shopName.trim(),
-      address: address.trim() || `${zone}, Lucknow`,
-      lat: Number(gpsCoords.lat) || 26.8861,
-      lng: Number(gpsCoords.lng) || 80.9951,
+      address: composedAddress,
+      lat: finalLat,
+      lng: finalLng,
       phone: cleanPhone,
       tokenCap: Number(dailyTokenCap) || 100,
       categoryId: selectedCategoryObj?.uuid || 'b1b2c3d4-0000-0000-0000-000000000001',
@@ -1405,12 +1442,67 @@ export default function MerchantRegisterPage() {
               </div>
             </div>
 
+            {/* Structured Location: State, City, Pincode, Locality / Mohalla */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">State</label>
+                <input
+                  type="text"
+                  list="skipq-indian-states"
+                  placeholder="e.g. Delhi, Haryana, Uttar Pradesh"
+                  value={shopState}
+                  onChange={(e) => setShopState(e.target.value)}
+                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+                <datalist id="skipq-indian-states">
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st} value={st} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">City</label>
+                <input
+                  type="text"
+                  placeholder="e.g. New Delhi, Gurugram, Lucknow"
+                  value={shopCity}
+                  onChange={(e) => setShopCity(e.target.value)}
+                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Pincode</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="e.g. 110001 / 122001"
+                  value={shopPincode}
+                  onChange={(e) => setShopPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Locality / Mohalla</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Sector 14, Karol Bagh, Indira Nagar"
+                  value={shopLocality}
+                  onChange={(e) => setShopLocality(e.target.value)}
+                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
+            </div>
+
             {/* Street Address */}
             <div>
-              <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Complete Street Address</label>
+              <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Complete Street Address / Landmark</label>
               <textarea
                 rows={2}
-                placeholder="Shop No., Market / Road, Sector, Landmark, Lucknow"
+                placeholder="Shop No., Market / Road, Landmark"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 required
@@ -1418,28 +1510,38 @@ export default function MerchantRegisterPage() {
               />
             </div>
 
-            {/* GPS Detection Card */}
-            <div className="p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white border border-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                  <Navigation className="w-4 h-4" />
+            {/* Live GPS Detection Card */}
+            <div className="p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white border border-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
+                    <Navigation className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-[#283B3D] block">
+                      {gpsDetected ? 'Live GPS Location Detected ✓' : 'Detect Live GPS & Auto-Fill Address'}
+                    </span>
+                    <span className="text-[11px] text-[#283B3D]/70">
+                      {gpsDetected
+                        ? `Lat: ${gpsCoords.lat}, Lng: ${gpsCoords.lng}`
+                        : 'Tap to capture exact shop coordinates'}
+                    </span>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-xs font-bold text-[#283B3D] block">Store GPS Coordinates</span>
-                  <span className="text-[11px] text-[#283B3D]/70">
-                    Lat: {gpsCoords.lat}, Lng: {gpsCoords.lng} ({zone})
-                  </span>
-                </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={handleDetectGps}
-                disabled={detectingGps}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#176B65]/30 text-xs font-bold text-[#176B65] cursor-pointer transition-colors shrink-0"
-              >
-                {detectingGps ? 'Detecting...' : 'Detect GPS Again'}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleDetectGps}
+                  disabled={detectingGps}
+                  className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
+                >
+                  <Navigation className="w-3.5 h-3.5" />
+                  <span>{detectingGps ? 'Detecting...' : gpsDetected ? 'Re-Detect Live GPS' : 'Use Live GPS'}</span>
+                </button>
+              </div>
+              {gpsError && (
+                <p className="text-[11px] font-bold text-rose-600">{gpsError}</p>
+              )}
             </div>
 
             <button

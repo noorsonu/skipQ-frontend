@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
-  Search, MapPin, Ticket, Star, ArrowRight,
+  Search, MapPin, Ticket, Star, ArrowRight, Navigation, X,
   Store, ShieldCheck, Heart, Clock, Scissors, Activity, Utensils, Wrench, Pill, Stethoscope,
   ChevronRight, ChevronLeft, Sparkles, Building2, History
 } from 'lucide-react';
@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi } from '@/lib/api';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { enforceCleanSlate } from '@/lib/storageSync';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, formatDistance } from '@/lib/location';
 
 // Standard business categories with full aliases so home page & query params match perfectly
 const CATEGORIES = [
@@ -105,6 +106,20 @@ function ShopsDirectoryContent() {
   const [historyCount, setHistoryCount] = useState(0);
   const [catPage, setCatPage] = useState(1);
 
+  // Location & Real-Time Address Discovery State
+  const [locationMode, setLocationMode] = useState('ALL'); // 'ALL' | 'GPS' | 'ADDRESS'
+  const [activeCoords, setActiveCoords] = useState(null);
+  const [radiusKm, setRadiusKm] = useState(10); // Default 10 km
+  const [locationLabel, setLocationLabel] = useState('All Locations');
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [addressPanelOpen, setAddressPanelOpen] = useState(false);
+  const [addrState, setAddrState] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrLocalityOrPincode, setAddrLocalityOrPincode] = useState('');
+  const [addrSuggestions, setAddrSuggestions] = useState([]);
+  const [searchingAddr, setSearchingAddr] = useState(false);
+
   useEffect(() => {
     setCatPage(1);
   }, [search]);
@@ -139,13 +154,89 @@ function ShopsDirectoryContent() {
     }
   }, [searchParams]);
 
+  // Real-time debounced geocoding suggestions as user types State -> City -> Pincode / Mohalla
+  useEffect(() => {
+    if (!addressPanelOpen) return;
+    const hasInput = addrState.trim() || addrCity.trim() || addrLocalityOrPincode.trim();
+    if (!hasInput) {
+      setAddrSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSearchingAddr(true);
+      try {
+        const results = await searchLocations({
+          query: addrLocalityOrPincode.trim(),
+          state: addrState.trim(),
+          city: addrCity.trim()
+        });
+        setAddrSuggestions(results);
+      } catch (e) {
+        setAddrSuggestions([]);
+      } finally {
+        setSearchingAddr(false);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [addrState, addrCity, addrLocalityOrPincode, addressPanelOpen]);
+
+  const handleUseCurrentGps = async () => {
+    setDetectingGps(true);
+    setLocationError('');
+    try {
+      const coords = await getCurrentGpsPosition();
+      setActiveCoords(coords);
+      setLocationMode('GPS');
+      setRadiusKm(10);
+      setAddressPanelOpen(false);
+      setLocationLabel('Near You (GPS)');
+      try {
+        const rev = await reverseGeocode(coords.lat, coords.lng);
+        const shortLoc = [rev.locality, rev.city].filter(Boolean).join(', ');
+        if (shortLoc) setLocationLabel(shortLoc);
+      } catch (e) { }
+    } catch (err) {
+      setLocationError(err?.message || 'Unable to detect GPS location.');
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  const handleSelectAddressLocation = (loc) => {
+    if (!loc) return;
+    setActiveCoords({ lat: loc.lat, lng: loc.lng });
+    setLocationMode('ADDRESS');
+    setRadiusKm(10);
+    const label = [loc.locality, loc.city, loc.state, loc.pincode].filter(Boolean).slice(0, 2).join(', ') || loc.displayName;
+    setLocationLabel(label);
+    setLocationError('');
+    setAddressPanelOpen(false);
+  };
+
+  const handleResetLocation = () => {
+    setLocationMode('ALL');
+    setActiveCoords(null);
+    setLocationLabel('All Locations');
+    setLocationError('');
+  };
+
   useEffect(() => {
     const fetchShops = async () => {
       setLoading(true);
       let loadedShops = [];
 
       try {
-        const res = await shopApi.getShops({ lat: 26.8861, lng: 80.9951 });
+        const params = activeCoords
+          ? {
+              lat: activeCoords.lat,
+              lng: activeCoords.lng,
+              ...(radiusKm > 0 ? { radiusKm } : {}),
+              sortBy: 'DISTANCE'
+            }
+          : { lat: 26.8861, lng: 80.9951 };
+
+        const res = await shopApi.getShops(params);
         if (res?.data?.data && Array.isArray(res.data.data)) {
           const DUMMY_SLUGS = [
             'royal-barber-indira-nagar', 'gupta-medical-indira-nagar', 'suresh-sweets-590',
@@ -164,12 +255,16 @@ function ShopsDirectoryContent() {
             );
           });
 
-          // Sort shops with highest ratings on top as requested
-          loadedShops.sort((a, b) => {
-            const rA = Number(a.rating || a.averageRating) || 0;
-            const rB = Number(b.rating || b.averageRating) || 0;
-            return rB - rA;
-          });
+          if (activeCoords) {
+            loadedShops.sort((a, b) => (Number(a.distanceKm) || 9999) - (Number(b.distanceKm) || 9999));
+          } else {
+            // Sort shops with highest ratings on top when browsing all locations
+            loadedShops.sort((a, b) => {
+              const rA = Number(a.rating || a.averageRating) || 0;
+              const rB = Number(b.rating || b.averageRating) || 0;
+              return rB - rA;
+            });
+          }
         }
       } catch (err) {
         console.warn('API shops fetch error:', err);
@@ -180,7 +275,7 @@ function ShopsDirectoryContent() {
     };
 
     fetchShops();
-  }, []);
+  }, [activeCoords, radiusKm]);
 
   // Scroll restoration if returning from shop detail to category
   useEffect(() => {
@@ -264,7 +359,177 @@ function ShopsDirectoryContent() {
   );
 
   return (
-    <div className="min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <div className="min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
+      {/* ============================================================== */}
+      {/* LOCATION & REAL-TIME DISCOVERY BAR (10km GPS + ADDRESS SEARCH) */}
+      {/* ============================================================== */}
+      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#DCE9E3] shadow-xs space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+              locationMode !== 'ALL'
+                ? 'bg-[#176B65] text-white border-[#176B65]'
+                : 'bg-[#DCE9E3]/70 text-[#176B65] border-[#176B65]/20'
+            }`}>
+              <MapPin className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  {locationMode === 'GPS' ? 'Live GPS Active' : locationMode === 'ADDRESS' ? 'Selected Area' : 'Location'}
+                </span>
+                {locationMode !== 'ALL' && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Within {radiusKm > 0 ? `${radiusKm} km` : 'All'}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm font-black text-[#283B3D] truncate">
+                {locationLabel}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleUseCurrentGps}
+              disabled={detectingGps}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
+                locationMode === 'GPS'
+                  ? 'bg-[#176B65] text-white shadow-xs'
+                  : 'bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-[#176B65] border border-[#176B65]/20'
+              }`}
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>{detectingGps ? 'Detecting GPS...' : 'Use Current GPS (10 km)'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAddressPanelOpen(prev => !prev)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all border ${
+                addressPanelOpen || locationMode === 'ADDRESS'
+                  ? 'bg-amber-50 border-amber-300 text-amber-900'
+                  : 'bg-[#F8FAF9] hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5 text-[#176B65]" />
+              <span>Search by Address</span>
+            </button>
+
+            {locationMode !== 'ALL' && (
+              <>
+                <select
+                  value={radiusKm}
+                  onChange={(e) => setRadiusKm(Number(e.target.value))}
+                  className="bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                  title="Distance Range"
+                >
+                  <option value={5}>5 km</option>
+                  <option value={10}>10 km (Default)</option>
+                  <option value={25}>25 km</option>
+                  <option value={0}>All Distances</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleResetLocation}
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+                  title="Clear Location Filter"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {locationError && (
+          <p className="text-xs font-bold text-rose-600">{locationError}</p>
+        )}
+
+        {/* Real-Time Address Search Panel: State -> City -> Pincode / Mohalla */}
+        {addressPanelOpen && (
+          <div className="pt-3 border-t border-[#DCE9E3] space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">1. State</label>
+                <input
+                  type="text"
+                  list="skipq-customer-states"
+                  placeholder="e.g. Delhi, Haryana"
+                  value={addrState}
+                  onChange={(e) => setAddrState(e.target.value)}
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+                <datalist id="skipq-customer-states">
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st} value={st} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">2. City</label>
+                <input
+                  type="text"
+                  placeholder="e.g. New Delhi, Gurugram"
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 mb-1">3. Pincode or Locality / Mohalla</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 122001 or Sector 14"
+                  value={addrLocalityOrPincode}
+                  onChange={(e) => setAddrLocalityOrPincode(e.target.value)}
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
+            </div>
+
+            {/* Real-Time Matching Locations List */}
+            {searchingAddr ? (
+              <p className="text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
+            ) : addrSuggestions.length > 0 ? (
+              <div className="space-y-1.5">
+                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Select Your Exact Area (10 km range):
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {addrSuggestions.map((loc) => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => handleSelectAddressLocation(loc)}
+                      className="p-2.5 rounded-xl bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 border border-[#DCE9E3] hover:border-[#176B65] text-left transition-all cursor-pointer flex items-start gap-2"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-[#283B3D] block truncate">
+                          {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                        </span>
+                        <span className="text-[10px] text-slate-500 block truncate">
+                          {loc.displayName}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (addrState.trim() || addrCity.trim() || addrLocalityOrPincode.trim()) ? (
+              <p className="text-[11px] text-slate-500 font-medium">
+                Type your State, City, Pincode or Locality to see matching areas.
+              </p>
+            ) : null}
+          </div>
+        )}
+      </div>
+
       {/* ============================================================== */}
       {/* SCENARIO A: DEDICATED CATEGORY VIEW (NO OTHER CATEGORIES BELOW) */}
       {/* ============================================================== */}
@@ -360,7 +625,13 @@ function ShopsDirectoryContent() {
                       </div>
 
                       {/* Verification & Rating Badges */}
-                      <div className="flex items-center gap-2 text-xs">
+                      <div className="flex items-center gap-2 text-xs flex-wrap">
+                        {locationMode !== 'ALL' && (shop.distanceDisplay || shop.distanceKm != null) && (
+                          <div className="flex items-center gap-1 text-[11px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-lg border border-[#176B65]/20">
+                            <Navigation className="w-3 h-3" />
+                            <span>{shop.distanceDisplay || formatDistance(shop.distanceKm)}</span>
+                          </div>
+                        )}
                         {(() => {
                           const r = Number(shop.averageRating ?? shop.rating ?? 0);
                           return (
