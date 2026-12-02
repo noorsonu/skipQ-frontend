@@ -114,14 +114,20 @@ export async function lookupIndianPincode(pincode) {
         const first = entry.PostOffice[0];
         const state = first.State || '';
         const city = first.District || first.Division || '';
-        const localities = entry.PostOffice.map((po) => po.Name).filter(Boolean);
+        const postOffices = entry.PostOffice.map((po) => ({
+          locality: po.Name || '',
+          city: po.District || po.Division || city,
+          state: po.State || state,
+          pincode: cleanPin
+        })).filter((po) => po.locality);
+        const localities = postOffices.map((po) => po.locality);
         // Also resolve coordinates via Nominatim
         let coords = null;
         try {
           const geo = await searchLocations({ pincode: cleanPin, city, state });
           if (geo.length > 0) coords = { lat: geo[0].lat, lng: geo[0].lng };
         } catch (e) { }
-        return { pincode: cleanPin, state, city, localities, coords };
+        return { pincode: cleanPin, state, city, localities, postOffices, coords };
       }
     }
   } catch (e) { }
@@ -129,15 +135,67 @@ export async function lookupIndianPincode(pincode) {
   // Fallback to Nominatim if India Post API is unavailable
   const geo = await searchLocations({ pincode: cleanPin });
   if (geo.length > 0) {
+    const postOffices = geo
+      .filter((g) => g.locality)
+      .map((g) => ({
+        locality: g.locality,
+        city: g.city || '',
+        state: g.state || '',
+        pincode: cleanPin
+      }));
     return {
       pincode: cleanPin,
       state: geo[0].state || '',
       city: geo[0].city || '',
-      localities: geo.map((g) => g.locality).filter(Boolean),
+      localities: postOffices.map((p) => p.locality),
+      postOffices,
       coords: { lat: geo[0].lat, lng: geo[0].lng }
     };
   }
   return null;
+}
+
+export async function fetchCityLocalities(city, state = '') {
+  const cleanCity = String(city || '').trim();
+  if (cleanCity.length < 3) return [];
+
+  const seen = new Set();
+  const list = [];
+  const pushUnique = (item) => {
+    const key = `${(item.locality || '').toLowerCase()}|${item.pincode || ''}`;
+    if (!item.locality || seen.has(key)) return;
+    seen.add(key);
+    list.push(item);
+  };
+
+  try {
+    const res = await fetch(`https://api.postalpincode.in/postoffice/${encodeURIComponent(cleanCity)}`);
+    if (res.ok) {
+      const json = await res.json();
+      const entry = Array.isArray(json) ? json[0] : null;
+      if (entry?.Status === 'Success' && Array.isArray(entry.PostOffice)) {
+        for (const po of entry.PostOffice) {
+          const poCity = po.District || po.Division || '';
+          const poState = po.State || '';
+          if (!isLocationFieldMatch(cleanCity, poCity) && !isLocationFieldMatch(cleanCity, po.Block || '')) {
+            continue;
+          }
+          if (state.trim() && poState && !isLocationFieldMatch(state, poState)) {
+            continue;
+          }
+          pushUnique({
+            locality: po.Name || '',
+            city: poCity || cleanCity,
+            state: poState || state,
+            pincode: po.Pincode || ''
+          });
+          if (list.length >= 24) break;
+        }
+      }
+    }
+  } catch (e) { }
+
+  return list;
 }
 
 export function isLocationFieldMatch(entered, actual) {
