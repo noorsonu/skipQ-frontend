@@ -1901,20 +1901,55 @@ export default function MerchantDashboardPage() {
     return () => clearInterval(interval);
   }, [breakRemainingSeconds, activeShop]);
 
+  // Sync live OPEN / PAUSED / CLOSED status to PostgreSQL backend so customers see it in real time
+  const syncShopStatusToBackend = async (nextStatus, note = '') => {
+    if (!activeShop) return;
+    const updated = { ...activeShop, status: nextStatus };
+    setActiveShop(updated);
+    try {
+      localStorage.setItem('ak_active_merchant_shop', JSON.stringify(updated));
+      const listStr = localStorage.getItem('ak_merchant_shops');
+      if (listStr) {
+        const list = JSON.parse(listStr);
+        if (Array.isArray(list)) {
+          localStorage.setItem('ak_merchant_shops', JSON.stringify(
+            list.map((s) => (s.id === updated.id || s.slug === updated.slug ? { ...s, status: nextStatus } : s))
+          ));
+        }
+      }
+    } catch (e) { }
+
+    if (activeShop.id && !String(activeShop.id).startsWith('shop-')) {
+      try {
+        const computedCrowd = waitingQueue.length >= 6 ? 4 : waitingQueue.length >= 3 ? 3 : waitingQueue.length >= 1 ? 2 : 1;
+        await shopApi.updateStatus(activeShop.id, {
+          status: nextStatus,
+          crowdLevel: computedCrowd,
+          note: note || `Counter set to ${nextStatus}`,
+          source: 'OWNER_APP'
+        });
+      } catch (err) {
+        console.warn('Status sync error:', err?.response?.data || err?.message);
+      }
+    }
+  };
+
   // Break Handlers (BRD FR-707)
   const handleStartBreak = (type, minutes, reason) => {
     const totalSec = minutes * 60;
     const now = new Date();
     const resumeDate = minutes > 0 ? new Date(now.getTime() + totalSec * 1000) : null;
     const resumeDisplay = resumeDate ? resumeDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Manual Resume';
+    const finalReason = reason || (type === 'TEA' ? 'Tea Break' : type === 'LUNCH' ? 'Lunch Break' : 'Rest Break');
 
     setBreakType(type);
     setBreakTotalSeconds(totalSec);
     setBreakRemainingSeconds(totalSec);
-    setBreakReason(reason || (type === 'TEA' ? 'Tea Break' : type === 'LUNCH' ? 'Lunch Break' : 'Rest Break'));
+    setBreakReason(finalReason);
     setBreakResumeTimeDisplay(resumeDisplay);
     setShopStatus('PAUSED');
     setBreakModalOpen(false);
+    syncShopStatusToBackend('PAUSED', finalReason);
 
     if (activeShop) {
       const breakKey = `ak_shop_break_${(activeShop.slug || 'shop').toLowerCase()}`;
@@ -1922,7 +1957,7 @@ export default function MerchantDashboardPage() {
         localStorage.setItem(breakKey, JSON.stringify({
           active: true,
           type,
-          reason: reason || (type === 'TEA' ? 'Tea Break' : type === 'LUNCH' ? 'Lunch Break' : 'Rest Break'),
+          reason: finalReason,
           totalSeconds: totalSec,
           resumeTimestamp: resumeDate ? resumeDate.getTime() : null,
           resumeTimeDisplay: resumeDisplay,
@@ -1933,12 +1968,15 @@ export default function MerchantDashboardPage() {
     }
   };
 
-  const handleEndBreak = () => {
+  const handleEndBreak = (skipStatusSync = false) => {
     setBreakRemainingSeconds(0);
     setBreakTotalSeconds(0);
     setBreakReason('');
     setBreakResumeTimeDisplay('');
-    setShopStatus('OPEN');
+    if (!skipStatusSync) {
+      setShopStatus('OPEN');
+      syncShopStatusToBackend('OPEN', 'Resumed from break');
+    }
 
     if (activeShop) {
       const breakKey = `ak_shop_break_${(activeShop.slug || 'shop').toLowerCase()}`;
@@ -1947,8 +1985,10 @@ export default function MerchantDashboardPage() {
         window.dispatchEvent(new Event('storage'));
       } catch (e) { }
     }
-    playChime();
-    setAnnouncementMsg('Counter resumed to OPEN status.');
+    if (!skipStatusSync) {
+      playChime();
+      setAnnouncementMsg('Counter resumed to OPEN status.');
+    }
   };
 
   // Daily Token Cap Limit Handlers (BRD FR-314)
@@ -2157,7 +2197,7 @@ export default function MerchantDashboardPage() {
 
       // 2. Clear break if active
       if (breakRemainingSeconds > 0) {
-        handleEndBreak();
+        handleEndBreak(true);
       }
 
       // 3. Reset live calling queue in memory
@@ -2166,6 +2206,7 @@ export default function MerchantDashboardPage() {
       setAbsentList([]);
       setShopStatus('CLOSED');
       setResetModalOpen(false);
+      syncShopStatusToBackend('CLOSED', 'Closed for the day');
 
       // 4. Reset active shop's currentServing back to #1 and waiting count to 0
       const prefix = activeShop.tokenPrefix || 'AK';
@@ -4839,6 +4880,7 @@ export default function MerchantDashboardPage() {
                   handleEndBreak();
                 } else {
                   setShopStatus('OPEN');
+                  syncShopStatusToBackend('OPEN', 'Counter opened');
                 }
               }}
               className={`flex-1 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer text-center ${shopStatus === 'OPEN' ? 'bg-emerald-600 text-white shadow-xs' : 'text-[#283B3D]/70 hover:text-[#283B3D]'
@@ -4866,8 +4908,9 @@ export default function MerchantDashboardPage() {
                 if (waitingQueue.length > 0 || servingToken) {
                   setResetModalOpen(true);
                 } else {
-                  if (breakRemainingSeconds > 0) handleEndBreak();
+                  if (breakRemainingSeconds > 0) handleEndBreak(true);
                   setShopStatus('CLOSED');
+                  syncShopStatusToBackend('CLOSED', 'Counter closed');
                 }
               }}
               className={`flex-1 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer text-center ${shopStatus === 'CLOSED' ? 'bg-rose-600 text-white shadow-xs' : 'text-[#283B3D]/70 hover:text-[#283B3D]'
