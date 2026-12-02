@@ -101,12 +101,22 @@ export async function reverseGeocode(lat, lng) {
   return extractAddressParts(data.address || {}, data.display_name || '');
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 export async function lookupIndianPincode(pincode) {
   const cleanPin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
   if (cleanPin.length !== 6) return null;
 
   try {
-    const res = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`);
+    const res = await fetchWithTimeout(`https://api.postalpincode.in/pincode/${cleanPin}`, {}, 6500);
     if (res.ok) {
       const json = await res.json();
       const entry = Array.isArray(json) ? json[0] : null;
@@ -256,8 +266,8 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
   const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(photonQ)}&limit=6&lang=en&bbox=68.1,6.5,97.4,35.5`;
 
   const [nomRes, phoRes] = await Promise.allSettled([
-    fetch(nominatimUrl, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : [])),
-    fetch(photonUrl, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null))
+    fetchWithTimeout(nominatimUrl, { headers: { Accept: 'application/json' } }, 6500).then((r) => (r.ok ? r.json() : [])),
+    fetchWithTimeout(photonUrl, { headers: { Accept: 'application/json' } }, 6500).then((r) => (r.ok ? r.json() : null))
   ]);
 
   const combined = [];
@@ -283,6 +293,9 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
       const resolvedState = p.state || '';
       const resolvedPin = p.postcode || '';
       if (city.trim() && resolvedCity && !isLocationFieldMatch(city, resolvedCity)) {
+        continue;
+      }
+      if (state.trim() && resolvedState && !isLocationFieldMatch(state, resolvedState)) {
         continue;
       }
       const dispParts = [locName, p.street && p.street !== locName ? p.street : '', resolvedCity, resolvedState, resolvedPin].filter(Boolean);
