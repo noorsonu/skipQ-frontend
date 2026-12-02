@@ -39,6 +39,7 @@ export default function Navbar() {
   // Merchant Profile State
   const [isShopkeeperLoggedIn, setIsShopkeeperLoggedIn] = useState(false);
   const [registeredMerchantShop, setRegisteredMerchantShop] = useState(null);
+  const [activeWorkerName, setActiveWorkerName] = useState('');
   const [merchantDropdownOpen, setMerchantDropdownOpen] = useState(false);
   const [guestMerchantDropdownOpen, setGuestMerchantDropdownOpen] = useState(false);
 
@@ -158,6 +159,20 @@ export default function Navbar() {
       } catch (e) { }
 
       setRegisteredMerchantShop(merchantShop);
+      try {
+        if (merchantShop?.slug) {
+          const staffStr = localStorage.getItem(`ak_shop_staff_${merchantShop.slug.toLowerCase()}`);
+          const staffArr = staffStr ? JSON.parse(staffStr) : [];
+          const onDuty = Array.isArray(staffArr)
+            ? (staffArr.find(s => s.status === 'ON_DUTY') || staffArr[0])
+            : null;
+          setActiveWorkerName(onDuty?.name || merchantShop.ownerName || merchantShop.name || '');
+        } else {
+          setActiveWorkerName(merchantShop?.ownerName || merchantShop?.name || '');
+        }
+      } catch (e) {
+        setActiveWorkerName(merchantShop?.ownerName || merchantShop?.name || '');
+      }
 
       const isMerchantRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/merchant');
       const isMerchantLoginTab = typeof window !== 'undefined' &&
@@ -1113,7 +1128,7 @@ export default function Navbar() {
 
                   <div className="flex items-center gap-1.5 pr-1 max-w-[120px] sm:max-w-[180px]">
                     <span className="text-xs font-black text-[#283B3D] truncate block leading-tight">
-                      {registeredMerchantShop?.name || 'My Shop'}
+                      {activeWorkerName || registeredMerchantShop?.ownerName || registeredMerchantShop?.name || 'Staff'}
                     </span>
                     <div className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse shrink-0" />
                   </div>
