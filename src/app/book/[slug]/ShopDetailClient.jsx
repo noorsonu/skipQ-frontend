@@ -676,50 +676,68 @@ export default function ShopDetailClient() {
     }
   };
 
-  // Fetch genuine shop by slug strictly from backend API and fetch live queue status
+  // Fetch genuine shop by slug strictly from backend API and poll live status/queue every 5s
   useEffect(() => {
-    if (slug) {
-      setLoadingShop(true);
-      shopApi.getShopBySlug(slug)
-        .then(async (res) => {
-          if (res?.data?.data) {
-            const data = res.data.data;
-            if (!data.imageUrl && data.photosJson) {
-              try {
-                const parsedPhotos = JSON.parse(data.photosJson);
-                if (Array.isArray(parsedPhotos)) {
-                  const prof = parsedPhotos.find(p => p && p.type === 'PROFILE');
-                  data.imageUrl = prof ? (prof.url || prof.dataUrl || null) : null;
-                }
-              } catch (e) { }
-            }
+    if (!slug) {
+      setLoadingShop(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadShopAndStatus = async (isInitial = false) => {
+      if (isInitial) setLoadingShop(true);
+      try {
+        const res = await shopApi.getShopBySlug(slug);
+        if (cancelled) return;
+        if (res?.data?.data) {
+          const data = res.data.data;
+          if (!data.imageUrl && data.photosJson) {
             try {
-              const qRes = await shopApi.getQueueStatus(data.id);
-              if (qRes?.data?.data) {
-                data.waitingCount = qRes.data.data.waitingCount !== undefined ? qRes.data.data.waitingCount : 0;
-                data.estimatedWaitMin = qRes.data.data.estimatedWaitMin !== undefined ? qRes.data.data.estimatedWaitMin : 0;
-              } else {
-                data.waitingCount = 0;
-                data.estimatedWaitMin = 0;
+              const parsedPhotos = JSON.parse(data.photosJson);
+              if (Array.isArray(parsedPhotos)) {
+                const prof = parsedPhotos.find(p => p && p.type === 'PROFILE');
+                data.imageUrl = prof ? (prof.url || prof.dataUrl || null) : null;
               }
-            } catch (qe) {
+            } catch (e) { }
+          }
+          try {
+            const qRes = await shopApi.getQueueStatus(data.id);
+            const qData = qRes?.data?.data;
+            if (qData) {
+              data.waitingCount = qData.waitingCount !== undefined ? qData.waitingCount : 0;
+              data.estimatedWaitMin = qData.estimatedWaitMin !== undefined ? qData.estimatedWaitMin : 0;
+              data.sessionStatus = qData.sessionStatus || null;
+              data.acceptingTokens = qData.acceptingTokens !== undefined ? qData.acceptingTokens : true;
+            } else {
               data.waitingCount = 0;
               data.estimatedWaitMin = 0;
             }
-            setShop(data);
-          } else {
-            setShop(null);
+          } catch (qe) {
+            data.waitingCount = 0;
+            data.estimatedWaitMin = 0;
           }
-        })
-        .catch(() => {
+          if (!cancelled) setShop(data);
+        } else if (isInitial && !cancelled) {
           setShop(null);
-        })
-        .finally(() => {
-          setLoadingShop(false);
-        });
-    } else {
-      setLoadingShop(false);
-    }
+        }
+      } catch {
+        if (isInitial && !cancelled) setShop(null);
+      } finally {
+        if (isInitial && !cancelled) setLoadingShop(false);
+      }
+    };
+
+    loadShopAndStatus(true);
+    const intervalId = setInterval(() => loadShopAndStatus(false), 5000);
+    const onFocus = () => loadShopAndStatus(false);
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [slug]);
 
   // Fetch verified shop reviews and rating summary (BRD Section 22) - Accessible publicly to Guests & all users
@@ -918,9 +936,29 @@ export default function ShopDetailClient() {
     }
   };
 
+  const rawShopStatus = String(shop?.status || 'OPEN').toUpperCase();
+  const rawSessionStatus = String(shop?.sessionStatus || '').toUpperCase();
+  const isShopClosed = rawShopStatus === 'CLOSED' || rawSessionStatus === 'CLOSED';
+  const isShopBreak = !isShopClosed && (rawShopStatus === 'PAUSED' || rawShopStatus === 'BREAK' || rawSessionStatus === 'PAUSED');
+  const isAcceptingTokens = !isShopClosed && !isShopBreak && shop?.acceptingTokens !== false;
+  const displayStatusLabel = isShopClosed ? 'CLOSED' : isShopBreak ? 'BREAK' : (rawShopStatus || 'OPEN');
+  const statusBadgeClass = isShopClosed
+    ? 'bg-rose-600 text-white'
+    : isShopBreak
+      ? 'bg-amber-500 text-white'
+      : 'bg-[#176B65] text-white';
+
   // Execute Join Queue Request to Backend
   const executeJoinQueue = async (phone) => {
     try {
+      if (isShopClosed) {
+        setErrorMsg('Shop is currently CLOSED. Tokens cannot be generated right now.');
+        return;
+      }
+      if (isShopBreak || !isAcceptingTokens) {
+        setErrorMsg('Shop is currently on BREAK. Token generation is temporarily paused.');
+        return;
+      }
       setBooking(true);
       setErrorMsg('');
 
@@ -976,6 +1014,12 @@ export default function ShopDetailClient() {
         }
       } catch (backendErr) {
         console.warn('Backend queue join fallback:', backendErr);
+        const status = backendErr?.response?.status;
+        const msg = backendErr?.response?.data?.message;
+        if ((status && status >= 400 && status < 500) || msg) {
+          setErrorMsg(msg || 'Unable to generate token right now. Please check shop status.');
+          return;
+        }
       }
 
       // Local Fallback Token if offline or backend error
@@ -1420,8 +1464,8 @@ export default function ShopDetailClient() {
                   >
                     <Heart className={`w-4 h-4 ${isFavorite ? 'fill-white' : ''}`} />
                   </button>
-                  <div className="absolute top-3 right-3 bg-[#176B65] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm">
-                    {shop.status || 'OPEN'}
+                  <div className={`absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm ${statusBadgeClass}`}>
+                    {displayStatusLabel}
                   </div>
                 </div>
               );
@@ -2386,6 +2430,18 @@ export default function ShopDetailClient() {
                   )}
                 </div>
 
+                {(isShopClosed || isShopBreak || !isAcceptingTokens) && (
+                  <p className={`text-xs font-bold p-3 rounded-2xl border ${
+                    isShopClosed
+                      ? 'text-rose-700 bg-rose-50 border-rose-200'
+                      : 'text-amber-800 bg-amber-50 border-amber-200'
+                  }`}>
+                    {isShopClosed
+                      ? '🔴 Shop is currently CLOSED. New tokens cannot be generated right now.'
+                      : '⏸️ Shop is currently on BREAK. Token generation will resume once the shop reopens.'}
+                  </p>
+                )}
+
                 {errorMsg && (
                   <p className="text-xs font-bold text-rose-600 bg-rose-50 p-3 rounded-2xl border border-rose-200">
                     {errorMsg}
@@ -2394,13 +2450,23 @@ export default function ShopDetailClient() {
 
                 <button
                   type="submit"
-                  disabled={booking}
-                  className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  disabled={booking || !isAcceptingTokens}
+                  className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {booking ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
                       <span>Issuing Token...</span>
+                    </>
+                  ) : isShopClosed ? (
+                    <>
+                      <Ticket className="w-4 h-4 text-rose-200" />
+                      <span>Shop is Closed</span>
+                    </>
+                  ) : isShopBreak || !isAcceptingTokens ? (
+                    <>
+                      <Ticket className="w-4 h-4 text-amber-200" />
+                      <span>Shop is on Break</span>
                     </>
                   ) : (
                     <>
