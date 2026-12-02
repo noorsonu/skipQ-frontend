@@ -293,7 +293,36 @@ export default function MerchantProfilePage() {
       }
     }
 
+    let resolvedLat = shopGps.lat;
+    let resolvedLng = shopGps.lng;
     const finalCity = shopCity.trim() || shopZone.trim();
+
+    // Ensure coordinates match the updated City/Pincode/Address before saving to DB
+    try {
+      const geo = await searchLocations({
+        query: shopAddress.trim(),
+        city: finalCity,
+        state: shopState.trim(),
+        pincode: shopPincode.trim()
+      });
+      if (geo.length > 0) {
+        resolvedLat = geo[0].lat;
+        resolvedLng = geo[0].lng;
+        setShopGps({ lat: resolvedLat, lng: resolvedLng });
+      } else if (finalCity || shopPincode.trim()) {
+        const fallbackGeo = await searchLocations({
+          city: finalCity,
+          state: shopState.trim(),
+          pincode: shopPincode.trim()
+        });
+        if (fallbackGeo.length > 0) {
+          resolvedLat = fallbackGeo[0].lat;
+          resolvedLng = fallbackGeo[0].lng;
+          setShopGps({ lat: resolvedLat, lng: resolvedLng });
+        }
+      }
+    } catch (e) { }
+
     const addrParts = [shopAddress.trim(), finalCity, shopState.trim(), shopPincode.trim()].filter(Boolean);
     const composedAddress = addrParts
       .filter((p, idx) => addrParts.findIndex(x => x.toLowerCase() === p.toLowerCase()) === idx)
@@ -311,13 +340,29 @@ export default function MerchantProfilePage() {
       pincode: shopPincode.trim(),
       zone: finalCity,
       address: composedAddress || shopAddress.trim(),
-      ...(shopGps.lat && shopGps.lng ? { lat: shopGps.lat, lng: shopGps.lng } : {}),
+      ...(resolvedLat && resolvedLng ? { lat: resolvedLat, lng: resolvedLng } : {}),
       tokenPrefix: tokenPrefix.trim().toUpperCase(),
       tokenCap: Number(tokenCap) || 100,
       activeCounters: Number(activeCounters) || 1,
       avgWaitTime: Number(avgWaitTime) || 12,
       estimatedMinutesPerTurn: Number(avgWaitTime) || 12,
     };
+
+    let backendSynced = false;
+    if (updatedShop.id && !String(updatedShop.id).startsWith('shop-')) {
+      try {
+        await shopApi.updateShop(updatedShop.id, {
+          name: updatedShop.name,
+          address: updatedShop.address,
+          ...(resolvedLat && resolvedLng ? { lat: resolvedLat, lng: resolvedLng } : {}),
+          phone: updatedShop.phone,
+          tokenCap: updatedShop.tokenCap,
+        });
+        backendSynced = true;
+      } catch (apiErr) {
+        console.warn('Backend updateShop error:', apiErr?.response?.data || apiErr?.message);
+      }
+    }
 
     setShop(updatedShop);
     setIsEditing(false);

@@ -905,7 +905,10 @@ export default function MerchantRegisterPage() {
         if (res.data.data.slug) createdSlug = res.data.data.slug;
       }
     } catch (apiErr) {
+      const msg = apiErr?.response?.data?.message || apiErr?.message || 'Unable to register shop on server.';
       console.warn("Backend createShop response notice:", apiErr?.response?.data || apiErr?.message);
+      alert(`Shop registration failed: ${msg}`);
+      return;
     }
 
     const newShop = {

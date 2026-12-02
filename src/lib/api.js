@@ -56,6 +56,7 @@ export const shopApi = {
   getShopById: (id) => apiClient.get(`/api/shops/${id}`),
   getShopsByPhone: (phone) => apiClient.get(`/api/shops/by-phone/${phone}`),
   createShop: (payload) => apiClient.post('/api/shops', payload),
+  updateShop: (shopId, payload) => apiClient.put(`/api/shops/${shopId}`, payload),
   updateServices: (shopId, services) => apiClient.put(`/api/shops/${shopId}/services`, { services }),
   updatePhotos: (shopId, photos) => apiClient.put(`/api/shops/${shopId}/photos`, { photos }),
   getQueueStatus: (shopId) => apiClient.get(`/api/shops/${shopId}/queue/status`),
