@@ -377,7 +377,7 @@ function ShopsDirectoryContent() {
     const mohallaTrim = addrMohalla.trim();
 
     if (!searchingAddr && addrSuggestions.length > 0) {
-      handleSelectAddressLocation(addrSuggestions[0]);
+      handleSelectAddressLocation(addrSuggestions[0], true);
       return;
     }
 
@@ -455,7 +455,7 @@ function ShopsDirectoryContent() {
       }
 
       if (results.length > 0) {
-        handleSelectAddressLocation(results[0]);
+        handleSelectAddressLocation(results[0], true);
       } else {
         setLocationError('No matching location found. Try entering a valid city, mohalla, or 6-digit pincode.');
       }
@@ -486,7 +486,7 @@ function ShopsDirectoryContent() {
     }
   };
 
-  const handleSelectAddressLocation = (loc) => {
+  const handleSelectAddressLocation = (loc, closePanel = false) => {
     if (!loc) return;
     setActiveCoords({ lat: loc.lat, lng: loc.lng });
     setLocationMode('ADDRESS');
@@ -495,11 +495,11 @@ function ShopsDirectoryContent() {
     if (loc.state) setAddrState(loc.state);
     if (loc.pincode) setAddrPincode(loc.pincode);
     if (loc.locality) setAddrMohalla(loc.locality);
-    const chosenLocality = addrMohalla.trim() || loc.locality;
+    const chosenLocality = loc.locality || addrMohalla.trim();
     const label = [chosenLocality, loc.city, loc.pincode || loc.state].filter(Boolean).slice(0, 3).join(', ') || loc.displayName;
     setLocationLabel(label);
     setLocationError('');
-    setAddressPanelOpen(false);
+    if (closePanel) setAddressPanelOpen(false);
   };
 
   const handleResetLocation = () => {
