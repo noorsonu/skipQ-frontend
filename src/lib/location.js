@@ -101,6 +101,45 @@ export async function reverseGeocode(lat, lng) {
   return extractAddressParts(data.address || {}, data.display_name || '');
 }
 
+export async function lookupIndianPincode(pincode) {
+  const cleanPin = String(pincode || '').replace(/\D/g, '').slice(0, 6);
+  if (cleanPin.length !== 6) return null;
+
+  try {
+    const res = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`);
+    if (res.ok) {
+      const json = await res.json();
+      const entry = Array.isArray(json) ? json[0] : null;
+      if (entry?.Status === 'Success' && Array.isArray(entry.PostOffice) && entry.PostOffice.length > 0) {
+        const first = entry.PostOffice[0];
+        const state = first.State || '';
+        const city = first.District || first.Division || '';
+        const localities = entry.PostOffice.map((po) => po.Name).filter(Boolean);
+        // Also resolve coordinates via Nominatim
+        let coords = null;
+        try {
+          const geo = await searchLocations({ pincode: cleanPin, city, state });
+          if (geo.length > 0) coords = { lat: geo[0].lat, lng: geo[0].lng };
+        } catch (e) { }
+        return { pincode: cleanPin, state, city, localities, coords };
+      }
+    }
+  } catch (e) { }
+
+  // Fallback to Nominatim if India Post API is unavailable
+  const geo = await searchLocations({ pincode: cleanPin });
+  if (geo.length > 0) {
+    return {
+      pincode: cleanPin,
+      state: geo[0].state || '',
+      city: geo[0].city || '',
+      localities: geo.map((g) => g.locality).filter(Boolean),
+      coords: { lat: geo[0].lat, lng: geo[0].lng }
+    };
+  }
+  return null;
+}
+
 export async function searchLocations({ query = '', state = '', city = '', pincode = '' } = {}) {
   const parts = [query, pincode, city, state, 'India']
     .map((p) => (p || '').trim())

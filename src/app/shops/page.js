@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { 
+import {
   Search, MapPin, Ticket, Star, ArrowRight, Navigation, X,
   Store, ShieldCheck, Heart, Clock, Scissors, Activity, Utensils, Wrench, Pill, Stethoscope,
   ChevronRight, ChevronLeft, Sparkles, Building2, History
@@ -16,61 +16,61 @@ import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, 
 
 // Standard business categories with full aliases so home page & query params match perfectly
 const CATEGORIES = [
-  { 
-    id: 'salon', 
-    name: 'Salon & Barber', 
-    icon: Scissors, 
-    desc: 'Haircut, styling, grooming & spa', 
+  {
+    id: 'salon',
+    name: 'Salon & Barber',
+    icon: Scissors,
+    desc: 'Haircut, styling, grooming & spa',
     aliases: ['salon', 'barber', 'parlour', 'parlours'],
-    keywords: ['salon', 'barber', 'parlour', 'hair', 'beauty', 'spa'] 
+    keywords: ['salon', 'barber', 'parlour', 'hair', 'beauty', 'spa']
   },
-  { 
-    id: 'pharmacy', 
-    name: 'Medical & Pharmacy', 
-    icon: Pill, 
-    desc: 'Medicines, chemist & health supplies', 
+  {
+    id: 'pharmacy',
+    name: 'Medical & Pharmacy',
+    icon: Pill,
+    desc: 'Medicines, chemist & health supplies',
     aliases: ['pharmacy', 'medical', 'chemist', 'medicine', 'health'],
-    keywords: ['medical', 'pharmacy', 'chemist', 'drug', 'medicine'] 
+    keywords: ['medical', 'pharmacy', 'chemist', 'drug', 'medicine']
   },
-  { 
-    id: 'clinic', 
-    name: 'Doctor & Clinic', 
-    icon: Stethoscope, 
-    desc: 'Consultations, dental & checkups', 
+  {
+    id: 'clinic',
+    name: 'Doctor & Clinic',
+    icon: Stethoscope,
+    desc: 'Consultations, dental & checkups',
     aliases: ['clinic', 'doctor', 'dental', 'hospital'],
-    keywords: ['doctor', 'clinic', 'consultation', 'dental', 'health'] 
+    keywords: ['doctor', 'clinic', 'consultation', 'dental', 'health']
   },
-  { 
-    id: 'food', 
-    name: 'Food & Chaat Points', 
-    icon: Utensils, 
-    desc: 'Snacks, chaat, cafe & takeaways', 
+  {
+    id: 'food',
+    name: 'Food & Chaat Points',
+    icon: Utensils,
+    desc: 'Snacks, chaat, cafe & takeaways',
     aliases: ['food', 'chaat', 'restaurant', 'cafe', 'sweets'],
-    keywords: ['food', 'chaat', 'sweets', 'restaurant', 'cafe', 'tea', 'bites'] 
+    keywords: ['food', 'chaat', 'sweets', 'restaurant', 'cafe', 'tea', 'bites']
   },
-  { 
-    id: 'diagnostic', 
-    name: 'Diagnostic & Lab', 
-    icon: Activity, 
-    desc: 'Blood tests, pathology & scans', 
+  {
+    id: 'diagnostic',
+    name: 'Diagnostic & Lab',
+    icon: Activity,
+    desc: 'Blood tests, pathology & scans',
     aliases: ['diagnostic', 'lab', 'pathology', 'scans'],
-    keywords: ['diagnostic', 'lab', 'blood', 'pathology', 'scan', 'test'] 
+    keywords: ['diagnostic', 'lab', 'blood', 'pathology', 'scan', 'test']
   },
-  { 
-    id: 'auto', 
-    name: 'Auto & Repair Service', 
-    icon: Wrench, 
-    desc: 'Bike & car service, puncture repair', 
+  {
+    id: 'auto',
+    name: 'Auto & Repair Service',
+    icon: Wrench,
+    desc: 'Bike & car service, puncture repair',
     aliases: ['auto', 'auto-repair', 'repair', 'garage', 'bike', 'car'],
-    keywords: ['auto', 'repair', 'garage', 'mechanic', 'bike', 'car', 'puncture'] 
+    keywords: ['auto', 'repair', 'garage', 'mechanic', 'bike', 'car', 'puncture']
   },
-  { 
-    id: 'retail', 
-    name: 'General Retail & Stores', 
-    icon: Store, 
-    desc: 'Kirana, apparel & essentials', 
+  {
+    id: 'retail',
+    name: 'General Retail & Stores',
+    icon: Store,
+    desc: 'Kirana, apparel & essentials',
     aliases: ['retail', 'store', 'shop', 'kirana'],
-    keywords: ['store', 'retail', 'grocery', 'market', 'shop', 'kirana'] 
+    keywords: ['store', 'retail', 'grocery', 'market', 'shop', 'kirana']
   }
 ];
 
@@ -138,7 +138,7 @@ function ShopsDirectoryContent() {
           setHistoryCount(arr.filter(t => ['COMPLETED', 'SERVED', 'CANCELLED', 'EXPIRED'].includes(t.status)).length);
         }
       }
-    } catch (e) {}
+    } catch (e) { }
 
     return () => window.removeEventListener('ak_favorites_updated', onFavUpdate);
   }, []);
@@ -229,11 +229,11 @@ function ShopsDirectoryContent() {
       try {
         const params = activeCoords
           ? {
-              lat: activeCoords.lat,
-              lng: activeCoords.lng,
-              ...(radiusKm > 0 ? { radiusKm } : {}),
-              sortBy: 'DISTANCE'
-            }
+            lat: activeCoords.lat,
+            lng: activeCoords.lng,
+            ...(radiusKm > 0 ? { radiusKm } : {}),
+            sortBy: 'DISTANCE'
+          }
           : { lat: 26.8861, lng: 80.9951 };
 
         const res = await shopApi.getShops(params);
@@ -366,11 +366,10 @@ function ShopsDirectoryContent() {
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#DCE9E3] shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-              locationMode !== 'ALL'
-                ? 'bg-[#176B65] text-white border-[#176B65]'
-                : 'bg-[#DCE9E3]/70 text-[#176B65] border-[#176B65]/20'
-            }`}>
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${locationMode !== 'ALL'
+              ? 'bg-[#176B65] text-white border-[#176B65]'
+              : 'bg-[#DCE9E3]/70 text-[#176B65] border-[#176B65]/20'
+              }`}>
               <MapPin className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -395,11 +394,10 @@ function ShopsDirectoryContent() {
               type="button"
               onClick={handleUseCurrentGps}
               disabled={detectingGps}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${
-                locationMode === 'GPS'
-                  ? 'bg-[#176B65] text-white shadow-xs'
-                  : 'bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-[#176B65] border border-[#176B65]/20'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${locationMode === 'GPS'
+                ? 'bg-[#176B65] text-white shadow-xs'
+                : 'bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-[#176B65] border border-[#176B65]/20'
+                }`}
             >
               <Navigation className="w-3.5 h-3.5" />
               <span>{detectingGps ? 'Detecting GPS...' : 'Use Current GPS (10 km)'}</span>
@@ -408,11 +406,10 @@ function ShopsDirectoryContent() {
             <button
               type="button"
               onClick={() => setAddressPanelOpen(prev => !prev)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all border ${
-                addressPanelOpen || locationMode === 'ADDRESS'
-                  ? 'bg-amber-50 border-amber-300 text-amber-900'
-                  : 'bg-[#F8FAF9] hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all border ${addressPanelOpen || locationMode === 'ADDRESS'
+                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                : 'bg-[#F8FAF9] hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
+                }`}
             >
               <Search className="w-3.5 h-3.5 text-[#176B65]" />
               <span>Search by Address</span>
@@ -694,8 +691,8 @@ function ShopsDirectoryContent() {
                 {showFavoritesOnly ? 'My Favorite Places' : 'Explore Places & Queues'}
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                {showFavoritesOnly 
-                  ? 'Your saved places and stores for instant 1-tap queue booking.' 
+                {showFavoritesOnly
+                  ? 'Your saved places and stores for instant 1-tap queue booking.'
                   : 'Browse verified local business categories. Select a category to see its available shops.'}
               </p>
             </div>
@@ -721,11 +718,10 @@ function ShopsDirectoryContent() {
                 setShowFavoritesOnly(false);
                 router.replace('/shops', { scroll: false });
               }}
-              className={`w-full py-2.5 px-1 sm:px-3 rounded-2xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center justify-center gap-1 sm:gap-1.5 text-center truncate ${
-                !showFavoritesOnly 
-                  ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm' 
-                  : 'bg-white hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
-              }`}
+              className={`w-full py-2.5 px-1 sm:px-3 rounded-2xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center justify-center gap-1 sm:gap-1.5 text-center truncate ${!showFavoritesOnly
+                ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
+                : 'bg-white hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
+                }`}
             >
               <Store className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">All Categories</span>
@@ -737,11 +733,10 @@ function ShopsDirectoryContent() {
                 setShowFavoritesOnly(true);
                 router.replace('/shops?category=favorites', { scroll: false });
               }}
-              className={`w-full py-2.5 px-1 sm:px-3 rounded-2xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center justify-center gap-1 sm:gap-1.5 text-center truncate ${
-                showFavoritesOnly 
-                  ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm' 
-                  : 'bg-white hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
-              }`}
+              className={`w-full py-2.5 px-1 sm:px-3 rounded-2xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center justify-center gap-1 sm:gap-1.5 text-center truncate ${showFavoritesOnly
+                ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
+                : 'bg-white hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
+                }`}
             >
               <Heart className={`w-3.5 h-3.5 shrink-0 ${showFavoritesOnly ? 'text-rose-300 fill-rose-300' : 'text-rose-500 fill-rose-500'}`} />
               <span className="truncate">Favorites ({favoriteSlugs.length})</span>
@@ -939,11 +934,10 @@ function ShopsDirectoryContent() {
                         key={p}
                         type="button"
                         onClick={() => setCatPage(p)}
-                        className={`w-9 h-9 rounded-xl text-xs font-black transition-all cursor-pointer border ${
-                          currentCatPage === p
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-white text-[#283B3D] hover:bg-[#DCE9E3]/40 border-[#DCE9E3]'
-                        }`}
+                        className={`w-9 h-9 rounded-xl text-xs font-black transition-all cursor-pointer border ${currentCatPage === p
+                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                          : 'bg-white text-[#283B3D] hover:bg-[#DCE9E3]/40 border-[#DCE9E3]'
+                          }`}
                       >
                         {p}
                       </button>
