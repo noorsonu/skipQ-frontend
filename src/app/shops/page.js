@@ -830,8 +830,8 @@ function ShopsDirectoryContent() {
               )}
             </div>
 
-            {/* Compact 2x2 Grid: Pincode | Mohalla / Gali No. | City | State */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* Single-Column Address Box: Pincode, Mohalla / Gali No., City, State */}
+            <div className="grid grid-cols-1 gap-2.5 bg-[#F8FAF9]/60 border border-[#DCE9E3] rounded-2xl p-3">
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 mb-1">
                   Pincode {pincodeLoading && <span className="text-[#176B65]">(Resolving...)</span>}
