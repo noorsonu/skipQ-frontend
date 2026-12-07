@@ -338,16 +338,22 @@ function ShopsDirectoryContent() {
       setSearchingAddr(true);
       try {
         // Scoped Search Priority:
+        // Scoped Search Priority with Smart Fallback:
         // 1. If City is filled -> search inside that City (+ State)
         // 2. Else if State is filled -> search inside that State
         // 3. Else -> search all India & auto-fill City/State/Pincode
+        // 2. If not found in that City (e.g. user typed "Deoria" while "Lucknow" was filled) -> fallback to State, then All India
         let results = [];
         if (editSourceRef.current === 'mohalla' && mohallaTrim.length >= 2) {
           if (cityTrim) {
             results = await searchLocations({ query: mohallaTrim, city: cityTrim, state: stateTrim });
           } else if (stateTrim) {
+          }
+          if (results.length === 0 && stateTrim && (!cityManualRef.current || !cityTrim)) {
             results = await searchLocations({ query: mohallaTrim, state: stateTrim });
           } else {
+          }
+          if (results.length === 0 && !cityManualRef.current) {
             results = await searchLocations({ query: mohallaTrim });
           }
         } else {
@@ -378,33 +384,46 @@ function ShopsDirectoryContent() {
               return;
             }
             setAddrMismatchError('');
-            // Auto-fill empty/stale fields from matched location while keeping user's Mohalla editable
-            if (top.city && (!cityTrim || !cityManualRef.current)) setAddrCity(top.city);
-            if (top.state && !stateTrim) setAddrState(top.state);
-            if (top.pincode && !pinTrim) setAddrPincode(top.pincode);
+            const cityChanged = top.city && (!cityTrim || !isLocationFieldMatch(cityTrim, top.city));
+            if (cityChanged) {
+              cityManualRef.current = false;
+              setAddrCity(top.city);
+              if (top.state) setAddrState(top.state);
+              resolvedPinRef.current = top.pincode || '';
+              setAddrPincode(top.pincode || '');
+              cityLocalitiesRef.current = [];
+              setCityLocalities([]);
+            } else {
+              if (top.city && !cityTrim) setAddrCity(top.city);
+              if (top.state && (!stateTrim || !isLocationFieldMatch(stateTrim, top.state))) setAddrState(top.state);
+              if (top.pincode && (!pinTrim || pinTrim !== top.pincode)) {
+                resolvedPinRef.current = top.pincode;
+                setAddrPincode(top.pincode);
+              }
+            }
             setAddrSuggestions(results);
           } else if (inLocalities) {
-            setAddrMismatchError('');
-          } else if (mohallaTrim.length >= 3) {
-            setAddrMismatchError(
-              cityTrim || stateTrim || pinTrim
-                ? `Mohalla / Colony "${mohallaTrim}" was not found in ${cityTrim || stateTrim || pinTrim}. Please enter a valid area.`
-                : `Mohalla / Colony "${mohallaTrim}" was not found. Please check the name or choose a City / Pincode.`
-            );
-            setAddrSuggestions([]);
+              setAddrMismatchError('');
+            } else if (mohallaTrim.length >= 3) {
+              setAddrMismatchError(
+                cityTrim || stateTrim || pinTrim
+                  ? `Mohalla / Colony "${mohallaTrim}" was not found in ${cityTrim || stateTrim || pinTrim}. Please enter a valid area.`
+                  : `Mohalla / Colony "${mohallaTrim}" was not found. Please check the name or choose a City / Pincode.`
+              );
+              setAddrSuggestions([]);
+            }
+            return;
           }
-          return;
-        }
 
-        if (results.length > 0) {
-          setAddrMismatchError('');
-          setAddrSuggestions(results);
+          if (results.length > 0) {
+            setAddrMismatchError('');
+            setAddrSuggestions(results);
+          }
+        } catch (e) {
+        } finally {
+          if (!cancelled) setSearchingAddr(false);
         }
-      } catch (e) {
-      } finally {
-        if (!cancelled) setSearchingAddr(false);
-      }
-    }, 350);
+      }, 350);
 
     return () => {
       cancelled = true;
@@ -839,6 +858,47 @@ function ShopsDirectoryContent() {
                   }}
                   className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
+                <div className="relative">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="e.g. 274001"
+                    value={addrPincode}
+                    onChange={(e) => {
+                      editSourceRef.current = 'pincode';
+                      setAddrLocalityOrPincode('');
+                      setAddrMismatchError('');
+                      const nextPin = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      if (!cityManualRef.current) {
+                        setAddrCity('');
+                        setAddrState('');
+                        setAddrMohalla('');
+                        cityLocalitiesRef.current = [];
+                        setCityLocalities([]);
+                        setAddrSuggestions([]);
+                      }
+                      setAddrPincode(nextPin);
+                    }}
+                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  />
+                  {addrPincode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editSourceRef.current = 'pincode';
+                        resolvedPinRef.current = '';
+                        setResolvedPinInfo(null);
+                        setAddrMismatchError('');
+                        setAddrPincode('');
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label="Clear pincode"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -857,6 +917,35 @@ function ShopsDirectoryContent() {
                   }}
                   className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="e.g. Raghav Nagar"
+                    value={addrMohalla}
+                    onChange={(e) => {
+                      editSourceRef.current = 'mohalla';
+                      setAddrLocalityOrPincode('');
+                      setAddrMismatchError('');
+                      setAddrMohalla(e.target.value);
+                    }}
+                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  />
+                  {addrMohalla && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editSourceRef.current = 'mohalla';
+                        setAddrMismatchError('');
+                        setAddrMohalla('');
+                        setAddrSuggestions([]);
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label="Clear mohalla"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -878,6 +967,48 @@ function ShopsDirectoryContent() {
                   }}
                   className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="e.g. Deoria"
+                    value={addrCity}
+                    onChange={(e) => {
+                      editSourceRef.current = 'city';
+                      cityManualRef.current = true;
+                      resolvedPinRef.current = '';
+                      setAddrLocalityOrPincode('');
+                      setAddrPincode('');
+                      setAddrMohalla('');
+                      setAddrMismatchError('');
+                      setResolvedPinInfo(null);
+                      setAddrSuggestions([]);
+                      setAddrCity(e.target.value);
+                    }}
+                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  />
+                  {addrCity && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editSourceRef.current = 'city';
+                        cityManualRef.current = false;
+                        resolvedPinRef.current = '';
+                        setAddrCity('');
+                        setAddrPincode('');
+                        setAddrMohalla('');
+                        cityLocalitiesRef.current = [];
+                        setCityLocalities([]);
+                        setAddrSuggestions([]);
+                        setAddrMismatchError('');
+                        setResolvedPinInfo(null);
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label="Clear city"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -902,6 +1033,53 @@ function ShopsDirectoryContent() {
                   }}
                   className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
+                <div className="relative">
+                  <input
+                    type="text"
+                    list="skipq-customer-states"
+                    placeholder="e.g. Delhi"
+                    value={addrState}
+                    onChange={(e) => {
+                      editSourceRef.current = 'state';
+                      cityManualRef.current = false;
+                      resolvedPinRef.current = '';
+                      setAddrLocalityOrPincode('');
+                      setAddrPincode('');
+                      setAddrCity('');
+                      setAddrMohalla('');
+                      cityLocalitiesRef.current = [];
+                      setCityLocalities([]);
+                      setAddrSuggestions([]);
+                      setAddrMismatchError('');
+                      setResolvedPinInfo(null);
+                      setAddrState(e.target.value);
+                    }}
+                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  />
+                  {addrState && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        editSourceRef.current = 'state';
+                        cityManualRef.current = false;
+                        resolvedPinRef.current = '';
+                        setAddrState('');
+                        setAddrCity('');
+                        setAddrPincode('');
+                        setAddrMohalla('');
+                        cityLocalitiesRef.current = [];
+                        setCityLocalities([]);
+                        setAddrSuggestions([]);
+                        setAddrMismatchError('');
+                        setResolvedPinInfo(null);
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      aria-label="Clear state"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
                 <datalist id="skipq-customer-states">
                   {INDIAN_STATES.map((st) => (
                     <option key={st} value={st} />
@@ -934,11 +1112,10 @@ function ShopsDirectoryContent() {
                             if (item.city) setAddrCity(item.city);
                             if (item.state) setAddrState(item.state);
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-all ${
-                            isActive
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-all ${isActive
                               ? 'bg-[#176B65] text-white border-[#176B65]'
                               : 'bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 text-[#283B3D] border-[#DCE9E3]'
-                          }`}
+                            }`}
                         >
                           {item.locality}{item.pincode ? ` (${item.pincode})` : ''}
                         </button>
