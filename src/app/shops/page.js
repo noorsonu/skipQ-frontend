@@ -851,54 +851,14 @@ function ShopsDirectoryContent() {
                       setAddrCity('');
                       setAddrState('');
                       setAddrMohalla('');
+                      cityLocalitiesRef.current = [];
                       setCityLocalities([]);
                       setAddrSuggestions([]);
                     }
                     setAddrPincode(nextPin);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
-                <div className="relative">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    placeholder="e.g. 274001"
-                    value={addrPincode}
-                    onChange={(e) => {
-                      editSourceRef.current = 'pincode';
-                      setAddrLocalityOrPincode('');
-                      setAddrMismatchError('');
-                      const nextPin = e.target.value.replace(/\D/g, '').slice(0, 6);
-                      if (!cityManualRef.current) {
-                        setAddrCity('');
-                        setAddrState('');
-                        setAddrMohalla('');
-                        cityLocalitiesRef.current = [];
-                        setCityLocalities([]);
-                        setAddrSuggestions([]);
-                      }
-                      setAddrPincode(nextPin);
-                    }}
-                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                  {addrPincode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editSourceRef.current = 'pincode';
-                        resolvedPinRef.current = '';
-                        setResolvedPinInfo(null);
-                        setAddrMismatchError('');
-                        setAddrPincode('');
-                      }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                      aria-label="Clear pincode"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
               </div>
 
               <div>
@@ -915,37 +875,8 @@ function ShopsDirectoryContent() {
                     setAddrMismatchError('');
                     setAddrMohalla(e.target.value);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="e.g. Raghav Nagar"
-                    value={addrMohalla}
-                    onChange={(e) => {
-                      editSourceRef.current = 'mohalla';
-                      setAddrLocalityOrPincode('');
-                      setAddrMismatchError('');
-                      setAddrMohalla(e.target.value);
-                    }}
-                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                  {addrMohalla && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editSourceRef.current = 'mohalla';
-                        setAddrMismatchError('');
-                        setAddrMohalla('');
-                        setAddrSuggestions([]);
-                      }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                      aria-label="Clear mohalla"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
               </div>
 
               <div>
@@ -957,6 +888,7 @@ function ShopsDirectoryContent() {
                   onChange={(e) => {
                     editSourceRef.current = 'city';
                     cityManualRef.current = true;
+                    resolvedPinRef.current = '';
                     setAddrLocalityOrPincode('');
                     setAddrPincode('');
                     setAddrMohalla('');
@@ -965,50 +897,8 @@ function ShopsDirectoryContent() {
                     setAddrSuggestions([]);
                     setAddrCity(e.target.value);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="e.g. Deoria"
-                    value={addrCity}
-                    onChange={(e) => {
-                      editSourceRef.current = 'city';
-                      cityManualRef.current = true;
-                      resolvedPinRef.current = '';
-                      setAddrLocalityOrPincode('');
-                      setAddrPincode('');
-                      setAddrMohalla('');
-                      setAddrMismatchError('');
-                      setResolvedPinInfo(null);
-                      setAddrSuggestions([]);
-                      setAddrCity(e.target.value);
-                    }}
-                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                  {addrCity && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editSourceRef.current = 'city';
-                        cityManualRef.current = false;
-                        resolvedPinRef.current = '';
-                        setAddrCity('');
-                        setAddrPincode('');
-                        setAddrMohalla('');
-                        cityLocalitiesRef.current = [];
-                        setCityLocalities([]);
-                        setAddrSuggestions([]);
-                        setAddrMismatchError('');
-                        setResolvedPinInfo(null);
-                      }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                      aria-label="Clear city"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
               </div>
 
               <div>
@@ -1021,65 +911,20 @@ function ShopsDirectoryContent() {
                   onChange={(e) => {
                     editSourceRef.current = 'state';
                     cityManualRef.current = false;
+                    resolvedPinRef.current = '';
                     setAddrLocalityOrPincode('');
                     setAddrPincode('');
                     setAddrCity('');
                     setAddrMohalla('');
+                    cityLocalitiesRef.current = [];
                     setCityLocalities([]);
                     setAddrSuggestions([]);
                     setAddrMismatchError('');
                     setResolvedPinInfo(null);
                     setAddrState(e.target.value);
                   }}
-                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                 />
-                <div className="relative">
-                  <input
-                    type="text"
-                    list="skipq-customer-states"
-                    placeholder="e.g. Delhi"
-                    value={addrState}
-                    onChange={(e) => {
-                      editSourceRef.current = 'state';
-                      cityManualRef.current = false;
-                      resolvedPinRef.current = '';
-                      setAddrLocalityOrPincode('');
-                      setAddrPincode('');
-                      setAddrCity('');
-                      setAddrMohalla('');
-                      cityLocalitiesRef.current = [];
-                      setCityLocalities([]);
-                      setAddrSuggestions([]);
-                      setAddrMismatchError('');
-                      setResolvedPinInfo(null);
-                      setAddrState(e.target.value);
-                    }}
-                    className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl pl-2.5 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                  {addrState && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        editSourceRef.current = 'state';
-                        cityManualRef.current = false;
-                        resolvedPinRef.current = '';
-                        setAddrState('');
-                        setAddrCity('');
-                        setAddrPincode('');
-                        setAddrMohalla('');
-                        cityLocalitiesRef.current = [];
-                        setCityLocalities([]);
-                        setAddrSuggestions([]);
-                        setAddrMismatchError('');
-                        setResolvedPinInfo(null);
-                      }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                      aria-label="Clear state"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
                 <datalist id="skipq-customer-states">
                   {INDIAN_STATES.map((st) => (
                     <option key={st} value={st} />
