@@ -12451,26 +12451,20 @@ export default function MerchantDashboardPage() {
             <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <Receipt className="w-4 h-4" />
+                  </div>
                   <div className="min-w-0">
                     <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Service Menu & Rate Card</h3>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setServicesModalOpen(false)}
-                    className="px-4 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-all shadow-xs cursor-pointer"
-                  >
-                    Done
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setServicesModalOpen(false)}
-                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setServicesModalOpen(false)}
+                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
@@ -12487,47 +12481,19 @@ export default function MerchantDashboardPage() {
 
               <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
 
-                {/* Category Identity Banner */}
-                <div className="p-4 rounded-2xl bg-gradient-to-r from-[#DCE9E3]/70 to-[#F3F1E9] border border-[#176B65]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-[#176B65] text-white px-2.5 py-0.5 rounded-md">
-                        {detectCategoryKey(activeShop)} RATE CARD
-                      </span>
-                      <span className="text-xs font-bold text-[#283B3D]">
-                        {shopServicesList.filter(s => s.active).length} Active Services Configured
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#283B3D]/70 font-medium mt-1">
-                      Services and rates defined here are used for 1-tap billing at the counter and customer passes.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleResetServicesToCategory}
-                    className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-xs font-bold text-[#176B65] transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95 flex items-center gap-1.5"
-                    title="Load standard market default services for this industry category"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reset to Defaults</span>
-                  </button>
-                </div>
-
                 {/* Add New Custom Service Form */}
                 <form onSubmit={handleAddService} className="p-4 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
                   <span className="text-xs font-black text-[#283B3D] uppercase tracking-wide block">
                     ➕ Add New Service / Item
                   </span>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                     <div className="sm:col-span-6">
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">Service / Item Name:</label>
                       <input
                         type="text"
                         value={newServiceName}
                         onChange={(e) => setNewServiceName(e.target.value)}
-                        placeholder="e.g. Ultrasonic Scaling, CBC Blood Test, Beard Spa"
+                        placeholder="Service / Item Name"
                         className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                         required
                       />
