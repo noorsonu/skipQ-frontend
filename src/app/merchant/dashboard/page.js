@@ -4656,6 +4656,11 @@ export default function MerchantDashboardPage() {
   // Action: Add Walk-in Token
   const handleAddWalkin = (e) => {
     e.preventDefault();
+    if (shopStatus === 'CLOSED' || shopStatus === 'PAUSED') {
+      alert(shopStatus === 'CLOSED' ? 'Shop is currently CLOSED. Open the counter to issue walk-in passes.' : 'Shop is currently on BREAK. Resume counter to issue walk-in passes.');
+      setWalkinModalOpen(false);
+      return;
+    }
     const prefix = activeShop?.tokenPrefix || 'AK';
     const count = Number(walkinGroupSize) || 1;
     const baseName = walkinName.trim() || 'Walk-in Guest';
@@ -6457,14 +6462,24 @@ export default function MerchantDashboardPage() {
                     <span className="text-xs text-[#283B3D]/70 font-medium">{waitingQueue.length} customers in line</span>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setWalkinModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-[#F2A15A]" />
-                    <span>+ Walk-in Pass</span>
-                  </button>
+                  {(shopStatus === 'CLOSED' || shopStatus === 'PAUSED') ? (
+                    <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${
+                      shopStatus === 'CLOSED'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}>
+                      {shopStatus === 'CLOSED' ? 'Shop Closed' : 'On Break'}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setWalkinModalOpen(true)}
+                      className="px-3.5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 text-[#F2A15A]" />
+                      <span>+ Walk-in Pass</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Scrollable Waiting Queue List with WhatsApp Direct Alert */}
