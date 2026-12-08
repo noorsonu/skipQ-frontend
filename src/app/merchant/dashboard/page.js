@@ -7132,18 +7132,18 @@ export default function MerchantDashboardPage() {
             className="space-y-6"
           >
             {/* Analytics Header with Date Range Filter & Export Actions */}
-            <div className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
               <div>
-                <h2 className="text-2xl font-black text-[#283B3D]">
+                <h2 className="text-lg sm:text-2xl font-black text-[#283B3D]">
                   Shop Analytics & Queue Insights
                 </h2>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
                 {/* 4 Date Filter Pills: Today, Yesterday, 7 Days, Monthly */}
-                <div className="flex items-center bg-[#F3F1E9] p-1 rounded-2xl border border-[#DCE9E3]">
+                <div className="grid grid-cols-4 sm:inline-flex items-center bg-[#F3F1E9] p-1 rounded-2xl border border-[#DCE9E3] gap-1 w-full sm:w-auto">
                   {[
-                    { id: 'TODAY', label: 'Today (Live)' },
+                    { id: 'TODAY', label: 'Today' },
                     { id: 'YESTERDAY', label: 'Yesterday' },
                     { id: 'WEEK', label: '7 Days' },
                     { id: 'MONTH', label: 'Monthly' }
@@ -7152,7 +7152,7 @@ export default function MerchantDashboardPage() {
                       key={range.id}
                       type="button"
                       onClick={() => setAnalyticsDateRange(range.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${analyticsDateRange === range.id
+                      className={`px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-center ${analyticsDateRange === range.id
                         ? 'bg-[#176B65] text-white shadow-xs'
                         : 'text-[#283B3D]/70 hover:text-[#283B3D]'
                         }`}
@@ -7162,27 +7162,28 @@ export default function MerchantDashboardPage() {
                   ))}
                 </div>
 
-                {/* Export CSV Button */}
-                <button
-                  type="button"
-                  onClick={handleDownloadCsv}
-                  className="px-3.5 py-2 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-                  title="Download customer records in CSV format (FR-1203)"
-                >
-                  <Download className="w-4 h-4 text-[#F2A15A]" />
-                  <span>Export CSV</span>
-                </button>
+                {/* Export CSV & Print Buttons */}
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={handleDownloadCsv}
+                    className="px-3.5 py-2 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                    title="Download customer records in CSV format (FR-1203)"
+                  >
+                    <Download className="w-4 h-4 text-[#F2A15A] shrink-0" />
+                    <span>Export CSV</span>
+                  </button>
 
-                {/* Print Summary */}
-                <button
-                  type="button"
-                  onClick={() => typeof window !== 'undefined' && window.print()}
-                  className="px-3.5 py-2 rounded-2xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-[#283B3D] font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-                  title="Print Analytics & Customer Summary Sheet"
-                >
-                  <Printer className="w-4 h-4 text-[#176B65]" />
-                  <span>Print Sheet</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => typeof window !== 'undefined' && window.print()}
+                    className="px-3.5 py-2 rounded-2xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-[#283B3D] font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                    title="Print Analytics & Customer Summary Sheet"
+                  >
+                    <Printer className="w-4 h-4 text-[#176B65] shrink-0" />
+                    <span>Print Sheet</span>
+                  </button>
+                </div>
               </div>
             </div>
 
