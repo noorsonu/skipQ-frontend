@@ -19,7 +19,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
   // Real reviews & Pagination state
   const [reviewsList, setReviewsList] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const reviewsPerPage = 2;
+  const reviewsPerPage = 5;
 
   // Rate card & Services state (prices set by shopkeeper)
   const [shopServices, setShopServices] = useState([]);
@@ -803,7 +803,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                     className="px-3 py-1.5 rounded-xl border border-[#DCE9E3] bg-white text-xs font-bold text-[#283B3D] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Previous</span>
+                    <span>◀ Prev</span>
                   </button>
 
                   <div className="flex items-center gap-1">
@@ -832,7 +832,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                     className="px-3 py-1.5 rounded-xl border border-[#DCE9E3] bg-white text-xs font-bold text-[#283B3D] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
                   >
-                    <span>Next</span>
+                    <span>Next ▶</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>

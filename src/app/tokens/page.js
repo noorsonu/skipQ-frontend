@@ -1221,7 +1221,7 @@ export default function MyTokensPage() {
             id: existingMReview?.id || `rev-${Date.now()}`,
             tokenId: tokenToReview.id,
             customerName: customerName.trim(),
-            tokenNumber: tokenToReview.displayToken || `#${tokenToReview.tokenNumber || '1'}`,
+            tokenNumber: String(tokenToReview.displayToken || tokenToReview.tokenNumber || '1').replace(/^#+/, ''),
             customerPhone: tokenToReview.customerPhone || cleanPhone,
             rating: ratingStars,
             stars: ratingStars,
@@ -1552,8 +1552,8 @@ export default function MyTokensPage() {
                   const allPartyTokens = token.allTokens || (
                     (token.groupId || (token.groupSize > 1 && token.customerPhone))
                       ? tokens.filter(sibling => (token.groupId && sibling.groupId === token.groupId) || (token.groupSize > 1 && sibling.customerPhone === token.customerPhone && sibling.shopSlug === token.shopSlug)).map((s, sIdx) => ({
-                        displayToken: s.displayToken || `#${s.tokenNumber}`,
-                        customerName: s.customerName || `Person #${sIdx + 1}`
+                        displayToken: String(s.displayToken || s.tokenNumber || '').replace(/^#+/, ''),
+                        customerName: s.customerName || `Person ${sIdx + 1}`
                       }))
                       : []
                   );
@@ -1619,10 +1619,10 @@ export default function MyTokensPage() {
                           <div className="text-right">
                             <span className={`font-token text-4xl font-bold tracking-tight ${isServing ? 'text-emerald-700' : isSkipped ? 'text-amber-700' : 'text-[#176B65]'
                               }`}>
-                              {token.displayToken || `#${token.tokenNumber || '1'}`}
+                              {String(token.displayToken || token.tokenNumber || '1').replace(/^#+/, '')}
                             </span>
                             <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                              {token.groupMemberIndex ? `Pass (Person #${token.groupMemberIndex})` : 'Your Token'}
+                              {token.groupMemberIndex ? `Pass (Person ${token.groupMemberIndex})` : 'Your Token'}
                             </span>
                           </div>
                         </div>
@@ -1833,7 +1833,7 @@ export default function MyTokensPage() {
                             <span className="font-bold text-[#283B3D]/70 block">Group Member Requirements:</span>
                             {token.companions.map((c, i) => (
                               <div key={i} className="flex items-center justify-between text-[#283B3D]/80">
-                                <span>#{i + 2} {c.name || `Companion #${i + 2}`}</span>
+                                <span>{i + 2}. {c.name || `Companion ${i + 2}`}</span>
                                 <span className="font-bold text-[#176B65]">{c.purpose || 'General Service'}</span>
                               </div>
                             ))}
@@ -2074,7 +2074,7 @@ export default function MyTokensPage() {
                           </span>
                         </div>
                         <span className="font-token text-2xl font-bold text-[#283B3D]/80">
-                          {item.displayToken || `#${item.tokenNumber || '1'}`}
+                          {String(item.displayToken || item.tokenNumber || '1').replace(/^#+/, '')}
                         </span>
                       </div>
 
@@ -2219,7 +2219,7 @@ export default function MyTokensPage() {
                     Running Late? Request Hold
                   </h3>
                   <p className="text-xs text-[#283B3D]/60 font-medium mt-0.5">
-                    {tokenToDelay.shopName || 'Store'} • Token #{tokenToDelay.displayToken || tokenToDelay.tokenNumber}
+                    {tokenToDelay.shopName || 'Store'} • Token {String(tokenToDelay.displayToken || tokenToDelay.tokenNumber || '').replace(/^#+/, '')}
                   </p>
                 </div>
               </div>
@@ -2407,7 +2407,7 @@ export default function MyTokensPage() {
                     Cancel Queue Token?
                   </h3>
                   <p className="text-xs text-[#283B3D]/60 font-medium mt-0.5">
-                    {tokenToCancel.shopName || 'Store'} • Token #{tokenToCancel.displayToken || tokenToCancel.tokenNumber}
+                    {tokenToCancel.shopName || 'Store'} • Token {String(tokenToCancel.displayToken || tokenToCancel.tokenNumber || '').replace(/^#+/, '')}
                   </p>
                 </div>
               </div>
@@ -2508,7 +2508,7 @@ export default function MyTokensPage() {
                     Store Lobby Check-In
                   </h3>
                   <p className="text-xs text-[#283B3D]/60 font-medium mt-0.5">
-                    {tokenToCheckIn.shopName || 'Store'} • Token #{tokenToCheckIn.displayToken || tokenToCheckIn.tokenNumber}
+                    {tokenToCheckIn.shopName || 'Store'} • Token {String(tokenToCheckIn.displayToken || tokenToCheckIn.tokenNumber || '').replace(/^#+/, '')}
                   </p>
                 </div>
               </div>
@@ -2606,7 +2606,7 @@ export default function MyTokensPage() {
                         Rate Your Experience
                       </h3>
                       <p className="text-xs text-[#283B3D]/60 font-medium">
-                        {tokenToReview.shopName || 'Store'} • Token {tokenToReview.displayToken || `#${tokenToReview.tokenNumber}`}
+                        {tokenToReview.shopName || 'Store'} • Token {String(tokenToReview.displayToken || tokenToReview.tokenNumber || '').replace(/^#+/, '')}
                       </p>
                     </div>
                   </div>

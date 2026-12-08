@@ -435,7 +435,7 @@ export default function ShopDetailClient() {
 
   // Review pagination
   const [reviewPage, setReviewPage] = useState(1);
-  const reviewsPerPage = 3;
+  const reviewsPerPage = 5;
 
   const formatServicesSummary = (list) => {
     if (!Array.isArray(list) || list.length === 0) return '';
@@ -968,7 +968,7 @@ export default function ShopDetailClient() {
       const memberEntries = [mainName];
       for (let i = 0; i < companionDetails.length; i++) {
         const comp = companionDetails[i];
-        const cName = comp.name?.trim() || `Companion #${i + 2}`;
+        const cName = comp.name?.trim() || `Companion ${i + 2}`;
         memberEntries.push(cName);
       }
 
@@ -1059,7 +1059,7 @@ export default function ShopDetailClient() {
       // Helper to format companion displayToken matching primary token format (e.g. #7 -> #8, or AK-007 -> AK-008)
       const formatCompanionDisplayToken = (baseDisplay, num, prefix) => {
         if (baseDisplay && baseDisplay.startsWith('#')) {
-          return `#${num}`;
+          return `${num}`;
         }
         if (baseDisplay && baseDisplay.includes('-')) {
           const parts = baseDisplay.split('-');
@@ -1083,7 +1083,7 @@ export default function ShopDetailClient() {
         for (let i = 0; i < companionDetails.length; i++) {
           const comp = companionDetails[i];
           const compNum = primaryNum + (i + 1);
-          const cName = comp?.name?.trim() || `${mainName} (Companion #${i + 2})`;
+          const cName = comp?.name?.trim() || `${mainName} (Companion ${i + 2})`;
           const compList = Array.isArray(comp?.selectedServices) ? comp.selectedServices : [];
           const cPurp = comp?.purpose?.trim() || formatServicesSummary(compList) || customerPurpose || 'General Service';
           const cDuration = compList.length > 0
@@ -1324,7 +1324,7 @@ export default function ShopDetailClient() {
                       <span className="font-mono font-extrabold text-emerald-300 text-sm bg-black/30 px-2 py-0.5 rounded-md">
                         {t.displayToken}
                       </span>
-                      <span className="font-bold">{t.customerName || `Person #${idx + 1}`} {idx === 0 ? '(Primary)' : ''}</span>
+                      <span className="font-bold">{t.customerName || `Person ${idx + 1}`} {idx === 0 ? '(Primary)' : ''}</span>
                     </div>
                     <span className="text-[#DCE9E3] font-medium text-[11px]">{t.service || 'General Service'}</span>
                   </div>
@@ -1338,12 +1338,12 @@ export default function ShopDetailClient() {
               </span>
               <div className="space-y-1.5">
                 <div className="text-xs bg-white/10 px-3 py-2 rounded-xl text-white flex items-center justify-between border border-white/10">
-                  <span className="font-bold">#1 {customerName || 'Customer'} (Primary)</span>
+                  <span className="font-bold">1. {customerName || 'Customer'} (Primary)</span>
                   <span className="text-[#DCE9E3] font-medium text-[11px]">{customerPurpose || 'General Service'}</span>
                 </div>
                 {bookedToken.companions.map((comp, idx) => (
                   <div key={idx} className="text-xs bg-white/10 px-3 py-2 rounded-xl text-white flex items-center justify-between border border-white/10">
-                    <span className="font-semibold">#{idx + 2} {comp.name || `Companion #${idx + 2}`}</span>
+                    <span className="font-semibold">{idx + 2}. {comp.name || `Companion ${idx + 2}`}</span>
                     <span className="text-[#DCE9E3] font-medium text-[11px]">{comp.purpose || 'General Service'}</span>
                   </div>
                 ))}
@@ -1769,32 +1769,49 @@ export default function ShopDetailClient() {
                   );
                 })}
 
-                {/* Pagination Controls */}
-                {Math.ceil(ratingSummary.reviews.length / reviewsPerPage) > 1 && (
-                  <div className="flex items-center justify-between pt-2 border-t border-[#DCE9E3]">
-                    <button
-                      type="button"
-                      disabled={reviewPage === 1}
-                      onClick={() => setReviewPage(prev => Math.max(1, prev - 1))}
-                      className="px-2.5 py-1 rounded-lg border border-[#DCE9E3] bg-white text-[11px] font-bold text-[#283B3D] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3 h-3" />
-                      <span>Prev</span>
-                    </button>
-                    <span className="text-[10px] font-bold text-slate-500">
-                      Page {reviewPage} of {Math.ceil(ratingSummary.reviews.length / reviewsPerPage)}
+                {/* Pagination Controls (5 per page) */}
+                {Math.ceil(ratingSummary.reviews.length / reviewsPerPage) > 1 && (() => {
+                  const totalPages = Math.ceil(ratingSummary.reviews.length / reviewsPerPage);
+                  const safePage = Math.min(Math.max(1, reviewPage), totalPages);
+                  return (
+                  <div className="flex items-center justify-between pt-2 border-t border-[#DCE9E3] gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Page {safePage} of {totalPages}
                     </span>
-                    <button
-                      type="button"
-                      disabled={reviewPage >= Math.ceil(ratingSummary.reviews.length / reviewsPerPage)}
-                      onClick={() => setReviewPage(prev => Math.min(Math.ceil(ratingSummary.reviews.length / reviewsPerPage), prev + 1))}
-                      className="px-2.5 py-1 rounded-lg border border-[#DCE9E3] bg-white text-[11px] font-bold text-[#283B3D] hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setReviewPage(prev => Math.max(1, prev - 1))}
+                        className="px-3 py-1.5 rounded-xl border border-[#DCE9E3] bg-white text-xs font-bold text-[#283B3D] hover:bg-[#DCE9E3]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                      >
+                        ◀ Prev
+                      </button>
+                      {Array.from({ length: totalPages }).map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setReviewPage(i + 1)}
+                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                            ? 'bg-[#176B65] text-white font-black shadow-xs'
+                            : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                            }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setReviewPage(prev => Math.min(totalPages, prev + 1))}
+                        className="px-3 py-1.5 rounded-xl border border-[#DCE9E3] bg-white text-xs font-bold text-[#283B3D] hover:bg-[#DCE9E3]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                      >
+                        Next ▶
+                      </button>
+                    </div>
                   </div>
-                )}
+                  );
+                })()}
               </div>
             ) : (
               <div className="text-center py-4 px-3 bg-slate-50/70 rounded-2xl border border-dashed border-[#DCE9E3]">
@@ -2349,7 +2366,7 @@ export default function ShopDetailClient() {
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
                                   type="text"
-                                  placeholder={`Companion #${idx + 2} Name (Optional)`}
+                                  placeholder={`Companion ${idx + 2} Name (Optional)`}
                                   value={comp.name}
                                   onChange={(e) => {
                                     const updated = [...companionDetails];
@@ -2412,7 +2429,7 @@ export default function ShopDetailClient() {
                               <div className="flex items-center gap-2">
                                 <input
                                   type="text"
-                                  placeholder={`Add custom service for Person #${idx + 2}...`}
+                                  placeholder={`Add custom service for Person ${idx + 2}...`}
                                   value={comp.customInput || ''}
                                   onChange={(e) => {
                                     const updated = [...companionDetails];

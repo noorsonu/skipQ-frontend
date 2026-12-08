@@ -342,6 +342,8 @@ export default function MerchantDashboardPage() {
   // Shop Photos & Work Showcase State
   const [photosModalOpen, setPhotosModalOpen] = useState(false);
   const [selectedChairDetailId, setSelectedChairDetailId] = useState(null);
+  const [chairDetailPage, setChairDetailPage] = useState(1);
+  const [analyticsPage, setAnalyticsPage] = useState(1);
   const [shopPhotosList, setShopPhotosList] = useState([]);
   const [photoFeedbackMsg, setPhotoFeedbackMsg] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -369,34 +371,34 @@ export default function MerchantDashboardPage() {
   // Industry Archetypes for Multi-Counter Stations (BRD FR-709)
   const CATEGORY_DEFAULT_STATIONS = {
     SALON: [
-      { id: 'st-1', name: 'Chair #1', staffName: '', role: 'Hair & Styling', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-2', name: 'Chair #2', staffName: '', role: 'Beard & Shave', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-3', name: 'Chair #3', staffName: '', role: 'Facial & Spa', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
+      { id: 'st-1', name: 'Chair 1', staffName: '', role: 'Hair & Styling', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-2', name: 'Chair 2', staffName: '', role: 'Beard & Shave', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-3', name: 'Chair 3', staffName: '', role: 'Facial & Spa', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ],
     CLINIC: [
-      { id: 'st-1', name: 'Chamber #1', staffName: '', role: 'General Consultation', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-1', name: 'Chamber 1', staffName: '', role: 'General Consultation', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
       { id: 'st-2', name: 'Procedure Room', staffName: '', role: 'Dressing & Injection', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
       { id: 'st-3', name: 'Dental Chair', staffName: '', role: 'Dental Scaling & Care', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ],
     PHARMACY: [
-      { id: 'st-1', name: 'Counter #1', staffName: '', role: 'Prescription Medicines', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-2', name: 'Counter #2', staffName: '', role: 'Express OTC & Billing', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
+      { id: 'st-1', name: 'Counter 1', staffName: '', role: 'Prescription Medicines', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-2', name: 'Counter 2', staffName: '', role: 'Express OTC & Billing', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ],
     DIAGNOSTIC: [
-      { id: 'st-1', name: 'Phlebotomy Chair #1', staffName: '', role: 'Blood Sample Draw', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-2', name: 'Collection Room #2', staffName: '', role: 'Urine & Report Delivery', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
+      { id: 'st-1', name: 'Phlebotomy Chair 1', staffName: '', role: 'Blood Sample Draw', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-2', name: 'Collection Room 2', staffName: '', role: 'Urine & Report Delivery', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ],
     FOOD: [
-      { id: 'st-1', name: 'Counter #1', staffName: '', role: 'Table Seating & Order', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-2', name: 'Counter #2', staffName: '', role: 'Takeaway Delivery', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
+      { id: 'st-1', name: 'Counter 1', staffName: '', role: 'Table Seating & Order', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-2', name: 'Counter 2', staffName: '', role: 'Takeaway Delivery', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ],
     AUTO: [
-      { id: 'st-1', name: 'Bay #1', staffName: '', role: 'Engine & Oil Servicing', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-2', name: 'Bay #2', staffName: '', role: 'Brakes, Chain & Wash', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
+      { id: 'st-1', name: 'Bay 1', staffName: '', role: 'Engine & Oil Servicing', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-2', name: 'Bay 2', staffName: '', role: 'Brakes, Chain & Wash', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ],
     RETAIL: [
-      { id: 'st-1', name: 'Billing Desk #1', staffName: '', role: 'Main Checkout', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
-      { id: 'st-2', name: 'Express Desk #2', staffName: '', role: 'Quick Items (<5 items)', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
+      { id: 'st-1', name: 'Billing Desk 1', staffName: '', role: 'Main Checkout', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 },
+      { id: 'st-2', name: 'Express Desk 2', staffName: '', role: 'Quick Items (<5 items)', active: true, currentToken: null, timerSeconds: 0, totalServedToday: 0 }
     ]
   };
 
@@ -429,7 +431,8 @@ export default function MerchantDashboardPage() {
               s.staffName.includes('Vikas') ||
               s.staffName.includes('Priya')
             );
-            return isDemoStaff ? { ...s, staffName: '' } : s;
+            const cleanName = typeof s.name === 'string' ? s.name.replace(/#(\d+)/g, '$1') : s.name;
+            return { ...s, name: cleanName, staffName: isDemoStaff ? '' : s.staffName };
           });
           return sanitized;
         }
@@ -1248,11 +1251,11 @@ export default function MerchantDashboardPage() {
     return false;
   };
 
-  // Format token number to guarantee single '#' prefix without duplicate '##'
+  // Format token number cleanly without '#' prefix
   const formatTokenNum = (num) => {
-    if (num === null || num === undefined) return '#';
+    if (num === null || num === undefined) return '-';
     const clean = String(num).replace(/^#+/, '').trim();
-    return clean ? `#${clean}` : '#';
+    return clean || '-';
   };
 
   // Sync real customer tokens booked for this specific shop from Cloud Backend & Local Fallback
@@ -2659,7 +2662,7 @@ export default function MerchantDashboardPage() {
       const cleanTokenNum = rawNum ? String(parseInt(rawNum, 10)) : String(tokenNum || '').replace('#', '').trim();
 
       const strippedName = String(name || '')
-        .replace(/\(#\d+\/\d+\)/gi, '')
+        .replace(/\(#?\d+\/\d+\)/gi, '')
         .replace(/\(Party of \d+\)/gi, '')
         .trim();
       const lowerName = strippedName.toLowerCase();
@@ -3821,8 +3824,8 @@ export default function MerchantDashboardPage() {
   const getCleanGroupBaseName = (rawName) => {
     return (rawName || 'Customer')
       .replace(/\s*\(Party of \d+\)/gi, '')
-      .replace(/\s*\(#\d+\/\d+\)/gi, '')
-      .replace(/\s*\(Companion #\d+\)/gi, '')
+      .replace(/\s*\(#?\d+\/\d+\)/gi, '')
+      .replace(/\s*\(Companion #?\d+\)/gi, '')
       .replace(/\s*\(\d+ Remaining.*?\)/gi, '')
       .trim() || 'Customer';
   };
@@ -3836,9 +3839,9 @@ export default function MerchantDashboardPage() {
     const pb = (b.customerPhone || '').replace(/\D/g, '').slice(-10);
     if (pa && pb && pa.length === 10 && pa !== '0000000000' && pa === pb) return true;
 
-    // Fallback for split walk-in group tokens like "Walk-in Guest (#1/4)" & "(#2/4)"
-    const ma = String(a.customerName || '').match(/\(#\d+\/(\d+)\)/);
-    const mb = String(b.customerName || '').match(/\(#\d+\/(\d+)\)/);
+    // Fallback for split walk-in group tokens like "Walk-in Guest (1/4)" & "(2/4)"
+    const ma = String(a.customerName || '').match(/\(#?\d+\/(\d+)\)/);
+    const mb = String(b.customerName || '').match(/\(#?\d+\/(\d+)\)/);
     if (ma && mb && ma[1] === mb[1] && Number(ma[1]) > 1) {
       const baseA = getCleanGroupBaseName(a.customerName).toLowerCase();
       const baseB = getCleanGroupBaseName(b.customerName).toLowerCase();
@@ -3958,7 +3961,7 @@ export default function MerchantDashboardPage() {
     const inProgressCount = chairMembers.length + waitingMembers.length;
     const hasPendingMembers = inProgressCount > 0;
     const isMergedGroupToken = (targetToken.groupSize || 1) > 1;
-    const parsedGroupTotalMatch = String(targetToken.customerName || '').match(/\(#\d+\/(\d+)\)/);
+    const parsedGroupTotalMatch = String(targetToken.customerName || '').match(/\(#?\d+\/(\d+)\)/);
     const parsedGroupTotal = parsedGroupTotalMatch ? parseInt(parsedGroupTotalMatch[1], 10) : 0;
     const totalGroupCount = Math.max(
       readyMembers.length + inProgressCount,
@@ -4735,7 +4738,7 @@ export default function MerchantDashboardPage() {
           id: `walkin-${Date.now()}-${i}`,
           groupId: walkinGroupId,
           tokenNumber: tokenNum,
-          customerName: `${personName} (#${i + 1}/${count})`,
+          customerName: `${personName} (${i + 1}/${count})`,
           customerPhone: personPhone,
           groupSize: 1,
           totalGroupSize: count,
@@ -5867,7 +5870,10 @@ export default function MerchantDashboardPage() {
                             <button
                               key={st.id}
                               type="button"
-                              onClick={() => setSelectedChairDetailId(st.id)}
+                              onClick={() => {
+                                setChairDetailPage(1);
+                                setSelectedChairDetailId(st.id);
+                              }}
                               title={`Click to view ${st.name} work timeline & details`}
                               className={`px-2.5 py-2 rounded-xl text-xs font-bold flex flex-col gap-1 border text-left cursor-pointer transition-all hover:ring-1 hover:ring-white/30 active:scale-98 min-w-0 ${isBusy
                                   ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 hover:bg-rose-500/20'
@@ -7382,12 +7388,20 @@ export default function MerchantDashboardPage() {
               </div>
 
               {/* Table */}
-              {displayedTableRecords.length > 0 ? (
+              {displayedTableRecords.length > 0 ? (() => {
+                const pageSize = 5;
+                const totalPages = Math.ceil(displayedTableRecords.length / pageSize) || 1;
+                const safePage = Math.min(Math.max(1, analyticsPage), totalPages);
+                const startIdx = (safePage - 1) * pageSize;
+                const pagedRecords = displayedTableRecords.slice(startIdx, startIdx + pageSize);
+
+                return (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#DCE9E3] text-[#283B3D]/60 font-black uppercase tracking-wider text-[10px]">
-                        <th className="py-3 px-3">Token #</th>
+                        <th className="py-3 px-3">Token</th>
                         <th className="py-3 px-3">Customer Name</th>
                         <th className="py-3 px-3">Mobile Contact</th>
                         <th className="py-3 px-3">Party</th>
@@ -7401,12 +7415,12 @@ export default function MerchantDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium text-[#283B3D]">
-                      {displayedTableRecords.map((item, idx) => {
+                      {pagedRecords.map((item, idx) => {
                         const custReview = findCustomerReview(item);
                         return (
                           <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
                             <td className="py-3 px-3 font-token font-bold text-[#176B65] text-sm">
-                              {item.tokenNumber}
+                              {formatTokenNum(item.tokenNumber)}
                             </td>
                             <td className="py-3 px-3 font-bold text-[#283B3D]">
                               <button
@@ -7529,7 +7543,47 @@ export default function MerchantDashboardPage() {
                     </tbody>
                   </table>
                 </div>
-              ) : (
+                {totalPages > 1 && (
+                  <div className="pt-4 mt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Showing {startIdx + 1}–{Math.min(startIdx + pageSize, displayedTableRecords.length)} of {displayedTableRecords.length} (Page {safePage} of {totalPages})
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setAnalyticsPage(p => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                      >
+                        ◀ Prev
+                      </button>
+                      {Array.from({ length: totalPages }).map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setAnalyticsPage(i + 1)}
+                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                            ? 'bg-[#176B65] text-white font-black shadow-xs'
+                            : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                            }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setAnalyticsPage(p => Math.min(totalPages, p + 1))}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                      >
+                        Next ▶
+                      </button>
+                    </div>
+                  </div>
+                )}
+                </>
+                );
+              })() : (
                 <div className="py-12 text-center space-y-2">
                   <Users className="w-8 h-8 text-slate-400 mx-auto" />
                   <h4 className="font-bold text-xs text-[#283B3D]">No Customer Records Found</h4>
@@ -9343,7 +9397,7 @@ export default function MerchantDashboardPage() {
                                   const pName = walkinPersonDetails[pIdx]?.name?.trim();
                                   return (
                                     <option key={pIdx} value={String(pIdx)}>
-                                      {pName ? `Person #${pIdx + 1} (${pName})` : `Person #${pIdx + 1}`}{pCount > 0 ? ` • ${pCount} services` : ''}
+                                      {pName ? `Person ${pIdx + 1} (${pName})` : `Person ${pIdx + 1}`}{pCount > 0 ? ` • ${pCount} services` : ''}
                                     </option>
                                   );
                                 })}
@@ -9358,11 +9412,11 @@ export default function MerchantDashboardPage() {
                               <div className="p-3 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                   <label className="block text-[10px] font-bold text-[#176B65] mb-1">
-                                    Person #{walkinActivePersonIdx + 1} Name (Optional)
+                                    Person {walkinActivePersonIdx + 1} Name (Optional)
                                   </label>
                                   <input
                                     type="text"
-                                    placeholder={`e.g. Guest #${walkinActivePersonIdx + 1}`}
+                                    placeholder={`e.g. Guest ${walkinActivePersonIdx + 1}`}
                                     value={walkinPersonDetails[walkinActivePersonIdx]?.name || ''}
                                     onChange={(e) => {
                                       const val = e.target.value;
@@ -9376,7 +9430,7 @@ export default function MerchantDashboardPage() {
                                 </div>
                                 <div>
                                   <label className="block text-[10px] font-bold text-[#176B65] mb-1">
-                                    Person #{walkinActivePersonIdx + 1} Mobile (Optional)
+                                    Person {walkinActivePersonIdx + 1} Mobile (Optional)
                                   </label>
                                   <input
                                     type="tel"
@@ -9515,7 +9569,7 @@ export default function MerchantDashboardPage() {
                   <Ticket className="w-4 h-4 text-[#F2A15A]" />
                   <span>
                     {walkinGroupSize > 1
-                      ? `Generate ${walkinGroupSize} Consecutive Tokens (#1 to #${walkinGroupSize})`
+                      ? `Generate ${walkinGroupSize} Consecutive Tokens (1 to ${walkinGroupSize})`
                       : `Generate Token & Add to Line`
                     }
                   </span>
@@ -12516,7 +12570,7 @@ export default function MerchantDashboardPage() {
                       >
                         <div className="flex items-center gap-3">
                           <span className="w-6 h-6 rounded-lg bg-[#F3F1E9] text-[10px] font-mono font-bold text-slate-500 flex items-center justify-center shrink-0">
-                            #{idx + 1}
+                            {idx + 1}
                           </span>
                           <div>
                             <span className="font-bold text-xs text-[#283B3D] block">
@@ -12650,13 +12704,6 @@ export default function MerchantDashboardPage() {
               <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedChairDetailId(null)}
-                      className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
-                    >
-                      <span>← Back</span>
-                    </button>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">{chairObj.name}</h3>
@@ -12670,9 +12717,11 @@ export default function MerchantDashboardPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-500 font-semibold truncate">
-                        {chairObj.staffName ? `Staff: ${chairObj.staffName} • ` : ''}{chairObj.role || 'Counter Station'} • Today&apos;s Work Log
-                      </p>
+                      {chairObj.staffName && (
+                        <p className="text-[11px] text-slate-500 font-semibold truncate">
+                          Staff: {chairObj.staffName}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <button
@@ -12751,65 +12800,119 @@ export default function MerchantDashboardPage() {
                       <Clock className="w-8 h-8 mx-auto text-slate-300" />
                       <p className="text-xs font-bold text-slate-500">No completed services on {chairObj.name} yet today.</p>
                     </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {pendingAtChair.map((tok, idx) => {
-                        const sum = getTokenServiceSummary(tok);
-                        return (
-                          <div key={`pend-${tok.id || idx}`} className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
-                                  {formatTokenNum(tok.tokenNumber)}
-                                </span>
-                                <span className="text-xs font-black text-[#283B3D]">{sum.cleanName}</span>
-                                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                                  Pending Bill
-                                </span>
-                              </div>
-                              <p className="text-xs text-slate-600 font-medium">
-                                {sum.servicesText || tok.service || 'General Service'}
-                              </p>
-                              <p className="text-[10px] text-slate-400 font-semibold">
-                                Finished at {tok.completedAtTime || 'Just now'} • {tok.serviceDurationMins || 1} mins
-                              </p>
-                            </div>
-                            <span className="text-sm font-token font-black text-amber-800 shrink-0">
-                              {sum.estAmount > 0 ? `Est. ₹${sum.estAmount}` : 'Pending'}
-                            </span>
-                          </div>
-                        );
-                      })}
+                  ) : (() => {
+                    const allChairEntries = [
+                      ...pendingAtChair.map((tok, idx) => ({ kind: 'pending', tok, idx })),
+                      ...todayCompleted.map((rec, idx) => ({ kind: 'done', rec, idx }))
+                    ];
+                    const pageSize = 5;
+                    const totalPages = Math.ceil(allChairEntries.length / pageSize) || 1;
+                    const safePage = Math.min(Math.max(1, chairDetailPage), totalPages);
+                    const startIdx = (safePage - 1) * pageSize;
+                    const pagedEntries = allChairEntries.slice(startIdx, startIdx + pageSize);
 
-                      {todayCompleted.map((rec, idx) => {
-                        const durVal = Number(rec.durationMin) || parseInt(String(rec.duration || '').replace(/\D/g, ''), 10) || 0;
-                        return (
-                          <div key={`done-${rec.id || idx}`} className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div className="space-y-0.5 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#176B65] text-white">
-                                  {formatTokenNum(rec.tokenNumber || rec.displayToken)}
+                    return (
+                      <>
+                        <div className="space-y-2.5">
+                          {pagedEntries.map((entry) => {
+                            if (entry.kind === 'pending') {
+                              const { tok, idx } = entry;
+                              const sum = getTokenServiceSummary(tok);
+                              return (
+                                <div key={`pend-${tok.id || idx}`} className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
+                                        {formatTokenNum(tok.tokenNumber)}
+                                      </span>
+                                      <span className="text-xs font-black text-[#283B3D]">{sum.cleanName}</span>
+                                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                                        Pending Bill
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-slate-600 font-medium">
+                                      {sum.servicesText || tok.service || 'General Service'}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400 font-semibold">
+                                      Finished at {tok.completedAtTime || 'Just now'} • {tok.serviceDurationMins || 1} mins
+                                    </p>
+                                  </div>
+                                  <span className="text-sm font-token font-black text-amber-800 shrink-0">
+                                    {sum.estAmount > 0 ? `Est. ₹${sum.estAmount}` : 'Pending'}
+                                  </span>
+                                </div>
+                              );
+                            }
+                            const { rec, idx } = entry;
+                            const durVal = Number(rec.durationMin) || parseInt(String(rec.duration || '').replace(/\D/g, ''), 10) || 0;
+                            return (
+                              <div key={`done-${rec.id || idx}`} className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="space-y-0.5 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#176B65] text-white">
+                                      {formatTokenNum(rec.tokenNumber || rec.displayToken)}
+                                    </span>
+                                    <span className="text-xs font-black text-[#283B3D]">{rec.customerName || 'Customer'}</span>
+                                    {rec.customerPhone && rec.customerPhone !== 'Offline' && (
+                                      <span className="text-[10px] text-slate-500 font-semibold">{rec.customerPhone}</span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-[#283B3D]/80 font-semibold">
+                                    {rec.serviceBreakdown || rec.service || 'General Service'}
+                                  </p>
+                                  <p className="text-[10px] text-slate-400 font-semibold">
+                                    {rec.completedAt || 'Today'} • {durVal > 0 ? `${durVal} mins` : (rec.duration || 'Completed')} • {rec.paymentMode || 'CASH'}
+                                  </p>
+                                </div>
+                                <span className="text-sm font-token font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl shrink-0">
+                                  ₹{Number(rec.amount || 0).toLocaleString('en-IN')}
                                 </span>
-                                <span className="text-xs font-black text-[#283B3D]">{rec.customerName || 'Customer'}</span>
-                                {rec.customerPhone && rec.customerPhone !== 'Offline' && (
-                                  <span className="text-[10px] text-slate-500 font-semibold">{rec.customerPhone}</span>
-                                )}
                               </div>
-                              <p className="text-xs text-[#283B3D]/80 font-semibold">
-                                {rec.serviceBreakdown || rec.service || 'General Service'}
-                              </p>
-                              <p className="text-[10px] text-slate-400 font-semibold">
-                                {rec.completedAt || 'Today'} • {durVal > 0 ? `${durVal} mins` : (rec.duration || 'Completed')} • {rec.paymentMode || 'CASH'}
-                              </p>
-                            </div>
-                            <span className="text-sm font-token font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl shrink-0">
-                              ₹{Number(rec.amount || 0).toLocaleString('en-IN')}
+                            );
+                          })}
+                        </div>
+
+                        {totalPages > 1 && (
+                          <div className="pt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              Showing {startIdx + 1}–{Math.min(startIdx + pageSize, allChairEntries.length)} of {allChairEntries.length} (Page {safePage} of {totalPages})
                             </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={safePage <= 1}
+                                onClick={() => setChairDetailPage(p => Math.max(1, p - 1))}
+                                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                              >
+                                ◀ Prev
+                              </button>
+                              {Array.from({ length: totalPages }).map((_, i) => (
+                                <button
+                                  key={i}
+                                  type="button"
+                                  onClick={() => setChairDetailPage(i + 1)}
+                                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                    ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                    : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                    }`}
+                                >
+                                  {i + 1}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                disabled={safePage >= totalPages}
+                                onClick={() => setChairDetailPage(p => Math.min(totalPages, p + 1))}
+                                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                              >
+                                Next ▶
+                              </button>
+                            </div>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </motion.div>
