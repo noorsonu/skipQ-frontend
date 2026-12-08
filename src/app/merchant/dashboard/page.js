@@ -9620,42 +9620,35 @@ export default function MerchantDashboardPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {qrModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setQrModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[#DCE9E3] z-10 overflow-hidden max-h-[92vh] flex flex-col"
-            >
-              {/* Modal Top Bar */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] px-6 py-4 bg-[#F3F1E9]/60 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs">
-                    <QrCode className="w-5 h-5" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <QrCode className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Shop QR Code Generator</h3>
-                  </div>
+                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Shop QR Code Generator</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setQrModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
 
-              {/* Modal Body: 2 Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-12 overflow-y-auto p-5 sm:p-6 gap-6">
+            <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+              <div className="bg-white rounded-3xl shadow-xs border border-[#DCE9E3] overflow-hidden">
+                {/* Body: 2 Columns */}
+                <div className="grid grid-cols-1 md:grid-cols-12 p-5 sm:p-6 gap-6">
 
                 {/* Left Column: Standee Controls & Options */}
                 <div className="md:col-span-5 space-y-4">
@@ -9908,8 +9901,9 @@ export default function MerchantDashboardPage() {
                 </div>
 
               </div>
-            </motion.div>
-          </div>
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -11793,38 +11787,37 @@ export default function MerchantDashboardPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {resetModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative max-h-[92vh] overflow-y-auto no-scrollbar"
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3 gap-3">
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#283B3D] text-[#F2A15A] flex items-center justify-center shadow-xs shrink-0">
-                    <Moon className="w-5 h-5 sm:w-6 sm:h-6" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#283B3D] text-[#F2A15A] flex items-center justify-center shadow-xs shrink-0">
+                    <Moon className="w-4 h-4" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
-                      Day-End Close & Queue Reset
-                    </h3>
-                    <p className="text-[11px] sm:text-xs text-[#283B3D]/70 font-semibold line-clamp-1 mt-0.5">
-                      Review today&apos;s summary, conclude unserved passes & prepare for tomorrow.
-                    </p>
-                  </div>
+                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">
+                    Day-End Close &amp; Queue Reset
+                  </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setResetModalOpen(false)}
-                  className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95"
+                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   title="Close"
                   aria-label="Close"
                 >
-                  <X className="w-4 h-4 stroke-[2.5]" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
+              <div className="bg-white rounded-3xl p-5 sm:p-7 space-y-5 shadow-xs border border-[#DCE9E3]">
 
               {/* Today's Closing Numbers Summary */}
               <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F3F1E9] to-[#DCE9E3]/50 border border-[#DCE9E3] space-y-3">
@@ -11997,8 +11990,9 @@ export default function MerchantDashboardPage() {
                   Keep Counter Open (Cancel)
                 </button>
               </div>
-            </motion.div>
-          </div>
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -12964,42 +12958,33 @@ export default function MerchantDashboardPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {photosModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setPhotosModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-[#DCE9E3] z-10 overflow-hidden max-h-[92vh] flex flex-col"
-            >
-              {/* Modal Top Bar */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] px-6 py-4 bg-[#F3F1E9]/60 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs">
-                    <ImageIcon className="w-5 h-5" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <ImageIcon className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Shop & Work Showcase Photos</h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
-                      Photos shown in Quick View Modal, Shop Page & Reviews to all customers & guests
-                    </p>
-                  </div>
+                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Shop &amp; Work Showcase Photos</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPhotosModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+              <div className="bg-white rounded-3xl shadow-xs border border-[#DCE9E3] overflow-hidden flex flex-col">
 
               {/* Feedback Alert */}
               {photoFeedbackMsg && (
@@ -13174,22 +13159,15 @@ export default function MerchantDashboardPage() {
                 );
               })()}
 
-              {/* Modal Footer */}
+              {/* Footer */}
               <div className="border-t border-[#DCE9E3] px-6 py-3.5 bg-[#F3F1E9]/40 flex items-center justify-between shrink-0">
                 <span className="text-[11px] text-slate-500 font-semibold">
-                  {shopPhotosList.length} photo(s) visible in modal & public shop page.
+                  {shopPhotosList.length} photo(s) uploaded
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setPhotosModalOpen(false)}
-                  className="px-5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                >
-                  Done
-                </button>
               </div>
-
-            </motion.div>
-          </div>
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -13330,34 +13308,33 @@ export default function MerchantDashboardPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {stationModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 sm:p-7 max-w-2xl w-full border border-[#DCE9E3] shadow-2xl space-y-6 my-auto max-h-[90vh] overflow-y-auto"
-            >
-              {/* Modal Header */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center">
-                    <Users className="w-5 h-5" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0 shadow-xs">
+                    <Users className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Stations & Counters Management</h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
-                      Configure chairs, consultation chambers, billing desks & staff assignments (FR-709)
-                    </p>
-                  </div>
+                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Stations &amp; Counters Management</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStationModalOpen(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+              <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
 
               {/* Feedback Alert */}
               {stationFeedbackMsg && (
@@ -13508,11 +13485,12 @@ export default function MerchantDashboardPage() {
                   onClick={() => setStationModalOpen(false)}
                   className="w-full py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all cursor-pointer text-center"
                 >
-                  Done & Save Stations
+                  Done &amp; Save Stations
                 </button>
               </div>
-            </motion.div>
-          </div>
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
