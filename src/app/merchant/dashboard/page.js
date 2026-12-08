@@ -346,6 +346,7 @@ export default function MerchantDashboardPage() {
   const [chairDetailPage, setChairDetailPage] = useState(1);
   const [analyticsPage, setAnalyticsPage] = useState(1);
   const [servicesPage, setServicesPage] = useState(1);
+  const [merchantReviewsPage, setMerchantReviewsPage] = useState(1);
   const [shopPhotosList, setShopPhotosList] = useState([]);
   const [photoFeedbackMsg, setPhotoFeedbackMsg] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -8743,7 +8744,7 @@ export default function MerchantDashboardPage() {
                     type="text"
                     value={reviewSearchQuery}
                     onChange={(e) => setReviewSearchQuery(e.target.value)}
-                    placeholder="Search reviews by customer name, token number, or keyword..."
+                    placeholder="Search reviews..."
                     className="w-full pl-9 pr-4 py-2.5 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                   />
                   {reviewSearchQuery && (
@@ -8766,7 +8767,7 @@ export default function MerchantDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setReviewFilterRating('ALL')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${reviewFilterRating === 'ALL'
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${reviewFilterRating === 'ALL'
                     ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
                     : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
@@ -8777,7 +8778,7 @@ export default function MerchantDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setReviewFilterRating(5)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 5
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 5
                     ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
                     : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
@@ -8789,7 +8790,7 @@ export default function MerchantDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setReviewFilterRating(4)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 4
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 4
                     ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
                     : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
@@ -8801,19 +8802,19 @@ export default function MerchantDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setReviewFilterRating('LOW')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 'LOW'
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 'LOW'
                     ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
                     : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
                 >
-                  <span>3 ★ or Below</span>
+                  <span>3 ★ &amp; Below</span>
                   <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating <= 3).length})</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setReviewFilterRating('AWAITING_REPLY')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 ${reviewFilterRating === 'AWAITING_REPLY'
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 'AWAITING_REPLY'
                     ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
                     : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
                     }`}
@@ -8827,26 +8828,33 @@ export default function MerchantDashboardPage() {
               </div>
             </div>
 
-            {/* REVIEWS LIST */}
-            {filteredReviews.length > 0 ? (
+            {/* REVIEWS LIST (5 per page) */}
+            {filteredReviews.length > 0 ? (() => {
+              const pageSize = 5;
+              const totalPages = Math.ceil(filteredReviews.length / pageSize) || 1;
+              const safePage = Math.min(Math.max(1, merchantReviewsPage), totalPages);
+              const startIdx = (safePage - 1) * pageSize;
+              const pagedReviews = filteredReviews.slice(startIdx, startIdx + pageSize);
+
+              return (
               <div className="space-y-4">
-                {filteredReviews.map((rev) => (
+                {pagedReviews.map((rev) => (
                   <div
                     key={rev.id}
-                    className={`bg-white rounded-3xl p-5 sm:p-6 border shadow-xs transition-all space-y-4 ${rev.flagged ? 'border-rose-200 bg-rose-50/20' : 'border-[#DCE9E3]'
+                    className={`bg-white rounded-3xl p-4 sm:p-6 border shadow-xs transition-all space-y-3.5 ${rev.flagged ? 'border-rose-200 bg-rose-50/20' : 'border-[#DCE9E3]'
                       }`}
                   >
                     {/* Header: Customer Name, Token Badge, Rating, Date */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-sm shadow-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
                           {rev.customerName?.charAt(0) || 'C'}
                         </div>
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-black text-sm text-[#283B3D]">{rev.customerName}</span>
-                            <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3]">
-                              {rev.tokenNumber}
+                            <span className="font-black text-sm text-[#283B3D] truncate">{rev.customerName}</span>
+                            <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3] shrink-0">
+                              {formatTokenNum(rev.tokenNumber)}
                             </span>
                             {rev.verifiedVisit && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1">
@@ -8933,12 +8941,7 @@ export default function MerchantDashboardPage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between pt-1 border-t border-[#DCE9E3]/70">
-                        <span className="text-[11px] text-slate-400 italic">
-                          No owner response posted yet
-                        </span>
-
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#DCE9E3]/70 flex-wrap">
                           {!rev.flagged && (
                             <button
                               type="button"
@@ -8947,10 +8950,10 @@ export default function MerchantDashboardPage() {
                                 setFlagReason('Not a real customer visit');
                                 setFlagModalOpen(true);
                               }}
-                              className="px-3 py-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                               title="Report suspicious or fake review"
                             >
-                              <Flag className="w-3.5 h-3.5" />
+                              <Flag className="w-3.5 h-3.5 shrink-0" />
                               <span>Report</span>
                             </button>
                           )}
@@ -8962,18 +8965,57 @@ export default function MerchantDashboardPage() {
                               setReplyText('');
                               setReplyModalOpen(true);
                             }}
-                            className="px-4 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#135853] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                            className="px-4 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#135853] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 whitespace-nowrap shrink-0"
                           >
-                            <Reply className="w-3.5 h-3.5" />
-                            <span>Reply to Customer</span>
+                            <Reply className="w-3.5 h-3.5 shrink-0" />
+                            <span>Reply</span>
                           </button>
-                        </div>
                       </div>
                     )}
                   </div>
                 ))}
+
+                {totalPages > 1 && (
+                  <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Showing {startIdx + 1}–{Math.min(startIdx + pageSize, filteredReviews.length)} of {filteredReviews.length} (Page {safePage} of {totalPages})
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setMerchantReviewsPage(p => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                      >
+                        ◀ Prev
+                      </button>
+                      {Array.from({ length: totalPages }).map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setMerchantReviewsPage(i + 1)}
+                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                            ? 'bg-[#176B65] text-white font-black shadow-xs'
+                            : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                            }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setMerchantReviewsPage(p => Math.min(totalPages, p + 1))}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                      >
+                        Next ▶
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-            ) : (
+              );
+            })() : (
               <div className="bg-white rounded-3xl p-12 text-center border border-[#DCE9E3] shadow-xs space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                   <Star className="w-6 h-6" />
