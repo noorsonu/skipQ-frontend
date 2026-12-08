@@ -5128,170 +5128,198 @@ export default function MerchantDashboardPage() {
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${toolsDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
-              {/* Dropdown Menu Modal / Sheet (Centered on mobile, Dropdown on desktop, No ugly scrollbar lining) */}
+              {/* Full-Page Shop Tools & Settings View (Mobile & Desktop) */}
               <AnimatePresence>
                 {toolsDropdownOpen && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-0 sm:static">
-                    {/* Backdrop for click outside */}
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs sm:bg-black/15"
-                      onClick={() => setToolsDropdownOpen(false)}
-                    />
-
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                      transition={{ duration: 0.16 }}
-                      className="relative z-50 w-full max-w-sm sm:max-w-none sm:w-[380px] sm:absolute sm:right-0 sm:top-full sm:mt-2 bg-white rounded-3xl border border-[#DCE9E3] shadow-2xl p-4 sm:p-5 space-y-2.5 max-h-[82vh] sm:max-h-[75vh] overflow-y-auto no-scrollbar"
-                    >
-                      <div className="px-1 pb-2 border-b border-[#DCE9E3]/70 flex items-center justify-between">
-                        <div>
-                          <span className="text-xs font-black uppercase tracking-wider text-[#283B3D] block">
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 12 }}
+                    transition={{ duration: 0.16 }}
+                    className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                  >
+                    {/* Sticky Header */}
+                    <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <SlidersHorizontal className="w-4 h-4 text-emerald-200" />
+                          </div>
+                          <h3 className="text-base sm:text-lg font-black text-[#283B3D] truncate">
                             Shop Tools &amp; Settings
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-semibold">Select tool to manage</span>
+                          </h3>
                         </div>
                         <button
                           type="button"
                           onClick={() => setToolsDropdownOpen(false)}
-                          className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
+                          className="w-9 h-9 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                         >
                           <X className="w-4 h-4" />
                         </button>
                       </div>
+                    </div>
 
-                      <div className="grid grid-cols-1 gap-1">
-                        {/* Rate Card & Menu */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setServicesModalOpen(true); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#DCE9E3]/30 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#176B65] border border-emerald-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Receipt className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D]">Rate Card & Menu</div>
-                            <div className="text-[10px] text-slate-500 truncate">Manage services, prices & durations</div>
-                          </div>
-                        </button>
-
-                        {/* Shop Photos */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setPhotosModalOpen(true); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#DCE9E3]/30 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <ImageIcon className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D] flex items-center gap-1.5">
-                              <span>Shop Photos</span>
-                              <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded-full font-bold">
-                                {shopPhotosList.length}
-                              </span>
+                    {/* Full-Page Content */}
+                    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+                      {/* Section 1: Store Setup & Operations */}
+                      <div className="space-y-3">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-1 block">
+                          Store Setup &amp; Operations
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Rate Card & Menu */}
+                          <button
+                            type="button"
+                            onClick={() => { setToolsDropdownOpen(false); setServicesModalOpen(true); }}
+                            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#DCE9E3] hover:border-[#176B65] hover:shadow-md transition-all text-left group cursor-pointer active:scale-[0.99]"
+                          >
+                            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#176B65] border border-emerald-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                              <Receipt className="w-5 h-5" />
                             </div>
-                            <div className="text-[10px] text-slate-500 truncate">Showcase photos for customers</div>
-                          </div>
-                        </button>
-
-                        {/* QR Standee */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setQrModalOpen(true); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#DCE9E3]/30 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <QrCode className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D]">Shop QR Code</div>
-                            <div className="text-[10px] text-slate-500 truncate">Print branded shop QR display</div>
-                          </div>
-                        </button>
-
-                        {/* Counters & Chairs */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setStationModalOpen(true); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-[#DCE9E3]/30 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Users className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D] flex items-center gap-1.5">
-                              <span>Counters & Chairs</span>
-                              <span className="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.2 rounded-full font-bold">
-                                {stationsList.filter(s => s.active).length} Active
-                              </span>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-black text-[#283B3D] flex items-center gap-2 flex-wrap">
+                                <span>Rate Card &amp; Menu</span>
+                                {shopServicesList.length > 0 && (
+                                  <span className="text-[10px] bg-emerald-100 text-[#176B65] px-2 py-0.5 rounded-full font-bold">
+                                    {shopServicesList.length} Services
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-slate-500 font-medium mt-0.5">Manage services, prices &amp; durations</div>
                             </div>
-                            <div className="text-[10px] text-slate-500 truncate">Multi-chair stations & operators</div>
-                          </div>
-                        </button>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#176B65] group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </button>
 
-                        {/* Flash Alert */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setBroadcastModalOpen(true); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-amber-50/60 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border ${activeBroadcast ? 'bg-amber-500 text-white border-amber-600' : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}>
-                            <Radio className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                              <span>Flash Delay Alert</span>
-                              {activeBroadcast && (
-                                <span className="text-[9px] bg-amber-500 text-white px-1.5 py-0.2 rounded-full font-black animate-pulse">
-                                  LIVE
+                          {/* Shop Photos */}
+                          <button
+                            type="button"
+                            onClick={() => { setToolsDropdownOpen(false); setPhotosModalOpen(true); }}
+                            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#DCE9E3] hover:border-blue-400 hover:shadow-md transition-all text-left group cursor-pointer active:scale-[0.99]"
+                          >
+                            <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                              <ImageIcon className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-black text-[#283B3D] flex items-center gap-2 flex-wrap">
+                                <span>Shop Photos</span>
+                                <span className="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-bold">
+                                  {shopPhotosList.length}
                                 </span>
-                              )}
+                              </div>
+                              <div className="text-xs text-slate-500 font-medium mt-0.5">Showcase photos for customers</div>
                             </div>
-                            <div className="text-[10px] text-amber-700/80 truncate">Broadcast delay message to waiting customers</div>
-                          </div>
-                        </button>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </button>
 
-                        <div className="my-1 border-t border-[#DCE9E3]/70" />
+                          {/* Shop QR Code */}
+                          <button
+                            type="button"
+                            onClick={() => { setToolsDropdownOpen(false); setQrModalOpen(true); }}
+                            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#DCE9E3] hover:border-indigo-400 hover:shadow-md transition-all text-left group cursor-pointer active:scale-[0.99]"
+                          >
+                            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                              <QrCode className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-black text-[#283B3D]">Shop QR Code</div>
+                              <div className="text-xs text-slate-500 font-medium mt-0.5">Print branded shop QR display</div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </button>
 
-                        {/* Fresh Clean */}
+                          {/* Counters & Chairs */}
+                          <button
+                            type="button"
+                            onClick={() => { setToolsDropdownOpen(false); setStationModalOpen(true); }}
+                            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#DCE9E3] hover:border-purple-400 hover:shadow-md transition-all text-left group cursor-pointer active:scale-[0.99]"
+                          >
+                            <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-700 border border-purple-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                              <Users className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-black text-[#283B3D] flex items-center gap-2 flex-wrap">
+                                <span>Counters &amp; Chairs</span>
+                                <span className="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full font-bold">
+                                  {stationsList.filter(s => s.active).length} Active
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-500 font-medium mt-0.5">Multi-chair stations &amp; operators</div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Section 2: Alerts & Day Register */}
+                      <div className="space-y-3">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-1 block">
+                          Alerts &amp; Register
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Flash Delay Alert */}
+                          <button
+                            type="button"
+                            onClick={() => { setToolsDropdownOpen(false); setBroadcastModalOpen(true); }}
+                            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#DCE9E3] hover:border-amber-400 hover:shadow-md transition-all text-left group cursor-pointer active:scale-[0.99]"
+                          >
+                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform border ${activeBroadcast ? 'bg-amber-500 text-white border-amber-600' : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}>
+                              <Radio className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-black text-amber-900 flex items-center gap-2 flex-wrap">
+                                <span>Flash Delay Alert</span>
+                                {activeBroadcast && (
+                                  <span className="text-[9px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black animate-pulse">
+                                    LIVE
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-xs text-amber-800/70 font-medium mt-0.5">Broadcast delay message to waiting customers</div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </button>
+
+                          {/* Day-End Close */}
+                          <button
+                            type="button"
+                            onClick={() => { setToolsDropdownOpen(false); setResetModalOpen(true); }}
+                            className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-white border border-[#DCE9E3] hover:border-[#283B3D] hover:shadow-md transition-all text-left group cursor-pointer active:scale-[0.99]"
+                          >
+                            <div className="w-11 h-11 rounded-2xl bg-[#283B3D] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                              <Moon className="w-5 h-5 text-[#F2A15A]" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-sm font-black text-[#283B3D]">Day-End Close</div>
+                              <div className="text-xs text-slate-500 font-medium mt-0.5">Close register &amp; finalize today&apos;s ledger</div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#283B3D] group-hover:translate-x-0.5 transition-all shrink-0" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Section 3: Maintenance */}
+                      <div className="space-y-3">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-1 block">
+                          Queue Maintenance
+                        </span>
                         <button
                           type="button"
                           onClick={() => { setToolsDropdownOpen(false); handleClearAllDummyData(); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-rose-50 transition-colors text-left group cursor-pointer"
+                          className="w-full flex items-center gap-3.5 p-4 rounded-2xl bg-rose-50/70 border border-rose-200 hover:bg-rose-50 hover:border-rose-300 hover:shadow-sm transition-all text-left group cursor-pointer active:scale-[0.99]"
                         >
-                          <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Trash2 className="w-4 h-4" />
+                          <div className="w-11 h-11 rounded-2xl bg-white text-rose-600 border border-rose-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                            <Trash2 className="w-5 h-5" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-rose-700">Fresh Clean (Reset Demo)</div>
-                            <div className="text-[10px] text-rose-600/70 truncate">Purge old demo queue tokens</div>
+                            <div className="text-sm font-black text-rose-700">Fresh Clean (Reset Demo)</div>
+                            <div className="text-xs text-rose-600/80 font-medium mt-0.5">Purge old demo queue tokens</div>
                           </div>
-                        </button>
-
-                        {/* Day-End Close */}
-                        <button
-                          type="button"
-                          onClick={() => { setToolsDropdownOpen(false); setResetModalOpen(true); }}
-                          className="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-slate-100 transition-colors text-left group cursor-pointer"
-                        >
-                          <div className="w-9 h-9 rounded-xl bg-[#283B3D] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                            <Moon className="w-4 h-4 text-[#F2A15A]" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-xs font-bold text-[#283B3D]">Day-End Close</div>
-                            <div className="text-[10px] text-slate-500 truncate">Close register & finalize today's ledger</div>
-                          </div>
+                          <ChevronRight className="w-4 h-4 text-rose-300 group-hover:text-rose-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                         </button>
                       </div>
-                    </motion.div>
-                  </div>
+                    </div>
+                  </motion.div>
                 )}
               </AnimatePresence>
             </div>
