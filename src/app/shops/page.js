@@ -1163,7 +1163,11 @@ function ShopsDirectoryContent() {
                           <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Current Wait</span>
                           <div className="flex items-center gap-1 font-black text-[#176B65] text-sm">
                             <Clock className="w-3.5 h-3.5" />
-                            <span>~{shop.avgWaitMin !== undefined ? shop.avgWaitMin : (shop.estimatedMinutesPerTurn || 0)} Mins</span>
+                            <span>
+                              {(shop.activeQueueCount ?? shop.queueLength ?? 0) === 0
+                                ? '0 Mins (No Wait)'
+                                : `~${shop.estimatedWaitMin ?? ((shop.activeQueueCount ?? shop.queueLength ?? 1) * (shop.avgWaitMin || shop.estimatedMinutesPerTurn || 12))} Mins`}
+                            </span>
                           </div>
                         </div>
 
@@ -1356,7 +1360,9 @@ function ShopsDirectoryContent() {
                             <div>
                               <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Est. Wait</span>
                               <span className="font-bold text-[#176B65]">
-                                ~{shop.avgWaitMin ?? shop.avgWaitMinutes ?? shop.defaultServiceMin ?? 0} Mins
+                                {(shop.activeQueueCount ?? shop.queueLength ?? 0) === 0
+                                  ? '0 Mins (No Wait)'
+                                  : `~${shop.estimatedWaitMin ?? ((shop.activeQueueCount ?? shop.queueLength ?? 1) * (shop.avgWaitMin ?? shop.avgWaitMinutes ?? shop.defaultServiceMin ?? 12))} Mins`}
                               </span>
                             </div>
 

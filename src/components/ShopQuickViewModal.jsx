@@ -373,7 +373,11 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
               </div>
               <div className="border-x border-[#DCE9E3]">
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block tracking-wider">Est. Wait</span>
-                <span className="font-token font-bold text-xl text-[#176B65] mt-0.5 block">~{shop.estimatedWaitMin ?? shop.avgWaitMin ?? shop.defaultServiceMin ?? 0}m</span>
+                <span className="font-token font-bold text-xl text-[#176B65] mt-0.5 block">
+                  {(shop.waitingCount ?? 0) === 0
+                    ? '0m'
+                    : `~${shop.estimatedWaitMin ?? ((shop.waitingCount ?? 1) * (shop.avgWaitMin ?? shop.defaultServiceMin ?? 12))}m`}
+                </span>
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block tracking-wider">Serving</span>

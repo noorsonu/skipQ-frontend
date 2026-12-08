@@ -5574,8 +5574,8 @@ export default function MerchantDashboardPage() {
       </div>
 
       {/* Desktop Tab Strip (Responsive Wrap - Zero Horizontal Scroll) */}
-      <div className="hidden sm:block w-full bg-white p-1.5 sm:p-2 rounded-3xl border border-[#DCE9E3] shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 w-full">
+      <div className="hidden sm:inline-block max-w-full bg-white p-1.5 sm:p-2 rounded-3xl border border-[#DCE9E3] shadow-xs">
+        <div className="flex flex-wrap items-center justify-start gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('COUNTER')}
@@ -5672,7 +5672,7 @@ export default function MerchantDashboardPage() {
       {activeTab === 'COUNTER' && (
         <div className="space-y-6">
           {/* KEY METRICS SUMMARY */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-4 w-full">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 w-full">
             <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
               <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">In Queue Now</span>
               <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
@@ -5701,14 +5701,6 @@ export default function MerchantDashboardPage() {
                 ).toLocaleString('en-IN')}
               </div>
               <span className="text-[11px] text-emerald-700 font-semibold block">Live Earnings Today</span>
-            </div>
-
-            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Avg Service Time</span>
-              <div className="text-2xl sm:text-3xl font-token font-bold text-[#F2A15A]">
-                ~{activeShop?.avgWaitMin || 12}m
-              </div>
-              <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Per Customer Pace</span>
             </div>
 
             <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
@@ -8154,7 +8146,7 @@ export default function MerchantDashboardPage() {
             </div>
 
             {/* Quick Metrics Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
                   <Clock className="w-3 h-3 text-[#176B65]" />
@@ -8175,17 +8167,6 @@ export default function MerchantDashboardPage() {
                   {activeShop?.weeklyOff && activeShop.weeklyOff !== 'None' ? `${activeShop.weeklyOff} Closed` : 'Open 7 Days'}
                 </div>
                 <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Official Holiday</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
-                  <Timer className="w-3 h-3 text-[#F2A15A]" />
-                  <span>Service Pace</span>
-                </span>
-                <div className="text-sm sm:text-base font-black text-[#176B65]">
-                  ~{activeShop?.avgWaitMin || 12}m / person
-                </div>
-                <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Queue Wait Estimate</span>
               </div>
 
               <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
@@ -9877,10 +9858,6 @@ export default function MerchantDashboardPage() {
                           <span>Off: {activeShop?.weeklyOff || 'None'}</span>
                         </div>
                       )}
-
-                      <div className="font-bold text-[#176B65]">
-                        <span>Pace: ~{activeShop?.avgWaitMin || 12} mins / turn</span>
-                      </div>
 
                       {showStandeeWifi && (standeeWifiName || standeeWifiPass) && (
                         <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold text-[9px] flex items-center justify-between">
