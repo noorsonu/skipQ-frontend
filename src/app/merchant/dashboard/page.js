@@ -2640,17 +2640,91 @@ export default function MerchantDashboardPage() {
     } catch (e) { }
   };
 
-  // Voice Announcement using Web Speech API: announces customer full name + proceed to counter
+  // Preload browser speech voices so natural Indian female voice is ready immediately
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.getVoices();
+    const onVoices = () => window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', onVoices);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', onVoices);
+  }, []);
+
+  // Voice Announcement using Web Speech API: natural Indian female receptionist voice
   const speakAnnouncement = (tokenNum, name, counterName) => {
     if (!soundEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const targetCounter = counterName || (servingToken?.assignedStation?.name) || 'Counter 1';
-      const cleanName = (name && name !== 'Customer') ? name.trim() : `Token ${tokenNum || ''}`;
-      const text = `${cleanName}, please proceed to ${targetCounter}.`;
+      const rawNum = String(tokenNum || '').replace(/\D/g, '');
+      const cleanTokenNum = rawNum ? String(parseInt(rawNum, 10)) : String(tokenNum || '').replace('#', '').trim();
+
+      const strippedName = String(name || '')
+        .replace(/\(#\d+\/\d+\)/gi, '')
+        .replace(/\(Party of \d+\)/gi, '')
+        .trim();
+      const lowerName = strippedName.toLowerCase();
+      const isGenericName = !strippedName ||
+        lowerName === 'walk-in guest' ||
+        lowerName === 'walkin guest' ||
+        lowerName === 'customer' ||
+        lowerName === 'guest' ||
+        lowerName.startsWith('token ');
+
+      const rawCounter = String(counterName || servingToken?.assignedStation?.name || 'Counter 1').trim();
+      const chairMatch = rawCounter.match(/^chair\s*#?\s*(\d+)$/i);
+      const counterMatch = rawCounter.match(/^counter\s*#?\s*(\d+)$/i);
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const maleHints = ['prabhat', 'madhur', 'hemant', 'ravi', 'rishabh', 'david', 'mark', 'male'];
+      const isNotMale = (v) => !maleHints.some((m) => (v.name || '').toLowerCase().includes(m));
+      const femaleIndianHints = ['swara', 'neerja', 'heera', 'kalpana', 'lekha', 'veena', 'kanya', 'google हिन्दी', 'hindi'];
+
+      const selectedVoice =
+        voices.find((v) => femaleIndianHints.some((h) => (v.name || '').toLowerCase().includes(h)) && isNotMale(v)) ||
+        voices.find((v) => (v.lang || '').toLowerCase() === 'hi-in' && isNotMale(v)) ||
+        voices.find((v) => (v.lang || '').toLowerCase() === 'en-in' && isNotMale(v)) ||
+        voices.find((v) => (v.name || '').toLowerCase().includes('female') || (v.name || '').toLowerCase().includes('zira') || (v.name || '').toLowerCase().includes('aria') || (v.name || '').toLowerCase().includes('samantha')) ||
+        null;
+
+      const isHindiVoice = selectedVoice && (
+        (selectedVoice.lang || '').toLowerCase().startsWith('hi') ||
+        (selectedVoice.name || '').toLowerCase().includes('हिन्दी') ||
+        (selectedVoice.name || '').toLowerCase().includes('swara')
+      );
+
+      let text = '';
+      if (isHindiVoice) {
+        const destHi = chairMatch
+          ? `चेयर नंबर ${chairMatch[1]}`
+          : counterMatch
+            ? `काउंटर नंबर ${counterMatch[1]}`
+            : rawCounter.toLowerCase().includes('cashier')
+              ? 'कैशियर डेस्क'
+              : rawCounter;
+        const callerHi = isGenericName
+          ? `टोकन नंबर ${cleanTokenNum}`
+          : `${strippedName}, टोकन नंबर ${cleanTokenNum}`;
+        text = `${callerHi}, कृपया ${destHi} पर आ जाइए।`;
+      } else {
+        const destEn = chairMatch
+          ? `Chair number ${chairMatch[1]}`
+          : counterMatch
+            ? `Counter number ${counterMatch[1]}`
+            : rawCounter;
+        const callerEn = isGenericName
+          ? `Token number ${cleanTokenNum}`
+          : `${strippedName}, Token number ${cleanTokenNum}`;
+        text = `${callerEn}, please aap ${destEn} par aa jayein.`;
+      }
+
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.95;
-      utterance.pitch = 1.0;
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+        utterance.lang = selectedVoice.lang || (isHindiVoice ? 'hi-IN' : 'en-IN');
+      } else {
+        utterance.lang = 'en-IN';
+      }
+      utterance.rate = 0.94;
+      utterance.pitch = 1.08;
       window.speechSynthesis.speak(utterance);
     } catch (e) { }
   };
