@@ -1797,11 +1797,8 @@ export default function ShopDetailClient() {
                 )}
               </div>
             ) : (
-              <div className="text-center py-5 px-3 bg-slate-50/70 rounded-2xl border border-dashed border-[#DCE9E3] space-y-1">
-                <p className="text-xs font-bold text-[#283B3D]">⭐ 0 Reviews (No reviews yet)</p>
-                <p className="text-[10px] text-slate-500 font-medium">
-                  Service poori hone ke baad customer ka review aur live star rating yahan calculate hogi.
-                </p>
+              <div className="text-center py-4 px-3 bg-slate-50/70 rounded-2xl border border-dashed border-[#DCE9E3]">
+                <p className="text-xs font-bold text-[#283B3D]">⭐ 0 Reviews</p>
               </div>
             )}
           </div>
@@ -2515,11 +2512,6 @@ export default function ShopDetailClient() {
                   )}
                 </button>
               </form>
-
-              <div className="bg-[#DCE9E3]/50 rounded-2xl p-3.5 text-[11px] text-[#283B3D]/80 flex items-center gap-2.5">
-                <Zap className="w-4 h-4 text-[#176B65] shrink-0" />
-                <span>Specifying your services helps the store staff prepare your counter slot in advance.</span>
-              </div>
             </>
           )}
         </div>

@@ -5691,9 +5691,6 @@ export default function MerchantDashboardPage() {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-black text-[#283B3D]">Daily Token Capacity Limit</span>
-                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#176B65]/10 text-[#176B65]">
-                      BRD FR-314
-                    </span>
                     {isCapEnabled ? (
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${isCapReached
                         ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
@@ -6671,16 +6668,10 @@ export default function MerchantDashboardPage() {
                     <h3 className="text-sm font-black text-[#283B3D]">
                       Multi-Station & Multi-Desk Calling Grid
                     </h3>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#176B65] text-white">
-                      BRD FR-709
-                    </span>
                     <span className="text-[10px] font-bold text-slate-500">
                       ({stationsList.filter(s => s.active).length} of {stationsList.length} Active)
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#283B3D]/70 font-semibold mt-0.5">
-                    Counter stations & chairs for barbers, stylists, doctors & billing desks.
-                  </p>
                 </div>
               </div>
 
@@ -7624,13 +7615,7 @@ export default function MerchantDashboardPage() {
                       <h3 className="font-black text-base text-[#283B3D]">
                         Customer Credit Ledger
                       </h3>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#176B65] text-white">
-                        BRD FR-712
-                      </span>
                     </div>
-                    <p className="text-[11px] text-[#283B3D]/70 font-semibold mt-0.5">
-                      Track pending balances, record partial payments (Jama), and send 1-tap WhatsApp reminders.
-                    </p>
                   </div>
                 </div>
 
@@ -8040,9 +8025,6 @@ export default function MerchantDashboardPage() {
                     </h2>
                     <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
                       Verified Shopkeeper
-                    </span>
-                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#176B65]/10 text-[#176B65]">
-                      BRD FR-602
                     </span>
                   </div>
                   <p className="text-xs text-[#283B3D]/70 font-semibold mt-1 flex items-center gap-2">
@@ -8592,9 +8574,6 @@ export default function MerchantDashboardPage() {
                       <h2 className="text-xl sm:text-2xl font-black text-[#283B3D]">
                         Customer Reviews & Reputation
                       </h2>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                        BRD FR-1105
-                      </span>
                     </div>
                     <p className="text-xs text-[#283B3D]/70 font-semibold">
                       Based on <strong>{totalReviewsCount} verified customer token visits</strong>. Genuine 1-review per token anti-spam protection enabled.
@@ -9560,9 +9539,6 @@ export default function MerchantDashboardPage() {
                   </div>
                   <div>
                     <h3 className="text-base font-black text-[#283B3D]">Shop QR Code Generator</h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
-                      Printable table-top standee & door poster for customer self-service (BRD FR-605 / FR-302)
-                    </p>
                   </div>
                 </div>
                 <button
@@ -9909,9 +9885,6 @@ export default function MerchantDashboardPage() {
                         {groupReadyForBillingList(readyForBillingList).length} Pending
                       </span>
                     </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">
-                      Groups consolidated • 5 per page
-                    </p>
                   </div>
                 </div>
 
@@ -10129,11 +10102,8 @@ export default function MerchantDashboardPage() {
                 const totalPages = Math.ceil(groupedCount / pageSize) || 1;
                 const safePage = Math.min(Math.max(1, billingPage), totalPages);
 
-                return (
-                  <div className="pt-4 border-t border-[#DCE9E3] flex items-center justify-between gap-2 shrink-0 flex-wrap">
-                    <span className="text-xs text-slate-500 font-semibold">
-                      Showing {Math.min((safePage - 1) * pageSize + 1, groupedCount)}–{Math.min(safePage * pageSize, groupedCount)} of {groupedCount} Entries (Page {safePage} of {totalPages})
-                    </span>
+                return totalPages > 1 ? (
+                  <div className="pt-4 border-t border-[#DCE9E3] flex items-center justify-end gap-2 shrink-0 flex-wrap">
 
                     <div className="flex items-center gap-1.5">
                       <button
@@ -10163,13 +10133,13 @@ export default function MerchantDashboardPage() {
                         type="button"
                         disabled={safePage >= totalPages}
                         onClick={() => setBillingPage(p => Math.min(totalPages, p + 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold transition-all cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
                       >
                         Next ▶
                       </button>
                     </div>
                   </div>
-                );
+                ) : null;
               })()}
             </div>
           </motion.div>
@@ -12395,9 +12365,6 @@ export default function MerchantDashboardPage() {
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Service Menu & Rate Card</h3>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 font-semibold truncate">
-                      Configure custom services, prices & durations for {activeShop?.name || 'Your Business'}
-                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -12520,8 +12487,7 @@ export default function MerchantDashboardPage() {
                 {/* Services List Table */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-bold text-[#283B3D] px-1">
-                    <span>Active Services & Items ({shopServicesList.length}):</span>
-                    <span className="text-[11px] text-slate-400 font-semibold">Prices can be edited directly below</span>
+                    <span>Active Services & Items ({shopServicesList.length})</span>
                   </div>
 
                   <div className="space-y-2">
@@ -12590,10 +12556,7 @@ export default function MerchantDashboardPage() {
 
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-[11px] text-slate-500 font-semibold">
-                  Changes save automatically and reflect across customer passes.
-                </span>
+              <div className="flex items-center justify-end pt-2">
                 <button
                   type="button"
                   onClick={() => setServicesModalOpen(false)}
