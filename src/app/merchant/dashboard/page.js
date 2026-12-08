@@ -4964,9 +4964,6 @@ export default function MerchantDashboardPage() {
                 <h1 className="text-lg sm:text-2xl font-black text-[#283B3D] leading-tight">
                   {activeShop?.name || 'Register Your Shop'}
                 </h1>
-                <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-[#DCE9E3] text-[#176B65] whitespace-nowrap shrink-0">
-                  {activeShop?.categoryName || 'Store'}
-                </span>
                 <button
                   type="button"
                   onClick={() => setActiveTab('REVIEWS')}
@@ -13343,27 +13340,6 @@ export default function MerchantDashboardPage() {
                 </div>
               )}
 
-              {/* Category Default Reset Banner */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#DCE9E3]/70 to-[#F3F1E9] border border-[#176B65]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-[#176B65] text-white px-2.5 py-0.5 rounded-md">
-                    {detectCategoryKey(activeShop)} Archetype
-                  </span>
-                  <p className="text-xs text-[#283B3D]/70 font-medium mt-1">
-                    Manage service desks for {activeShop?.name || 'Your Business'}. Add, rename, or mark staff on leave.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetStationsToCategory}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-xs font-bold text-[#176B65] transition-all cursor-pointer shadow-2xs shrink-0 active:scale-95 flex items-center gap-1.5"
-                  title="Reset to category preset chairs/chambers"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset to Defaults</span>
-                </button>
-              </div>
-
               {/* Add New Station Form */}
               <form onSubmit={handleAddStation} className="p-4 rounded-2xl bg-[#F3F1E9]/50 border border-[#DCE9E3] space-y-3">
                 <span className="text-xs font-black text-[#283B3D] block">
@@ -13376,7 +13352,7 @@ export default function MerchantDashboardPage() {
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Chair #4 / Bay #3"
+                      placeholder="e.g. Chair 4 / Bay 3"
                       value={newStationName}
                       onChange={(e) => setNewStationName(e.target.value)}
                       className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
