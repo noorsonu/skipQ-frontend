@@ -2554,6 +2554,12 @@ export default function MerchantDashboardPage() {
     saveServicesList(nextList);
   };
 
+  const handleUpdateServiceDuration = (id, newDuration) => {
+    const val = Math.max(1, Math.min(240, parseInt(newDuration, 10) || 1));
+    const nextList = shopServicesList.map(s => s.id === id ? { ...s, duration: val } : s);
+    saveServicesList(nextList);
+  };
+
   const handleToggleService = (id) => {
     const nextList = shopServicesList.map(s => s.id === id ? { ...s, active: !s.active } : s);
     saveServicesList(nextList);
@@ -5313,8 +5319,8 @@ export default function MerchantDashboardPage() {
                             <Trash2 className="w-5 h-5" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-black text-rose-700">Fresh Clean (Reset Demo)</div>
-                            <div className="text-xs text-rose-600/80 font-medium mt-0.5">Purge old demo queue tokens</div>
+                            <div className="text-sm font-black text-rose-700">Fresh Clean</div>
+                            <div className="text-xs text-rose-600/80 font-medium mt-0.5">Clear old queue tokens</div>
                           </div>
                           <ChevronRight className="w-4 h-4 text-rose-300 group-hover:text-rose-600 group-hover:translate-x-0.5 transition-all shrink-0" />
                         </button>
@@ -12199,240 +12205,234 @@ export default function MerchantDashboardPage() {
       </AnimatePresence>
 
       {/* ========================================================= */}
-      {/* MODAL 10: EMERGENCY FLASH QUEUE BROADCAST (BRD FR-708/405) */}
+      {/* FULL-PAGE: EMERGENCY FLASH QUEUE BROADCAST (BRD FR-708)   */}
       {/* ========================================================= */}
       <AnimatePresence>
         {broadcastModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative max-h-[90vh] overflow-y-auto"
-            >
-              {/* Modal Header */}
-              <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white ${broadcastSeverity === 'CRITICAL' ? 'bg-rose-600' : broadcastSeverity === 'INFO' ? 'bg-teal-600' : 'bg-amber-600'
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ${broadcastSeverity === 'CRITICAL' ? 'bg-rose-600' : broadcastSeverity === 'INFO' ? 'bg-teal-600' : 'bg-amber-600'
                     }`}>
-                    <Radio className="w-5 h-5 animate-pulse" />
+                    <Radio className="w-4 h-4 animate-pulse" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Flash Queue Broadcast</h3>
-                    <p className="text-xs text-slate-500 font-semibold">
-                      Instant emergency delay warning pushed to all waiting customer passes
-                    </p>
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Flash Queue Broadcast</h3>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setBroadcastModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
 
-              {/* Quick Template Presets */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[#283B3D] block">
-                  ⚡ 1-Tap Quick Templates:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    {
-                      label: '⚡ Power Outage',
-                      reason: 'Power Outage / Generator Delay',
-                      delay: 15,
-                      sev: 'WARNING',
-                      msg: 'Market power cut in progress. Generator running, counter queue moving with ~15 min delay.'
-                    },
-                    {
-                      label: '🚨 Doctor Emergency',
-                      reason: 'Emergency Patient Inflow',
-                      delay: 20,
-                      sev: 'CRITICAL',
-                      msg: 'Doctor attending to an urgent priority medical emergency. Waiting tokens delayed ~20 mins.'
-                    },
-                    {
-                      label: '🧼 Sanitization Break',
-                      reason: 'Equipment Sanitization',
-                      delay: 10,
-                      sev: 'INFO',
-                      msg: 'Brief 10-minute counter & tool sanitization cycle in progress for customer hygiene.'
-                    },
-                    {
-                      label: '🌧️ Heavy Rain / Weather',
-                      reason: 'Heavy Rain / Traffic Delay',
-                      delay: 15,
-                      sev: 'WARNING',
-                      msg: 'Severe weather causing slow traffic turnover. Expect ~15 min additional queue wait.'
-                    }
-                  ].map((tpl, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        setBroadcastReason(tpl.reason);
-                        setBroadcastDelayMinutes(tpl.delay);
-                        setBroadcastSeverity(tpl.sev);
-                        setBroadcastMessage(tpl.msg);
-                      }}
-                      className="p-2.5 rounded-xl border border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/20 text-left transition-all cursor-pointer text-xs font-bold text-[#283B3D]"
-                    >
-                      <div>{tpl.label}</div>
-                      <div className="text-[10px] text-slate-500 font-semibold mt-0.5">+{tpl.delay}m • {tpl.sev}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <form onSubmit={handlePublishBroadcast} className="space-y-4">
-                {/* Broadcast Reason & Severity */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#283B3D]">Broadcast Reason:</label>
-                    <input
-                      type="text"
-                      value={broadcastReason}
-                      onChange={(e) => setBroadcastReason(e.target.value)}
-                      placeholder="e.g. Power Outage, Urgent Sanitization"
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#283B3D]">Alert Severity:</label>
-                    <div className="grid grid-cols-3 gap-1">
-                      {[
-                        { id: 'WARNING', label: 'Warning', bg: 'bg-amber-500 text-white', border: 'border-amber-300' },
-                        { id: 'CRITICAL', label: 'Critical', bg: 'bg-rose-600 text-white', border: 'border-rose-300' },
-                        { id: 'INFO', label: 'Info', bg: 'bg-teal-600 text-white', border: 'border-teal-300' }
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setBroadcastSeverity(item.id)}
-                          className={`py-2 rounded-xl text-xs font-bold transition-all border ${broadcastSeverity === item.id ? `${item.bg} shadow-xs font-black` : 'bg-white text-slate-600 border-[#DCE9E3]'
-                            }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Delay Adder Stepper */}
-                <div className="space-y-1.5 p-3.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-bold text-[#283B3D]">Queue Delay Offset:</span>
-                      <p className="text-[10px] text-slate-500 font-semibold">
-                        Added dynamically to customer wait times on pass screens
-                      </p>
-                    </div>
-                    <span className="text-sm font-black font-mono text-[#176B65] bg-white px-3 py-1 rounded-lg border border-[#DCE9E3]">
-                      +{broadcastDelayMinutes} min
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 pt-1">
-                    {[0, 10, 15, 20, 30].map((mins) => (
+            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+              <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
+                {/* Quick Template Presets */}
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-[#283B3D] block">
+                    ⚡ 1-Tap Quick Templates:
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {[
+                      {
+                        label: '⚡ Power Outage',
+                        reason: 'Power Outage / Generator Delay',
+                        delay: 15,
+                        sev: 'WARNING',
+                        msg: 'Market power cut in progress. Generator running, counter queue moving with ~15 min delay.'
+                      },
+                      {
+                        label: '🚨 Doctor Emergency',
+                        reason: 'Emergency Patient Inflow',
+                        delay: 20,
+                        sev: 'CRITICAL',
+                        msg: 'Doctor attending to an urgent priority medical emergency. Waiting tokens delayed ~20 mins.'
+                      },
+                      {
+                        label: '🧼 Sanitization Break',
+                        reason: 'Equipment Sanitization',
+                        delay: 10,
+                        sev: 'INFO',
+                        msg: 'Brief 10-minute counter & tool sanitization cycle in progress for customer hygiene.'
+                      },
+                      {
+                        label: '🌧️ Heavy Rain / Weather',
+                        reason: 'Heavy Rain / Traffic Delay',
+                        delay: 15,
+                        sev: 'WARNING',
+                        msg: 'Severe weather causing slow traffic turnover. Expect ~15 min additional queue wait.'
+                      }
+                    ].map((tpl, i) => (
                       <button
-                        key={mins}
+                        key={i}
                         type="button"
-                        onClick={() => setBroadcastDelayMinutes(mins)}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors ${broadcastDelayMinutes === mins
-                          ? 'bg-[#176B65] text-white border-[#176B65]'
-                          : 'bg-white hover:bg-slate-100 text-[#283B3D] border-[#DCE9E3]'
-                          }`}
+                        onClick={() => {
+                          setBroadcastReason(tpl.reason);
+                          setBroadcastDelayMinutes(tpl.delay);
+                          setBroadcastSeverity(tpl.sev);
+                          setBroadcastMessage(tpl.msg);
+                        }}
+                        className="p-3 rounded-2xl border border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/20 text-left transition-all cursor-pointer text-xs font-bold text-[#283B3D]"
                       >
-                        {mins === 0 ? '0m' : `+${mins}m`}
+                        <div>{tpl.label}</div>
+                        <div className="text-[10px] text-slate-500 font-semibold mt-0.5">+{tpl.delay}m • {tpl.sev}</div>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* Broadcast Message Textarea */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-[#283B3D]">Custom Notice Message:</label>
-                    <span className="text-[10px] text-slate-400 font-semibold">{broadcastMessage.length}/180 chars</span>
-                  </div>
-                  <textarea
-                    rows={3}
-                    maxLength={180}
-                    value={broadcastMessage}
-                    onChange={(e) => setBroadcastMessage(e.target.value)}
-                    placeholder="Write a clear, reassuring message for waiting customers..."
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl p-3 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65] leading-relaxed"
-                    required
-                  />
-                </div>
-
-                {/* Live Customer Preview */}
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                    📱 Live Customer Pass Preview:
-                  </span>
-                  <div className={`p-3.5 rounded-2xl border text-xs shadow-xs ${broadcastSeverity === 'CRITICAL'
-                    ? 'bg-rose-50 border-rose-300 text-rose-950'
-                    : broadcastSeverity === 'INFO'
-                      ? 'bg-teal-50 border-teal-300 text-teal-950'
-                      : 'bg-amber-50 border-amber-300 text-amber-950'
-                    }`}>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Radio className="w-3.5 h-3.5 animate-pulse text-amber-600" />
-                      <span className="font-black text-[10px] uppercase tracking-wider bg-black/10 px-1.5 py-0.5 rounded">
-                        Emergency Notice • {broadcastReason || 'Flash Delay'}
-                      </span>
-                      {broadcastDelayMinutes > 0 && (
-                        <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded ml-auto">
-                          +{broadcastDelayMinutes}m delay
-                        </span>
-                      )}
+                <form onSubmit={handlePublishBroadcast} className="space-y-4">
+                  {/* Broadcast Reason & Severity */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-[#283B3D]">Broadcast Reason:</label>
+                      <input
+                        type="text"
+                        value={broadcastReason}
+                        onChange={(e) => setBroadcastReason(e.target.value)}
+                        placeholder="Power Outage, Urgent Sanitization"
+                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                        required
+                      />
                     </div>
-                    <p className="font-semibold text-xs leading-relaxed">
-                      {broadcastMessage || 'Emergency delay notice message...'}
-                    </p>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-[#283B3D]">Alert Severity:</label>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { id: 'WARNING', label: 'Warning', bg: 'bg-amber-500 text-white', border: 'border-amber-300' },
+                          { id: 'CRITICAL', label: 'Critical', bg: 'bg-rose-600 text-white', border: 'border-rose-300' },
+                          { id: 'INFO', label: 'Info', bg: 'bg-teal-600 text-white', border: 'border-teal-300' }
+                        ].map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setBroadcastSeverity(item.id)}
+                            className={`py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${broadcastSeverity === item.id ? `${item.bg} shadow-xs font-black` : 'bg-white text-slate-600 border-[#DCE9E3]'
+                              }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
 
-                {/* Action Buttons */}
-                <div className="pt-2 space-y-2">
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>Broadcast Flash Alert (Push to All Passes)</span>
-                  </button>
+                  {/* Delay Adder Stepper */}
+                  <div className="space-y-1.5 p-3.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-bold text-[#283B3D]">Queue Delay Offset:</span>
+                        <p className="text-[10px] text-slate-500 font-semibold">
+                          Added dynamically to customer wait times on pass screens
+                        </p>
+                      </div>
+                      <span className="text-sm font-black font-mono text-[#176B65] bg-white px-3 py-1 rounded-lg border border-[#DCE9E3]">
+                        +{broadcastDelayMinutes} min
+                      </span>
+                    </div>
 
-                  {activeBroadcast && (
+                    <div className="flex items-center gap-1.5 pt-1">
+                      {[0, 10, 15, 20, 30].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => setBroadcastDelayMinutes(mins)}
+                          className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${broadcastDelayMinutes === mins
+                            ? 'bg-[#176B65] text-white border-[#176B65]'
+                            : 'bg-white hover:bg-slate-100 text-[#283B3D] border-[#DCE9E3]'
+                            }`}
+                        >
+                          {mins === 0 ? '0m' : `+${mins}m`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Broadcast Message Textarea */}
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-bold text-[#283B3D]">Custom Notice Message:</label>
+                      <span className="text-[10px] text-slate-400 font-semibold">{broadcastMessage.length}/180 chars</span>
+                    </div>
+                    <textarea
+                      rows={3}
+                      maxLength={180}
+                      value={broadcastMessage}
+                      onChange={(e) => setBroadcastMessage(e.target.value)}
+                      placeholder="Write a clear, reassuring message for waiting customers..."
+                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl p-3 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65] leading-relaxed"
+                      required
+                    />
+                  </div>
+
+                  {/* Live Customer Preview */}
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      📱 Live Customer Pass Preview:
+                    </span>
+                    <div className={`p-3.5 rounded-2xl border text-xs shadow-xs ${broadcastSeverity === 'CRITICAL'
+                      ? 'bg-rose-50 border-rose-300 text-rose-950'
+                      : broadcastSeverity === 'INFO'
+                        ? 'bg-teal-50 border-teal-300 text-teal-950'
+                        : 'bg-amber-50 border-amber-300 text-amber-950'
+                      }`}>
+                      <div className="flex items-center gap-2 mb-1">
+                        <Radio className="w-3.5 h-3.5 animate-pulse text-amber-600" />
+                        <span className="font-black text-[10px] uppercase tracking-wider bg-black/10 px-1.5 py-0.5 rounded">
+                          Emergency Notice • {broadcastReason || 'Flash Delay'}
+                        </span>
+                        {broadcastDelayMinutes > 0 && (
+                          <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded ml-auto">
+                            +{broadcastDelayMinutes}m delay
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-semibold text-xs leading-relaxed">
+                        {broadcastMessage || 'Emergency delay notice message...'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="pt-2 space-y-2">
                     <button
-                      type="button"
-                      onClick={() => {
-                        handleClearBroadcast();
-                        setBroadcastModalOpen(false);
-                      }}
-                      className="w-full py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer border border-rose-200 text-center"
+                      type="submit"
+                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                     >
-                      Clear Existing Broadcast Alert
+                      <Send className="w-4 h-4" />
+                      <span>Broadcast Flash Alert (Push to All Passes)</span>
                     </button>
-                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => setBroadcastModalOpen(false)}
-                    className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
+                    {activeBroadcast && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleClearBroadcast();
+                          setBroadcastModalOpen(false);
+                        }}
+                        className="w-full py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer border border-rose-200 text-center"
+                      >
+                        Clear Existing Broadcast Alert
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -12575,7 +12575,22 @@ export default function MerchantDashboardPage() {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2.5 shrink-0 justify-end">
+                            <div className="flex items-center gap-2 shrink-0 justify-end flex-wrap">
+                              {/* Editable Duration Tag */}
+                              <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
+                                <Clock className="w-3 h-3 text-[#176B65] mr-1 shrink-0" />
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="240"
+                                  value={srv.duration || 15}
+                                  onChange={(e) => handleUpdateServiceDuration(srv.id, e.target.value)}
+                                  className="w-10 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none text-center"
+                                  title="Click to edit duration (mins)"
+                                />
+                                <span className="text-[10px] font-bold text-slate-500">m</span>
+                              </div>
+
                               {/* Editable Price Tag */}
                               <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
                                 <span className="text-xs font-black text-[#176B65] mr-1">₹</span>
