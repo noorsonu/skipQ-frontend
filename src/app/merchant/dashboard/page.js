@@ -8649,45 +8649,41 @@ export default function MerchantDashboardPage() {
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[#DCE9E3] pb-6">
 
                 {/* Score & Stars */}
-                <div className="flex items-center gap-5">
-                  <div className="text-center p-4 bg-gradient-to-br from-amber-50 to-orange-50/60 rounded-3xl border border-amber-200/80 shrink-0 min-w-[120px]">
-                    <span className="text-4xl sm:text-5xl font-token font-black text-amber-900 block leading-none">
-                      {avgRating}
-                    </span>
-                    <div className="flex items-center justify-center gap-0.5 my-1.5">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-4 h-4 ${s <= Math.round(Number(avgRating))
-                            ? 'fill-amber-400 text-amber-500'
-                            : 'fill-slate-200 text-slate-300'
-                            }`}
-                        />
-                      ))}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                  <div className="flex sm:block items-center justify-between gap-3 p-3.5 sm:p-4 bg-gradient-to-br from-amber-50 to-orange-50/60 rounded-2xl sm:rounded-3xl border border-amber-200/80 shrink-0 sm:min-w-[120px] sm:text-center">
+                    <div className="flex items-center sm:block gap-3">
+                      <span className="text-3xl sm:text-5xl font-token font-black text-amber-900 block leading-none">
+                        {avgRating}
+                      </span>
+                      <div className="flex items-center sm:justify-center gap-0.5 sm:my-1.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-4 h-4 ${s <= Math.round(Number(avgRating))
+                              ? 'fill-amber-400 text-amber-500'
+                              : 'fill-slate-200 text-slate-300'
+                              }`}
+                          />
+                        ))}
+                      </div>
                     </div>
                     <span className="text-[10px] uppercase font-bold text-amber-800 tracking-wider">
                       Overall Score
                     </span>
                   </div>
 
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-xl sm:text-2xl font-black text-[#283B3D]">
-                        Customer Reviews & Reputation
-                      </h2>
-                    </div>
-                    <p className="text-xs text-[#283B3D]/70 font-semibold">
-                      Based on <strong>{totalReviewsCount} verified customer token visits</strong>. Genuine 1-review per token anti-spam protection enabled.
-                    </p>
-                    <div className="flex items-center gap-3 pt-1 text-xs">
-                      <span className="font-bold text-emerald-700 flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>100% Verified Customers</span>
+                  <div className="space-y-2 min-w-0">
+                    <h2 className="text-lg sm:text-2xl font-black text-[#283B3D]">
+                      Customer Reviews
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl flex items-center gap-1 whitespace-nowrap">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{totalReviewsCount} {totalReviewsCount === 1 ? 'Review' : 'Reviews'}</span>
                       </span>
-                      <span>•</span>
-                      <span className="font-bold text-[#176B65] flex items-center gap-1">
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>{repliedCount} Replied ({Math.round((repliedCount / (totalReviewsCount || 1)) * 100)}%)</span>
+                      <span className="font-bold text-[#176B65] bg-[#DCE9E3]/50 border border-[#DCE9E3] px-2.5 py-1 rounded-xl flex items-center gap-1 whitespace-nowrap">
+                        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                        <span>{repliedCount} Replied</span>
                       </span>
                     </div>
                   </div>
