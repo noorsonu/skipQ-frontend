@@ -3706,8 +3706,14 @@ export default function MerchantDashboardPage() {
       return;
     }
 
-    // Auto-Assign: Check which counter / chair is free (active and currentToken is null)
-    const freeStation = stationsList.find(s => s.active && !s.currentToken);
+    // Auto-Assign: Pick lowest-numbered free counter / chair in ascending order
+    const getStationOrder = (st) => {
+      const m = String(st?.name || '').match(/\d+/);
+      return m ? parseInt(m[0], 10) : 9999;
+    };
+    const freeStation = [...stationsList]
+      .filter(s => s.active && !s.currentToken)
+      .sort((a, b) => getStationOrder(a) - getStationOrder(b))[0];
     if (freeStation) {
       // Auto-dispatch next waiting customer directly to the free counter!
       handleCallNextForStation(freeStation.id, waitingQueue[0]);
@@ -6219,28 +6225,61 @@ export default function MerchantDashboardPage() {
                         </div>
                       )}
 
-                      {/* Primary Actions (Contextual based on billing vs chair assignment) */}
+                      {/* Primary Actions: Billing + Call Next Customer (side-by-side when chair is free) */}
                       {isReadyForBilling ? (
-                        /* Customer Finished at Chair: Cashier Collect Payment & Billing */
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenBillingModal(deskCustomer)}
-                            className="sm:col-span-2 py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg shadow-emerald-900/40 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                          >
-                            <Receipt className="w-5 h-5 text-amber-300" />
-                            <span>Collect Payment & Bill {formatTokenNum(deskCustomer.tokenNumber)} (₹)</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveBillingCustomer(deskCustomer);
-                              handleFinalizeService({ skipBilling: true });
-                            }}
-                            className="py-4 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs transition-colors cursor-pointer text-center"
-                          >
-                            Skip Bill (₹0)
-                          </button>
+                        <div className="space-y-2.5 pt-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenBillingModal(deskCustomer)}
+                              className="sm:col-span-2 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg shadow-emerald-900/40 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                            >
+                              <Receipt className="w-5 h-5 text-amber-300" />
+                              <span>Collect Payment & Bill {formatTokenNum(deskCustomer.tokenNumber)} (₹)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveBillingCustomer(deskCustomer);
+                                handleFinalizeService({ skipBilling: true });
+                              }}
+                              className="py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-xs transition-colors cursor-pointer text-center"
+                            >
+                              Skip Bill (₹0)
+                            </button>
+                          </div>
+
+                          {/* Call Next Customer for lowest free chair in ascending order */}
+                          {waitingQueue.length > 0 && (() => {
+                            const getOrd = (st) => {
+                              const m = String(st?.name || '').match(/\d+/);
+                              return m ? parseInt(m[0], 10) : 9999;
+                            };
+                            const nextFreeChair = [...activeStations]
+                              .filter(s => !s.currentToken)
+                              .sort((a, b) => getOrd(a) - getOrd(b))[0];
+
+                            if (allChairsFull) {
+                              return (
+                                <div className="py-2.5 px-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-between gap-2 text-amber-200 text-xs font-bold">
+                                  <span>All Chairs Busy ({activeStations.length}/{activeStations.length})</span>
+                                  <span className="text-[10px] text-amber-300">Next: {formatTokenNum(waitingQueue[0].tokenNumber)}</span>
+                                </div>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={handleCallNext}
+                                className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] border border-white/15 text-white font-black text-sm shadow-lg shadow-[#176B65]/30 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                              >
+                                <Volume2 className="w-5 h-5 text-[#F2A15A]" />
+                                <span>
+                                  Call Next Customer ({formatTokenNum(waitingQueue[0].tokenNumber)}){nextFreeChair ? ` → ${nextFreeChair.name}` : ''}
+                                </span>
+                              </button>
+                            );
+                          })()}
                         </div>
                       ) : (
                         /* Customer In Queue / At Intake: Call Next or Assign to Chair */
