@@ -1340,9 +1340,26 @@ export default function MerchantDashboardPage() {
           effectiveStatus = 'WAITING';
         }
 
-        const rawServices = bt.selectedServices || existing?.selectedServices || existing?.customerPurpose || existing?.service || bt.serviceName || bt.service || 'General Service';
+        const hasRealSvc = (val) => {
+          if (Array.isArray(val)) return val.length > 0;
+          if (typeof val === 'string') return val.trim().length > 0 && val.trim() !== 'General Service';
+          return false;
+        };
+        const pickServiceVal = (...vals) => vals.find(hasRealSvc) || 'General Service';
+
+        const rawServices = pickServiceVal(
+          bt.selectedServices,
+          existing?.selectedServices,
+          existing?.customerPurpose,
+          existing?.service,
+          bt.serviceName,
+          bt.service
+        );
         tokenMap.set(key, {
           id: bt.id,
+          groupId: bt.groupId || existing?.groupId,
+          totalGroupSize: bt.totalGroupSize || existing?.totalGroupSize,
+          groupIndex: bt.groupIndex || existing?.groupIndex,
           displayToken: bt.displayToken,
           tokenNumber: bt.displayToken || bt.tokenNumber,
           customerName: bt.customerName || existing?.customerName || (bt.user?.name) || 'Customer',
@@ -1359,6 +1376,13 @@ export default function MerchantDashboardPage() {
       });
 
       const shopTokens = Array.from(tokenMap.values());
+      const pickTokenSvc = (t) => {
+        for (const c of [t?.selectedServices, t?.customerPurpose, t?.service]) {
+          if (Array.isArray(c) && c.length > 0) return c;
+          if (typeof c === 'string' && c.trim() && c.trim() !== 'General Service') return c;
+        }
+        return 'General Service';
+      };
 
       // 1. Waiting tokens only (status is 'WAITING' or undefined, excluding serving, completed, and absent)
       const waitingOnly = shopTokens.filter(t => {
@@ -1368,18 +1392,25 @@ export default function MerchantDashboardPage() {
         if (isCompletedToken(t)) return false;
         if (absentListRef.current.some(a => isTokenMatch(a, t))) return false;
         return true;
-      }).map((t, index) => ({
-        id: t.id || `token-${index}`,
-        tokenNumber: t.displayToken || t.tokenNumber || `${shop.tokenPrefix || 'AK'}-${String(index + 1).padStart(3, '0')}`,
-        customerName: t.customerName || 'Customer',
-        customerPhone: t.customerPhone || 'Online',
-        groupSize: t.groupSize || 1,
-        selectedServices: t.selectedServices || t.customerPurpose || t.service || 'General Service',
-        service: t.selectedServices || t.customerPurpose || t.service || 'General Service',
-        serviceDurationMin: t.serviceDurationMin || (shop.avgWaitMin || 15),
-        estWaitMin: t.estimatedWaitMin !== undefined ? t.estimatedWaitMin : ((index + 1) * (shop.avgWaitMin || 12)),
-        waitAhead: index
-      }));
+      }).map((t, index) => {
+        const svc = pickTokenSvc(t);
+        return {
+          id: t.id || `token-${index}`,
+          groupId: t.groupId,
+          totalGroupSize: t.totalGroupSize,
+          groupIndex: t.groupIndex,
+          tokenNumber: t.displayToken || t.tokenNumber || `${shop.tokenPrefix || 'AK'}-${String(index + 1).padStart(3, '0')}`,
+          customerName: t.customerName || 'Customer',
+          customerPhone: t.customerPhone || 'Online',
+          groupSize: t.groupSize || 1,
+          selectedServices: svc,
+          service: svc,
+          customerPurpose: svc,
+          serviceDurationMin: t.serviceDurationMin || (shop.avgWaitMin || 15),
+          estWaitMin: t.estimatedWaitMin !== undefined ? t.estimatedWaitMin : ((index + 1) * (shop.avgWaitMin || 12)),
+          waitAhead: index
+        };
+      });
 
       // Play chime / ring alert when a new customer token arrives!
       if (lastKnownTokenCountRef.current !== -1 && waitingOnly.length > lastKnownTokenCountRef.current) {
@@ -3959,17 +3990,27 @@ export default function MerchantDashboardPage() {
   const handleAddRateCardService = (srv, isLockedPrebooked = false, scopeMembers = []) => {
     if (isLockedPrebooked) return;
     const price = Number(srv?.price) || 0;
-    const targetUid = activeBillingMemberUid || (scopeMembers[0] ? getTokenUid(scopeMembers[0]) : 'default');
-    const currentMemberExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
-    const existsOnMember = currentMemberExtras.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
+    const targetUids = activeBillingMemberUid === 'ALL' && scopeMembers.length > 0
+      ? scopeMembers.map(getTokenUid)
+      : [activeBillingMemberUid || (scopeMembers[0] ? getTokenUid(scopeMembers[0]) : 'default')];
 
-    const nextMemberExtras = existsOnMember
-      ? currentMemberExtras.filter(ex => ex.id !== srv.id && ex.name.toLowerCase() !== srv.name.toLowerCase())
-      : [...currentMemberExtras, { id: srv.id, name: srv.name, price }];
+    const nextMap = { ...memberExtrasMap };
+    const firstUid = targetUids[0];
+    const firstList = Array.isArray(nextMap[firstUid]) ? nextMap[firstUid] : [];
+    const shouldRemove = firstList.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
 
-    const nextMap = { ...memberExtrasMap, [targetUid]: nextMemberExtras };
+    targetUids.forEach((uid) => {
+      const curr = Array.isArray(nextMap[uid]) ? nextMap[uid] : [];
+      if (shouldRemove) {
+        nextMap[uid] = curr.filter(ex => ex.id !== srv.id && ex.name.toLowerCase() !== srv.name.toLowerCase());
+      } else {
+        const exists = curr.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
+        nextMap[uid] = exists ? curr : [...curr, { id: srv.id, name: srv.name, price }];
+      }
+    });
+
     setMemberExtrasMap(nextMap);
-    setExtraSelectedServiceIds(nextMemberExtras.map(ex => ex.id));
+    setExtraSelectedServiceIds((nextMap[firstUid] || []).map(ex => ex.id));
     if (scopeMembers.length > 0) {
       syncBillTotalsFromExtras(nextMap, scopeMembers);
     }
@@ -3980,13 +4021,17 @@ export default function MerchantDashboardPage() {
     const amt = Math.max(0, Number(customExtraAmount) || 0);
     if (!name && amt <= 0) return;
 
-    const targetUid = activeBillingMemberUid || (scopeMembers[0] ? getTokenUid(scopeMembers[0]) : 'default');
-    const currentMemberExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
-    const nextMemberExtras = [
-      ...currentMemberExtras,
-      { id: `custom-${Date.now()}`, name: name || 'Extra Service', price: amt }
-    ];
-    const nextMap = { ...memberExtrasMap, [targetUid]: nextMemberExtras };
+    const targetUids = activeBillingMemberUid === 'ALL' && scopeMembers.length > 0
+      ? scopeMembers.map(getTokenUid)
+      : [activeBillingMemberUid || (scopeMembers[0] ? getTokenUid(scopeMembers[0]) : 'default')];
+
+    const nextMap = { ...memberExtrasMap };
+    const baseTs = Date.now();
+    targetUids.forEach((uid, idx) => {
+      const curr = Array.isArray(nextMap[uid]) ? nextMap[uid] : [];
+      nextMap[uid] = [...curr, { id: `custom-${baseTs}-${idx}`, name: name || 'Extra Service', price: amt }];
+    });
+
     setMemberExtrasMap(nextMap);
     if (scopeMembers.length > 0) {
       syncBillTotalsFromExtras(nextMap, scopeMembers);
@@ -4606,6 +4651,8 @@ export default function MerchantDashboardPage() {
           totalGroupSize: count,
           groupIndex: i + 1,
           service: personServiceStr,
+          selectedServices: personServiceStr,
+          customerPurpose: personServiceStr,
           serviceDurationMin: personDuration,
           status: 'WAITING',
           createdAt: nowIso,
@@ -4635,6 +4682,9 @@ export default function MerchantDashboardPage() {
           customerPhone: tok.customerPhone,
           groupSize: tok.groupSize,
           totalGroupSize: tok.totalGroupSize,
+          groupIndex: tok.groupIndex,
+          service: tok.service,
+          selectedServices: tok.service,
           customerPurpose: tok.service,
           status: 'WAITING',
           createdAt: nowIso
@@ -10648,6 +10698,17 @@ export default function MerchantDashboardPage() {
                                 Add Service / Custom Item For:
                               </span>
                               <div className="flex flex-wrap gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveBillingMemberUid('ALL')}
+                                  className={`px-2.5 py-1 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${
+                                    activeBillingMemberUid === 'ALL'
+                                      ? 'bg-[#176B65] text-white border-[#176B65]'
+                                      : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                  }`}
+                                >
+                                  All ({selectedScopeMembers.length})
+                                </button>
                                 {selectedScopeMembers.map((mem) => {
                                   const uid = getTokenUid(mem);
                                   const sum = getTokenServiceSummary(mem);
