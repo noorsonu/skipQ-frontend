@@ -159,6 +159,7 @@ export default function MerchantDashboardPage() {
   const [walkinPersonDetails, setWalkinPersonDetails] = useState({});
   const [walkinActivePersonIdx, setWalkinActivePersonIdx] = useState('ALL');
   const [walkinCustomServiceInput, setWalkinCustomServiceInput] = useState('');
+  const [walkinCustomServicePrice, setWalkinCustomServicePrice] = useState('');
 
   // BRD FR-605 / FR-302: Printable Counter QR Standee Generator State
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -223,6 +224,8 @@ export default function MerchantDashboardPage() {
   const [billNotes, setBillNotes] = useState('');
   const [billingScope, setBillingScope] = useState('SINGLE'); // 'SINGLE' | 'PARTIAL' | 'GROUP'
   const [billingScopeDropdownOpen, setBillingScopeDropdownOpen] = useState(false);
+  const [memberExtrasMap, setMemberExtrasMap] = useState({});
+  const [activeBillingMemberUid, setActiveBillingMemberUid] = useState('');
 
   // BRD FR-712: Customer Khata / Udhaar & Balance Ledger State
   const [khataList, setKhataList] = useState([]);
@@ -3903,6 +3906,38 @@ export default function MerchantDashboardPage() {
     });
   };
 
+  const syncBillTotalsFromExtras = (nextExtrasMap, membersList) => {
+    const valid = (membersList || []).filter(Boolean);
+    if (valid.length === 0) return;
+    const serviceParts = [];
+    let totalAmount = 0;
+
+    valid.forEach(tok => {
+      const uid = getTokenUid(tok);
+      const sum = getTokenServiceSummary(tok);
+      const extras = Array.isArray(nextExtrasMap?.[uid]) ? nextExtrasMap[uid] : [];
+      const extraTotal = extras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
+      totalAmount += (sum.estAmount || 0) + extraTotal;
+
+      const baseItems = sum.items.filter(it => it && it.toLowerCase() !== 'general service');
+      const extraLabels = extras.map(ex => `${ex.name}${Number(ex.price) > 0 ? ` (₹${ex.price})` : ''}`);
+      const allLabels = [...baseItems, ...extraLabels];
+      const memberText = allLabels.length > 0 ? allLabels.join(' + ') : (sum.servicesText || '');
+      if (memberText) {
+        if (valid.length > 1) {
+          serviceParts.push(`${formatTokenNum(tok.tokenNumber)}: ${memberText}`);
+        } else {
+          serviceParts.push(memberText);
+        }
+      }
+    });
+
+    setBillServices(serviceParts.join(' | '));
+    const amtStr = totalAmount > 0 ? String(totalAmount) : '';
+    setBillAmount(amtStr);
+    setBillPaidAmount(amtStr);
+  };
+
   const applyScopeToBillFields = (scope, targetToken, readyMembers, partialIds) => {
     let selectedTokens = [targetToken];
     if (scope === 'GROUP') {
@@ -3911,6 +3946,8 @@ export default function MerchantDashboardPage() {
       const idSet = new Set(partialIds || []);
       selectedTokens = readyMembers.filter(m => idSet.has(getTokenUid(m)));
     }
+    setMemberExtrasMap({});
+    setActiveBillingMemberUid(selectedTokens[0] ? getTokenUid(selectedTokens[0]) : '');
     const { servicesText, totalAmount } = buildCombinedBillingFields(selectedTokens);
     setBillServices(servicesText);
     const amtStr = totalAmount > 0 ? String(totalAmount) : '';
@@ -3919,67 +3956,56 @@ export default function MerchantDashboardPage() {
     setExtraSelectedServiceIds([]);
   };
 
-  const handleAddRateCardService = (srv, isLockedPrebooked = false) => {
+  const handleAddRateCardService = (srv, isLockedPrebooked = false, scopeMembers = []) => {
     if (isLockedPrebooked) return;
     const price = Number(srv?.price) || 0;
-    const isAlreadyExtra = extraSelectedServiceIds.includes(srv.id);
-    const label = `${srv.name}${price > 0 ? ` (₹${price})` : ''}`;
+    const targetUid = activeBillingMemberUid || (scopeMembers[0] ? getTokenUid(scopeMembers[0]) : 'default');
+    const currentMemberExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
+    const existsOnMember = currentMemberExtras.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
 
-    if (isAlreadyExtra) {
-      // Toggle OFF: remove this extra service once & subtract its price once
-      setExtraSelectedServiceIds(prev => prev.filter(id => id !== srv.id));
-      setBillServices(prev => {
-        const parts = (prev || '')
-          .split('+')
-          .map(p => p.trim())
-          .filter(p => p && !p.toLowerCase().includes(srv.name.toLowerCase()));
-        return parts.join(' + ');
-      });
-      if (price > 0) {
-        setBillAmount(prev => {
-          const nextAmt = Math.max(0, (parseInt(prev, 10) || 0) - price);
-          const nextStr = nextAmt > 0 ? String(nextAmt) : '';
-          setBillPaidAmount(nextStr);
-          return nextStr;
-        });
-      }
-      return;
-    }
+    const nextMemberExtras = existsOnMember
+      ? currentMemberExtras.filter(ex => ex.id !== srv.id && ex.name.toLowerCase() !== srv.name.toLowerCase())
+      : [...currentMemberExtras, { id: srv.id, name: srv.name, price }];
 
-    // Toggle ON: add this extra service once & add its price once
-    setExtraSelectedServiceIds(prev => [...prev, srv.id]);
-    setBillServices(prev => {
-      const current = (prev || '').trim();
-      return current ? `${current} + ${label}` : label;
-    });
-    if (price > 0) {
-      setBillAmount(prev => {
-        const nextAmt = String((parseInt(prev, 10) || 0) + price);
-        setBillPaidAmount(nextAmt);
-        return nextAmt;
-      });
+    const nextMap = { ...memberExtrasMap, [targetUid]: nextMemberExtras };
+    setMemberExtrasMap(nextMap);
+    setExtraSelectedServiceIds(nextMemberExtras.map(ex => ex.id));
+    if (scopeMembers.length > 0) {
+      syncBillTotalsFromExtras(nextMap, scopeMembers);
     }
   };
 
-  const handleAddCustomExtraService = () => {
+  const handleAddCustomExtraService = (scopeMembers = []) => {
     const name = customExtraService.trim();
     const amt = Math.max(0, Number(customExtraAmount) || 0);
     if (!name && amt <= 0) return;
 
-    const label = `${name || 'Extra Service'}${amt > 0 ? ` (₹${amt})` : ''}`;
-    setBillServices(prev => {
-      const current = (prev || '').trim();
-      return current ? `${current} + ${label}` : label;
-    });
-    if (amt > 0) {
-      setBillAmount(prev => {
-        const nextAmt = String((parseInt(prev, 10) || 0) + amt);
-        setBillPaidAmount(nextAmt);
-        return nextAmt;
-      });
+    const targetUid = activeBillingMemberUid || (scopeMembers[0] ? getTokenUid(scopeMembers[0]) : 'default');
+    const currentMemberExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
+    const nextMemberExtras = [
+      ...currentMemberExtras,
+      { id: `custom-${Date.now()}`, name: name || 'Extra Service', price: amt }
+    ];
+    const nextMap = { ...memberExtrasMap, [targetUid]: nextMemberExtras };
+    setMemberExtrasMap(nextMap);
+    if (scopeMembers.length > 0) {
+      syncBillTotalsFromExtras(nextMap, scopeMembers);
     }
     setCustomExtraService('');
     setCustomExtraAmount('');
+  };
+
+  const handleRemoveMemberExtra = (memberUid, extraId, scopeMembers = []) => {
+    const currentMemberExtras = Array.isArray(memberExtrasMap[memberUid]) ? memberExtrasMap[memberUid] : [];
+    const nextMemberExtras = currentMemberExtras.filter(ex => ex.id !== extraId);
+    const nextMap = { ...memberExtrasMap, [memberUid]: nextMemberExtras };
+    setMemberExtrasMap(nextMap);
+    if (memberUid === activeBillingMemberUid) {
+      setExtraSelectedServiceIds(nextMemberExtras.map(ex => ex.id));
+    }
+    if (scopeMembers.length > 0) {
+      syncBillTotalsFromExtras(nextMap, scopeMembers);
+    }
   };
 
   const openBillingModalWithTarget = (target, stationId = null) => {
@@ -4490,9 +4516,11 @@ export default function MerchantDashboardPage() {
 
   const handleAddCustomWalkinService = () => {
     const trimmed = walkinCustomServiceInput.trim();
+    const priceNum = Math.max(0, Number(walkinCustomServicePrice) || 0);
     if (!trimmed) return;
-    handleToggleWalkinService({ id: `custom-${Date.now()}`, name: trimmed, price: 0, durationMin: 15 });
+    handleToggleWalkinService({ id: `custom-${Date.now()}`, name: trimmed, price: priceNum, durationMin: 15 });
     setWalkinCustomServiceInput('');
+    setWalkinCustomServicePrice('');
   };
 
   // Action: Add Walk-in Token
@@ -4675,6 +4703,7 @@ export default function MerchantDashboardPage() {
     setWalkinPersonDetails({});
     setWalkinActivePersonIdx('ALL');
     setWalkinCustomServiceInput('');
+    setWalkinCustomServicePrice('');
 
     setTimeout(() => setAnnouncementMsg(''), 4500);
   };
@@ -9205,11 +9234,11 @@ export default function MerchantDashboardPage() {
                           </div>
                         )}
 
-                        {/* Add Custom Service Input */}
-                        <div className="flex items-center gap-2">
+                        {/* Add Custom Service + Price Input */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                           <input
                             type="text"
-                            placeholder="Add custom service or note (e.g. Hair Color)..."
+                            placeholder="Custom service (e.g. Hair Color)..."
                             value={walkinCustomServiceInput}
                             onChange={(e) => setWalkinCustomServiceInput(e.target.value)}
                             onKeyDown={(e) => {
@@ -9220,14 +9249,34 @@ export default function MerchantDashboardPage() {
                             }}
                             className="flex-1 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                           />
-                          <button
-                            type="button"
-                            onClick={handleAddCustomWalkinService}
-                            disabled={!walkinCustomServiceInput.trim()}
-                            className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
-                          >
-                            + Add
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <div className="relative w-24">
+                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={500000}
+                                placeholder="Amount"
+                                value={walkinCustomServicePrice}
+                                onChange={(e) => setWalkinCustomServicePrice(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleAddCustomWalkinService();
+                                  }
+                                }}
+                                className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleAddCustomWalkinService}
+                              disabled={!walkinCustomServiceInput.trim()}
+                              className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
+                            >
+                              + Add
+                            </button>
+                          </div>
                         </div>
 
                         {/* Selected Services Pill Breakdown */}
@@ -10515,17 +10564,31 @@ export default function MerchantDashboardPage() {
                             </summary>
 
                             <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
-                              {/* Per-member clickable dropdown (click any customer to see their itemized services) */}
+                              {/* Per-member itemized breakdown + member subtotal */}
                               {selectedScopeMembers.length > 0 && (
                                 <div className="space-y-1.5">
                                   {selectedScopeMembers.map((mem, mIdx) => {
+                                    const uid = getTokenUid(mem);
                                     const sum = getTokenServiceSummary(mem);
-                                    const memberItems = sum.items.length > 0
-                                      ? sum.items
-                                      : (sum.servicesText ? sum.servicesText.split('+').map(s => s.trim()).filter(Boolean) : ['General Service']);
+                                    const baseItems = sum.items.filter(it => it && it.toLowerCase() !== 'general service');
+                                    const memberExtras = Array.isArray(memberExtrasMap[uid]) ? memberExtrasMap[uid] : [];
+                                    const displayItems = [
+                                      ...baseItems.map((it, idx) => ({ key: `base-${idx}`, label: it, isExtra: false })),
+                                      ...memberExtras.map((ex) => ({
+                                        key: ex.id,
+                                        label: `${ex.name}${Number(ex.price) > 0 ? ` (₹${ex.price})` : ''}`,
+                                        isExtra: true,
+                                        extraId: ex.id
+                                      }))
+                                    ];
+                                    const finalItems = displayItems.length > 0
+                                      ? displayItems
+                                      : [{ key: 'gen-0', label: 'General Service', isExtra: false }];
+                                    const memberTotal = (sum.estAmount || 0) + memberExtras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
+                                    const isTargetMember = (activeBillingMemberUid || (selectedScopeMembers[0] ? getTokenUid(selectedScopeMembers[0]) : '')) === uid;
                                     const chairInfo = mem.stationCompletedFrom || mem.assignedStation?.name || mem.assignedStation;
                                     return (
-                                      <details key={getTokenUid(mem) || mIdx} className="group/member rounded-xl bg-[#F3F1E9]/60 border border-[#DCE9E3]/80 overflow-hidden">
+                                      <details key={uid || mIdx} open className={`group/member rounded-xl border overflow-hidden ${isTargetMember ? 'bg-[#DCE9E3]/30 border-[#176B65]/50' : 'bg-[#F3F1E9]/60 border-[#DCE9E3]/80'}`}>
                                         <summary className="p-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
                                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                                             <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A] shrink-0">
@@ -10535,28 +10598,38 @@ export default function MerchantDashboardPage() {
                                               {sum.cleanName}
                                             </span>
                                             <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.5 rounded shrink-0">
-                                              {memberItems.length} {memberItems.length === 1 ? 'item' : 'items'}
+                                              {finalItems.length} {finalItems.length === 1 ? 'item' : 'items'}
                                             </span>
                                           </div>
                                           <div className="flex items-center gap-1.5 shrink-0">
-                                            {sum.estAmount > 0 && (
-                                              <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                                                ₹{sum.estAmount}
-                                              </span>
-                                            )}
+                                            <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                                              ₹{memberTotal}
+                                            </span>
                                             <span className="text-xs font-black text-[#176B65] group-open/member:rotate-180 transition-transform">▾</span>
                                           </div>
                                         </summary>
-                                        <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1">
+                                        <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1.5">
                                           {chairInfo && (
                                             <p className="text-[10px] font-bold text-slate-400">
                                               Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
                                             </p>
                                           )}
-                                          {memberItems.map((it, iIdx) => (
-                                            <div key={iIdx} className="text-[11px] font-bold text-[#283B3D] flex items-center gap-1.5">
-                                              <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
-                                              <span>{it}</span>
+                                          {finalItems.map((it) => (
+                                            <div key={it.key} className="text-[11px] font-bold text-[#283B3D] flex items-center justify-between gap-2">
+                                              <div className="flex items-center gap-1.5 min-w-0">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
+                                                <span className="truncate">{it.label}</span>
+                                              </div>
+                                              {it.isExtra && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleRemoveMemberExtra(uid, it.extraId, selectedScopeMembers)}
+                                                  className="text-[10px] font-black text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                                                  title="Remove service"
+                                                >
+                                                  ✕
+                                                </button>
+                                              )}
                                             </div>
                                           ))}
                                         </div>
@@ -10567,6 +10640,41 @@ export default function MerchantDashboardPage() {
                               )}
                             </div>
                           </details>
+
+                          {/* Member Target Selector when billing multiple members */}
+                          {selectedScopeMembers.length > 1 && (
+                            <div className="space-y-1 pt-1">
+                              <span className="block text-[10px] font-bold text-slate-500">
+                                Add Service / Custom Item For:
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {selectedScopeMembers.map((mem) => {
+                                  const uid = getTokenUid(mem);
+                                  const sum = getTokenServiceSummary(mem);
+                                  const memberExtras = Array.isArray(memberExtrasMap[uid]) ? memberExtrasMap[uid] : [];
+                                  const memberTotal = (sum.estAmount || 0) + memberExtras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
+                                  const isSelectedTarget = (activeBillingMemberUid || getTokenUid(selectedScopeMembers[0])) === uid;
+                                  return (
+                                    <button
+                                      key={uid}
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveBillingMemberUid(uid);
+                                        setExtraSelectedServiceIds(memberExtras.map(ex => ex.id));
+                                      }}
+                                      className={`px-2.5 py-1 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${
+                                        isSelectedTarget
+                                          ? 'bg-[#176B65] text-white border-[#176B65]'
+                                          : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                      }`}
+                                    >
+                                      {formatTokenNum(mem.tokenNumber)} {sum.cleanName} (₹{memberTotal})
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
 
                           {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
                           <div className="space-y-1.5 pt-1">
@@ -10581,32 +10689,38 @@ export default function MerchantDashboardPage() {
                               </button>
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {shopServicesList.filter(s => s.active).map((srv) => {
-                                const isPrebooked = initialBookedText.toLowerCase().includes(srv.name.toLowerCase());
-                                const isExtraAdded = !isPrebooked && extraSelectedServiceIds.includes(srv.id);
-                                return (
-                                  <button
-                                    key={srv.id}
-                                    type="button"
-                                    disabled={isPrebooked}
-                                    onClick={() => handleAddRateCardService(srv, isPrebooked)}
-                                    title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
-                                    className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${isPrebooked
-                                        ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
-                                        : isExtraAdded
-                                          ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
-                                          : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
-                                      }`}
-                                  >
-                                    <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
-                                    {srv.price > 0 && (
-                                      <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
-                                        ₹{srv.price}
-                                      </span>
-                                    )}
-                                  </button>
-                                );
-                              })}
+                              {(() => {
+                                const targetUid = activeBillingMemberUid || (selectedScopeMembers[0] ? getTokenUid(selectedScopeMembers[0]) : '');
+                                const targetMem = selectedScopeMembers.find(m => getTokenUid(m) === targetUid) || selectedScopeMembers[0];
+                                const targetBaseText = targetMem ? getTokenServiceSummary(targetMem).servicesText : initialBookedText;
+                                const targetExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
+                                return shopServicesList.filter(s => s.active).map((srv) => {
+                                  const isPrebooked = (targetBaseText || '').toLowerCase().includes(srv.name.toLowerCase());
+                                  const isExtraAdded = !isPrebooked && targetExtras.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
+                                  return (
+                                    <button
+                                      key={srv.id}
+                                      type="button"
+                                      disabled={isPrebooked}
+                                      onClick={() => handleAddRateCardService(srv, isPrebooked, selectedScopeMembers)}
+                                      title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
+                                      className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${isPrebooked
+                                          ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
+                                          : isExtraAdded
+                                            ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
+                                            : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
+                                        }`}
+                                    >
+                                      <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
+                                      {srv.price > 0 && (
+                                        <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
+                                          ₹{srv.price}
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                });
+                              })()}
                             </div>
                           </div>
 
@@ -10638,7 +10752,7 @@ export default function MerchantDashboardPage() {
                                 </div>
                                 <button
                                   type="button"
-                                  onClick={handleAddCustomExtraService}
+                                  onClick={() => handleAddCustomExtraService(selectedScopeMembers)}
                                   disabled={!customExtraService.trim() && !(Number(customExtraAmount) > 0)}
                                   className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#12544f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs cursor-pointer transition-all shrink-0"
                                 >
