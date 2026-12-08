@@ -344,6 +344,7 @@ export default function MerchantDashboardPage() {
   const [selectedChairDetailId, setSelectedChairDetailId] = useState(null);
   const [chairDetailPage, setChairDetailPage] = useState(1);
   const [analyticsPage, setAnalyticsPage] = useState(1);
+  const [servicesPage, setServicesPage] = useState(1);
   const [shopPhotosList, setShopPhotosList] = useState([]);
   const [photoFeedbackMsg, setPhotoFeedbackMsg] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -9881,7 +9882,6 @@ export default function MerchantDashboardPage() {
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between text-slate-500 font-semibold">
                         <span>Pace: ~{activeShop?.avgWaitMin || 12} mins / turn</span>
                       </div>
 
@@ -12450,16 +12450,6 @@ export default function MerchantDashboardPage() {
             <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setServicesModalOpen(false)}
-                    className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
-                  >
-                    <span>← Back</span>
-                  </button>
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white hidden sm:flex items-center justify-center shadow-xs shrink-0">
-                    <Receipt className="w-4 h-4" />
-                  </div>
                   <div className="min-w-0">
                     <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Service Menu & Rate Card</h3>
                   </div>
@@ -12581,75 +12571,124 @@ export default function MerchantDashboardPage() {
                   </button>
                 </form>
 
-                {/* Services List Table */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#283B3D] px-1">
-                    <span>Active Services & Items ({shopServicesList.length})</span>
-                  </div>
+                {/* Services List Table (5 per page) */}
+                {(() => {
+                  const pageSize = 5;
+                  const totalPages = Math.ceil(shopServicesList.length / pageSize) || 1;
+                  const safePage = Math.min(Math.max(1, servicesPage), totalPages);
+                  const startIdx = (safePage - 1) * pageSize;
+                  const pagedServices = shopServicesList.slice(startIdx, startIdx + pageSize);
 
-                  <div className="space-y-2">
-                    {shopServicesList.map((srv, idx) => (
-                      <div
-                        key={srv.id || idx}
-                        className={`p-3 sm:p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${srv.active
-                          ? 'bg-white border-[#DCE9E3] hover:border-[#176B65]'
-                          : 'bg-slate-50/70 border-slate-200 opacity-60'
-                          }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="w-6 h-6 rounded-lg bg-[#F3F1E9] text-[10px] font-mono font-bold text-slate-500 flex items-center justify-center shrink-0">
-                            {idx + 1}
-                          </span>
-                          <div>
-                            <span className="font-bold text-xs text-[#283B3D] block">
-                              {srv.name}
-                            </span>
-                            <span className="text-[10px] text-slate-400 font-semibold">
-                              ⏱️ ~{srv.duration || 15} mins duration
-                            </span>
-                          </div>
-                        </div>
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-xs font-bold text-[#283B3D] px-1">
+                        <span>Active Services & Items ({shopServicesList.length})</span>
+                      </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0 justify-end">
-                          {/* Editable Price Tag */}
-                          <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
-                            <span className="text-xs font-black text-[#176B65] mr-1">₹</span>
-                            <input
-                              type="number"
-                              min="0"
-                              value={srv.price}
-                              onChange={(e) => handleUpdateServicePrice(srv.id, e.target.value)}
-                              className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
-                              title="Click to edit price"
-                            />
-                          </div>
-
-                          {/* Toggle Active Switch */}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleService(srv.id)}
-                            className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-colors cursor-pointer ${srv.active
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-slate-100 text-slate-500 border-slate-200'
+                      <div className="space-y-2">
+                        {pagedServices.map((srv, idx) => (
+                          <div
+                            key={srv.id || idx}
+                            className={`p-3 sm:p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${srv.active
+                              ? 'bg-white border-[#DCE9E3] hover:border-[#176B65]'
+                              : 'bg-slate-50/70 border-slate-200 opacity-60'
                               }`}
                           >
-                            {srv.active ? 'Active' : 'Disabled'}
-                          </button>
+                            <div className="flex items-center gap-3">
+                              <span className="w-6 h-6 rounded-lg bg-[#F3F1E9] text-[10px] font-mono font-bold text-slate-500 flex items-center justify-center shrink-0">
+                                {startIdx + idx + 1}
+                              </span>
+                              <div>
+                                <span className="font-bold text-xs text-[#283B3D] block">
+                                  {srv.name}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-semibold">
+                                  ⏱️ ~{srv.duration || 15} mins duration
+                                </span>
+                              </div>
+                            </div>
 
-                          {/* Delete Action */}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteService(srv.id)}
-                            className="w-7 h-7 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                            title="Delete this service"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            <div className="flex items-center gap-2.5 shrink-0 justify-end">
+                              {/* Editable Price Tag */}
+                              <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
+                                <span className="text-xs font-black text-[#176B65] mr-1">₹</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={srv.price}
+                                  onChange={(e) => handleUpdateServicePrice(srv.id, e.target.value)}
+                                  className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
+                                  title="Click to edit price"
+                                />
+                              </div>
+
+                              {/* Toggle Active Switch */}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleService(srv.id)}
+                                className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-colors cursor-pointer ${srv.active
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-slate-100 text-slate-500 border-slate-200'
+                                  }`}
+                              >
+                                {srv.active ? 'Active' : 'Disabled'}
+                              </button>
+
+                              {/* Delete Action */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteService(srv.id)}
+                                className="w-7 h-7 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                                title="Delete this service"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
+
+                      {totalPages > 1 && (
+                        <div className="pt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            Showing {startIdx + 1}–{Math.min(startIdx + pageSize, shopServicesList.length)} of {shopServicesList.length} (Page {safePage} of {totalPages})
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={safePage <= 1}
+                              onClick={() => setServicesPage(p => Math.max(1, p - 1))}
+                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                            >
+                              ◀ Prev
+                            </button>
+                            {Array.from({ length: totalPages }).map((_, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() => setServicesPage(i + 1)}
+                                className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                  ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                  : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                  }`}
+                              >
+                                {i + 1}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              disabled={safePage >= totalPages}
+                              onClick={() => setServicesPage(p => Math.min(totalPages, p + 1))}
+                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                            >
+                              Next ▶
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
               </div>
 
