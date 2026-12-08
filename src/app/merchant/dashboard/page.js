@@ -341,6 +341,7 @@ export default function MerchantDashboardPage() {
 
   // Shop Photos & Work Showcase State
   const [photosModalOpen, setPhotosModalOpen] = useState(false);
+  const [selectedChairDetailId, setSelectedChairDetailId] = useState(null);
   const [shopPhotosList, setShopPhotosList] = useState([]);
   const [photoFeedbackMsg, setPhotoFeedbackMsg] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -4319,7 +4320,8 @@ export default function MerchantDashboardPage() {
       paymentMode: 'GROUP_BILLED',
       service: comp.service || 'General Service',
       serviceBreakdown: comp.service || 'General Service',
-      billNotes: `Billed together under Pass ${formatTokenNum(primaryBilled.tokenNumber)}`
+      billNotes: `Billed together under Pass ${formatTokenNum(primaryBilled.tokenNumber)}`,
+      stationName: comp.stationCompletedFrom || primaryRecord.stationName
     }));
 
     setCompletedList(prev => {
@@ -4344,7 +4346,8 @@ export default function MerchantDashboardPage() {
       amount: finalAmount,
       paymentMode: finalPayment,
       billNotes: primaryRecord.billNotes,
-      assignedStation: activeStation ? activeStation.name : undefined
+      assignedStation: activeStation ? activeStation.name : (primaryBilled.stationCompletedFrom || undefined),
+      stationName: primaryRecord.stationName
     });
 
     extraBilled.forEach(comp => {
@@ -4360,9 +4363,11 @@ export default function MerchantDashboardPage() {
         hour: new Date().getHours(),
         status: 'COMPLETED',
         completedAt: completedTimeStr,
-        durationMin: 0,
+        durationMin: comp.serviceDurationMins || 0,
         amount: 0,
         paymentMode: 'GROUP_BILLED',
+        stationName: comp.stationCompletedFrom || primaryRecord.stationName,
+        assignedStation: comp.stationCompletedFrom || primaryRecord.stationName,
         billNotes: `Billed together under Pass ${formatTokenNum(primaryBilled.tokenNumber)}`
       });
     });
@@ -5849,28 +5854,58 @@ export default function MerchantDashboardPage() {
                         </div>
                       </summary>
 
-                      <div className="px-3 pb-3 pt-2 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="px-3 pb-3 pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {activeStList.map(st => {
                           const isBusy = !!st.currentToken;
+                          const timerSec = st.timerSeconds || 0;
+                          const startedLabel = isBusy
+                            ? new Date(Date.now() - timerSec * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            : '';
                           return (
-                            <div
+                            <button
                               key={st.id}
-                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-1.5 border select-none min-w-0 ${isBusy
-                                  ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
-                                  : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
+                              type="button"
+                              onClick={() => setSelectedChairDetailId(st.id)}
+                              title={`Click to view ${st.name} work timeline & details`}
+                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex flex-col gap-1 border text-left cursor-pointer transition-all hover:ring-1 hover:ring-white/30 active:scale-98 min-w-0 ${isBusy
+                                  ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 hover:bg-rose-500/20'
+                                  : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25'
                                 }`}
                             >
-                              <span className="text-white font-extrabold truncate">{st.name}</span>
-                              {isBusy ? (
-                                <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded shrink-0">
-                                  🔴 {formatTokenNum(st.currentToken.tokenNumber)}
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded shrink-0">
-                                  🟢 Free
-                                </span>
-                              )}
-                            </div>
+                              <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
+                                <span className="text-white font-extrabold truncate">{st.name}</span>
+                                {isBusy ? (
+                                  <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded shrink-0">
+                                    🔴 {formatTokenNum(st.currentToken.tokenNumber)}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-black text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded shrink-0">
+                                    🟢 Free
+                                  </span>
+                                )}
+                              </div>
+                              <div className="w-full flex items-center justify-between gap-1 text-[10px]">
+                                {isBusy ? (
+                                  <>
+                                    <span className="font-token font-black text-amber-300">
+                                      ⏱ {formatTimer(timerSec)}
+                                    </span>
+                                    <span className="text-slate-300/80 font-semibold truncate">
+                                      Since {startedLabel}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="text-emerald-200/80 font-semibold truncate">
+                                      {st.staffName || 'Ready'}
+                                    </span>
+                                    <span className="text-slate-300/80 font-bold shrink-0">
+                                      Details ▸
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -12570,6 +12605,238 @@ export default function MerchantDashboardPage() {
             </div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* ========================================================= */}
+      {/* FULL-PAGE CHAIR WORK TIMELINE & TODAY'S DETAILS           */}
+      {/* ========================================================= */}
+      <AnimatePresence>
+        {selectedChairDetailId && (() => {
+          const chairObj = stationsList.find(s => s.id === selectedChairDetailId);
+          if (!chairObj) return null;
+
+          const todayStr = new Date().toISOString().slice(0, 10);
+          const chairNameLower = (chairObj.name || '').trim().toLowerCase();
+          const matchesChair = (rec) => {
+            const sName = String(rec?.stationName || rec?.assignedStation?.name || rec?.assignedStation || rec?.stationCompletedFrom || '').trim().toLowerCase();
+            return sName && sName === chairNameLower;
+          };
+
+          const todayCompleted = [];
+          const seenKeys = new Set();
+          const pushCompleted = (rec) => {
+            if (!rec || !matchesChair(rec)) return;
+            if (rec.date && rec.date !== todayStr) return;
+            if (rec.status && rec.status !== 'COMPLETED') return;
+            const k = String(rec.id || rec.tokenNumber || '') + '|' + String(rec.completedAt || '');
+            if (seenKeys.has(k)) return;
+            seenKeys.add(k);
+            todayCompleted.push(rec);
+          };
+          (shopRecords || []).forEach(pushCompleted);
+          (completedList || []).forEach(pushCompleted);
+
+          const pendingAtChair = (readyForBillingList || []).filter(matchesChair);
+
+          const completedMins = todayCompleted.reduce((sum, r) => {
+            const m = Number(r.durationMin) || parseInt(String(r.duration || '').replace(/\D/g, ''), 10) || 0;
+            return sum + m;
+          }, 0);
+          const pendingMins = pendingAtChair.reduce((sum, r) => sum + (Number(r.serviceDurationMins) || 0), 0);
+          const activeMins = chairObj.currentToken ? Math.floor((chairObj.timerSeconds || 0) / 60) : 0;
+          const totalWorkMins = completedMins + pendingMins + activeMins;
+          const workHours = Math.floor(totalWorkMins / 60);
+          const workRemMins = totalWorkMins % 60;
+          const totalWorkFormatted = workHours > 0 ? `${workHours}h ${workRemMins}m` : `${totalWorkMins} mins`;
+
+          const completedAmount = todayCompleted.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+          const pendingEstAmount = pendingAtChair.reduce((sum, r) => sum + (getTokenServiceSummary(r).estAmount || 0), 0);
+          const totalEarnedAmount = completedAmount + pendingEstAmount;
+          const totalCustomersCount = todayCompleted.length + pendingAtChair.length;
+
+          const activeParsed = chairObj.currentToken
+            ? parseCustomerAndServices(chairObj.currentToken.customerName, chairObj.currentToken.service)
+            : null;
+          const activeStartStr = chairObj.currentToken
+            ? new Date(Date.now() - (chairObj.timerSeconds || 0) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : '';
+
+          return (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+            >
+              {/* Sticky Header */}
+              <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChairDetailId(null)}
+                      className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
+                    >
+                      <span>← Back</span>
+                    </button>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">{chairObj.name}</h3>
+                        {chairObj.currentToken ? (
+                          <span className="text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                            Serving {formatTokenNum(chairObj.currentToken.tokenNumber)} • {formatTimer(chairObj.timerSeconds || 0)}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                            🟢 Free Now
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 font-semibold truncate">
+                        {chairObj.staffName ? `Staff: ${chairObj.staffName} • ` : ''}{chairObj.role || 'Counter Station'} • Today&apos;s Work Log
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedChairDetailId(null)}
+                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+                {/* Summary KPI Cards */}
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+                  <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Today&apos;s Work Time</span>
+                    <span className="text-lg sm:text-2xl font-black text-[#176B65] block mt-1">{totalWorkFormatted}</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Total active service time</span>
+                  </div>
+                  <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Customers Served</span>
+                    <span className="text-lg sm:text-2xl font-black text-[#283B3D] block mt-1">{totalCustomersCount}</span>
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      {chairObj.currentToken ? '+ 1 serving now' : 'Completed today'}
+                    </span>
+                  </div>
+                  <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Work Amount</span>
+                    <span className="text-lg sm:text-2xl font-token font-black text-emerald-700 block mt-1">
+                      ₹{totalEarnedAmount.toLocaleString('en-IN')}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium">Billed + Pending Est.</span>
+                  </div>
+                </div>
+
+                {/* Currently Serving Customer Card */}
+                {chairObj.currentToken && (
+                  <div className="bg-white rounded-3xl p-4 sm:p-5 border border-rose-200 shadow-xs space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                        Live Service In Progress
+                      </span>
+                      <span className="text-xs font-token font-black text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg">
+                        ⏱ {formatTimer(chairObj.timerSeconds || 0)} • Started {activeStartStr}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <div>
+                        <p className="text-base font-black text-[#283B3D]">
+                          {formatTokenNum(chairObj.currentToken.tokenNumber)} • {activeParsed?.cleanName || chairObj.currentToken.customerName || 'Customer'}
+                        </p>
+                        <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                          {activeParsed?.servicesString || chairObj.currentToken.service || 'General Service'}
+                        </p>
+                      </div>
+                      {activeParsed?.totalCost && (
+                        <span className="text-sm font-black text-[#176B65] bg-[#DCE9E3]/60 px-3 py-1 rounded-xl">
+                          Est. {activeParsed.totalCost}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Today's Complete Customer & Service Timeline */}
+                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-black text-[#283B3D]">
+                      Today&apos;s Served Customers & Services ({totalCustomersCount})
+                    </h4>
+                  </div>
+
+                  {totalCustomersCount === 0 ? (
+                    <div className="text-center py-8 text-slate-400 space-y-1">
+                      <Clock className="w-8 h-8 mx-auto text-slate-300" />
+                      <p className="text-xs font-bold text-slate-500">No completed services on {chairObj.name} yet today.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {pendingAtChair.map((tok, idx) => {
+                        const sum = getTokenServiceSummary(tok);
+                        return (
+                          <div key={`pend-${tok.id || idx}`} className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
+                                  {formatTokenNum(tok.tokenNumber)}
+                                </span>
+                                <span className="text-xs font-black text-[#283B3D]">{sum.cleanName}</span>
+                                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                                  Pending Bill
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600 font-medium">
+                                {sum.servicesText || tok.service || 'General Service'}
+                              </p>
+                              <p className="text-[10px] text-slate-400 font-semibold">
+                                Finished at {tok.completedAtTime || 'Just now'} • {tok.serviceDurationMins || 1} mins
+                              </p>
+                            </div>
+                            <span className="text-sm font-token font-black text-amber-800 shrink-0">
+                              {sum.estAmount > 0 ? `Est. ₹${sum.estAmount}` : 'Pending'}
+                            </span>
+                          </div>
+                        );
+                      })}
+
+                      {todayCompleted.map((rec, idx) => {
+                        const durVal = Number(rec.durationMin) || parseInt(String(rec.duration || '').replace(/\D/g, ''), 10) || 0;
+                        return (
+                          <div key={`done-${rec.id || idx}`} className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#176B65] text-white">
+                                  {formatTokenNum(rec.tokenNumber || rec.displayToken)}
+                                </span>
+                                <span className="text-xs font-black text-[#283B3D]">{rec.customerName || 'Customer'}</span>
+                                {rec.customerPhone && rec.customerPhone !== 'Offline' && (
+                                  <span className="text-[10px] text-slate-500 font-semibold">{rec.customerPhone}</span>
+                                )}
+                              </div>
+                              <p className="text-xs text-[#283B3D]/80 font-semibold">
+                                {rec.serviceBreakdown || rec.service || 'General Service'}
+                              </p>
+                              <p className="text-[10px] text-slate-400 font-semibold">
+                                {rec.completedAt || 'Today'} • {durVal > 0 ? `${durVal} mins` : (rec.duration || 'Completed')} • {rec.paymentMode || 'CASH'}
+                              </p>
+                            </div>
+                            <span className="text-sm font-token font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl shrink-0">
+                              ₹{Number(rec.amount || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
 
       {/* ========================================================= */}
