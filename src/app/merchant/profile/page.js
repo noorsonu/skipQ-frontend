@@ -327,10 +327,11 @@ export default function MerchantProfilePage() {
       }
     } catch (e) { }
 
-    const addrParts = [shopAddress.trim(), finalCity, shopState.trim(), shopPincode.trim()].filter(Boolean);
-    const composedAddress = addrParts
-      .filter((p, idx) => addrParts.findIndex(x => x.toLowerCase() === p.toLowerCase()) === idx)
-      .join(', ');
+    const baseAddr = shopAddress.trim();
+    const baseLower = baseAddr.toLowerCase();
+    const extraParts = [finalCity, shopState.trim(), shopPincode.trim()]
+      .filter((p) => p && !baseLower.includes(p.toLowerCase()));
+    const composedAddress = [baseAddr, ...extraParts].filter(Boolean).join(', ');
 
     const updatedShop = {
       ...shop,
@@ -978,26 +979,6 @@ export default function MerchantProfilePage() {
                 </div>
               ) : (
                 <p className="text-xs font-bold text-[#283B3D]">{shopAddress}</p>
-              )}
-            </div>
-
-            {/* Token Prefix (Editable) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <Hash className="w-3 h-3 text-[#176B65]" />
-                <span>Token Prefix</span>
-              </div>
-              {isEditing ? (
-                <input
-                  type="text"
-                  maxLength={5}
-                  value={tokenPrefix}
-                  onChange={(e) => setTokenPrefix(e.target.value.toUpperCase())}
-                  className="w-full text-xs font-black text-[#176B65] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
-                  placeholder="e.g. SQ"
-                />
-              ) : (
-                <p className="text-xs font-black text-[#176B65]">{tokenPrefix}-XXX</p>
               )}
             </div>
 

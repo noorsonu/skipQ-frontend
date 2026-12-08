@@ -4804,8 +4804,6 @@ export default function MerchantDashboardPage() {
                 <span className="truncate max-w-[220px] sm:max-w-none">
                   {activeShop?.address || (activeShop?.city ? `${activeShop.city}${activeShop.state ? `, ${activeShop.state}` : ''}` : activeShop?.zone) || 'Location Not Set'}
                 </span>
-                <span>•</span>
-                <span className="text-slate-400 shrink-0">Prefix: {activeShop?.tokenPrefix || 'AK'}</span>
               </p>
             </div>
           </div>
@@ -9565,7 +9563,6 @@ export default function MerchantDashboardPage() {
 
                       <div className="flex items-center justify-between text-slate-500 font-semibold">
                         <span>Pace: ~{activeShop?.avgWaitMin || 12} mins / turn</span>
-                        <span>Token Prefix: #{activeShop?.tokenPrefix || 'AK'}</span>
                       </div>
 
                       {showStandeeWifi && (standeeWifiName || standeeWifiPass) && (
