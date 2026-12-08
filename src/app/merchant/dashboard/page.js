@@ -262,6 +262,7 @@ export default function MerchantDashboardPage() {
   const [newStaffRole, setNewStaffRole] = useState('');
   const [newStaffPhone, setNewStaffPhone] = useState('');
   const [newStaffPin, setNewStaffPin] = useState('');
+  const [newStaffStationId, setNewStaffStationId] = useState('AUTO');
   const [currentLiveClock, setCurrentLiveClock] = useState('');
 
   // Persistent Real Records for Analytics & Customer Logs
@@ -3499,6 +3500,73 @@ export default function MerchantDashboardPage() {
     }
   };
 
+  const handleAssignStaffToStation = (staffName, stationTarget, staffRole = 'Service Operator') => {
+    const cleanTargetName = (staffName || '').trim();
+    if (!cleanTargetName) return null;
+
+    // Unassign this staff from any previous chair first
+    let nextStations = stationsList.map(s =>
+      (s.staffName || '').trim().toLowerCase() === cleanTargetName.toLowerCase()
+        ? { ...s, staffName: '' }
+        : s
+    );
+
+    if (stationTarget === 'NONE') {
+      saveStationsList(nextStations);
+      return null;
+    }
+
+    let chosenName = null;
+    if (stationTarget === 'NEW') {
+      const nextNum = nextStations.length + 1;
+      const newSt = {
+        id: `st-${Date.now().toString().slice(-4)}`,
+        name: `Chair ${nextNum}`,
+        staffName: cleanTargetName,
+        role: staffRole || 'Service Operator',
+        active: true,
+        currentToken: null,
+        timerSeconds: 0,
+        totalServedToday: 0
+      };
+      nextStations = [...nextStations, newSt];
+      chosenName = newSt.name;
+    } else if (stationTarget === 'AUTO') {
+      const freeUnassigned = nextStations.find(s => s.active && !(s.staffName || '').trim());
+      if (freeUnassigned) {
+        nextStations = nextStations.map(s =>
+          s.id === freeUnassigned.id ? { ...s, staffName: cleanTargetName } : s
+        );
+        chosenName = freeUnassigned.name;
+      } else {
+        const nextNum = nextStations.length + 1;
+        const newSt = {
+          id: `st-${Date.now().toString().slice(-4)}`,
+          name: `Chair ${nextNum}`,
+          staffName: cleanTargetName,
+          role: staffRole || 'Service Operator',
+          active: true,
+          currentToken: null,
+          timerSeconds: 0,
+          totalServedToday: 0
+        };
+        nextStations = [...nextStations, newSt];
+        chosenName = newSt.name;
+      }
+    } else {
+      const targetSt = nextStations.find(s => s.id === stationTarget);
+      if (targetSt) {
+        nextStations = nextStations.map(s =>
+          s.id === stationTarget ? { ...s, staffName: cleanTargetName } : s
+        );
+        chosenName = targetSt.name;
+      }
+    }
+
+    saveStationsList(nextStations);
+    return chosenName;
+  };
+
   const handleAddStaffMember = (e) => {
     e.preventDefault();
     if (!newStaffName.trim()) {
@@ -3524,13 +3592,19 @@ export default function MerchantDashboardPage() {
     const updated = [...staffList, newMember];
     saveStaffList(updated);
     setActiveOperator(newMember);
+    const assignedChairName = handleAssignStaffToStation(newMember.name, newStaffStationId, newMember.role);
 
     setNewStaffName('');
     setNewStaffRole('');
     setNewStaffPhone('');
     setNewStaffPin('');
+    setNewStaffStationId('AUTO');
     playChime();
-    setStaffFeedbackMsg(`✅ Added operator "${newMember.name}" with PIN ${newMember.pin}`);
+    setStaffFeedbackMsg(
+      assignedChairName
+        ? `✅ Added "${newMember.name}" & assigned to ${assignedChairName}`
+        : `✅ Added operator "${newMember.name}" with PIN ${newMember.pin}`
+    );
     setTimeout(() => setStaffFeedbackMsg(''), 4000);
   };
 
@@ -9097,6 +9171,9 @@ export default function MerchantDashboardPage() {
               {staffList.map((staff) => {
                 const cleanWords = (staff.name || '').replace(/[()]/g, '').trim().split(/\s+/);
                 const initials = cleanWords.slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'ST';
+                const assignedChair = stationsList.find(
+                  s => (s.staffName || '').trim().toLowerCase() === (staff.name || '').trim().toLowerCase()
+                );
 
                 return (
                   <div
@@ -9167,6 +9244,44 @@ export default function MerchantDashboardPage() {
                         <span className="text-[10px] text-slate-400 uppercase font-bold block">Today Revenue</span>
                         <span className="font-bold text-[#176B65]">₹{(staff.revenueGeneratedToday || 0).toLocaleString('en-IN')}</span>
                       </div>
+                    </div>
+
+                    {/* Assigned Chair / Station Selector */}
+                    <div className="p-2.5 rounded-2xl bg-white border border-[#DCE9E3] flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-slate-400 uppercase font-bold block">Assigned Chair</span>
+                        {assignedChair?.currentToken ? (
+                          <span className="text-[10px] font-bold text-rose-600">
+                            Serving {formatTokenNum(assignedChair.currentToken.tokenNumber)}
+                          </span>
+                        ) : assignedChair ? (
+                          <span className="text-[10px] font-bold text-emerald-700">Free Now</span>
+                        ) : (
+                          <span className="text-[10px] font-semibold text-amber-700">Not assigned</span>
+                        )}
+                      </div>
+                      <select
+                        value={assignedChair?.id || 'NONE'}
+                        onChange={(e) => {
+                          const targetVal = e.target.value;
+                          const resName = handleAssignStaffToStation(staff.name, targetVal, staff.role);
+                          setStaffFeedbackMsg(
+                            resName
+                              ? `✅ ${staff.name} assigned to ${resName}`
+                              : `ℹ️ ${staff.name} unassigned from chair`
+                          );
+                          setTimeout(() => setStaffFeedbackMsg(''), 3000);
+                        }}
+                        className="bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                      >
+                        <option value="NONE">Unassigned</option>
+                        {stationsList.map(st => (
+                          <option key={st.id} value={st.id}>
+                            {st.name}{st.staffName && st.staffName.toLowerCase() !== staff.name.toLowerCase() ? ` (${st.staffName})` : ''}
+                          </option>
+                        ))}
+                        <option value="NEW">+ Add New Chair ({`Chair ${stationsList.length + 1}`})</option>
+                      </select>
                     </div>
 
                     {/* Direct Attendance Action Buttons (Shopkeeper Controlled) */}
@@ -14267,6 +14382,24 @@ export default function MerchantDashboardPage() {
                         onChange={(e) => setNewStaffPin(e.target.value.replace(/\D/g, ''))}
                         className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                       />
+                    </div>
+
+                    <div className="space-y-1 sm:col-span-2">
+                      <label className="block text-[11px] font-bold text-[#283B3D]">Assign Chair / Station</label>
+                      <select
+                        value={newStaffStationId}
+                        onChange={(e) => setNewStaffStationId(e.target.value)}
+                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                      >
+                        <option value="AUTO">Auto-Assign Free Chair (or Create Chair {stationsList.length + 1})</option>
+                        {stationsList.map(st => (
+                          <option key={st.id} value={st.id}>
+                            {st.name}{st.staffName ? ` (Current: ${st.staffName})` : ' (Available)'}
+                          </option>
+                        ))}
+                        <option value="NEW">+ Create New Chair (Chair {stationsList.length + 1})</option>
+                        <option value="NONE">Do Not Assign Chair Yet</option>
+                      </select>
                     </div>
                   </div>
 
