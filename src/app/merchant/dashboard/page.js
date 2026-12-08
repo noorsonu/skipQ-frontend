@@ -2935,7 +2935,17 @@ export default function MerchantDashboardPage() {
   };
 
   const handleToggleStationActive = (stationId) => {
+    const target = stationsList.find(s => s.id === stationId);
+    if (target?.active && target?.currentToken) {
+      alert(`⚠️ ${target.name} is currently serving a customer. Complete or transfer the customer first before locking this chair.`);
+      return;
+    }
     const updated = stationsList.map(s => s.id === stationId ? { ...s, active: !s.active } : s);
+    saveStationsList(updated);
+  };
+
+  const handleUpdateStationStaff = (stationId, staffName) => {
+    const updated = stationsList.map(s => s.id === stationId ? { ...s, staffName } : s);
     saveStationsList(updated);
   };
 
@@ -5083,18 +5093,6 @@ export default function MerchantDashboardPage() {
               )}
             </button>
 
-            {/* Staff Attendance Console Button */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('STAFF')}
-              className="px-3 py-1.5 sm:py-2 rounded-2xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/40 text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
-              title="Open Staff & Attendance Console"
-            >
-              <Users className="w-3.5 h-3.5 text-[#176B65]" />
-              <span className="text-[11px] font-bold">Staff</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </button>
-
             {/* Register New Branch */}
             <Link
               href="/merchant/register?new=true"
@@ -5556,7 +5554,6 @@ export default function MerchantDashboardPage() {
             KHATA: { label: 'Credit Ledger', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')} Due`, badgeClass: 'bg-rose-100 text-rose-800' },
             PROFILE: { label: 'Shop Profile', icon: Settings, badge: 'Timings', badgeClass: 'bg-emerald-100 text-emerald-800' },
             REVIEWS: { label: 'Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0', badgeClass: 'bg-amber-100 text-amber-900' },
-            STAFF: { label: 'Staff', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
           }[activeTab] || { label: 'Live Counter', icon: Store, badge: `${waitingQueue.length} Waiting`, badgeClass: 'bg-emerald-100 text-[#176B65]' };
 
           const CurrentIcon = currentTabInfo.icon;
@@ -5607,7 +5604,6 @@ export default function MerchantDashboardPage() {
                         { id: 'KHATA', label: 'Credit Ledger', icon: BookOpen, badge: `₹${khataList.reduce((acc, c) => acc + (c.totalPending || 0), 0).toLocaleString('en-IN')}`, badgeClass: 'bg-rose-100 text-rose-800' },
                         { id: 'PROFILE', label: 'Shop Profile', icon: Settings, badge: 'Timings', badgeClass: 'bg-emerald-100 text-emerald-800' },
                         { id: 'REVIEWS', label: 'Reviews', icon: Star, badge: totalReviewsCount > 0 ? `★ ${avgRating}` : '0', badgeClass: 'bg-amber-100 text-amber-900' },
-                        { id: 'STAFF', label: 'Staff', icon: BadgeCheck, badge: `${staffList.filter(s => s.status === 'ON_DUTY').length}/${staffList.length} On Duty`, badgeClass: 'bg-emerald-100 text-emerald-800' },
                       ].map((tab) => {
                         const TabIcon = tab.icon;
                         const isSelected = activeTab === tab.id;
@@ -5719,22 +5715,6 @@ export default function MerchantDashboardPage() {
             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === 'REVIEWS' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900 border border-amber-300'
               }`}>
               {totalReviewsCount > 0 ? `★ ${avgRating}` : '0'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('STAFF')}
-            className={`whitespace-nowrap px-3 py-2 rounded-2xl font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer ${activeTab === 'STAFF'
-              ? 'bg-[#176B65] text-white shadow-md'
-              : 'text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
-              }`}
-          >
-            <BadgeCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span>Staff</span>
-            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === 'STAFF' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-              }`}>
-              {staffList.filter(s => s.status === 'ON_DUTY').length}/{staffList.length}
             </span>
           </button>
         </div>
@@ -6823,26 +6803,45 @@ export default function MerchantDashboardPage() {
                     <div>
                       {/* Station Header */}
                       <div className="flex items-center justify-between gap-2 border-b border-[#DCE9E3]/70 pb-2.5">
-                        <div>
-                          <div className="flex items-center gap-1.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-xs font-black text-[#283B3D]">{station.name}</span>
-                            <span className={`w-2 h-2 rounded-full ${station.active ? (isStationServing ? 'bg-emerald-500 animate-ping' : 'bg-emerald-500') : 'bg-slate-400'}`}></span>
+                            <span className={`w-2 h-2 rounded-full ${station.active ? (isStationServing ? 'bg-emerald-500 animate-ping' : 'bg-emerald-500') : 'bg-rose-400'}`}></span>
                           </div>
-                          <span className="text-[11px] text-[#283B3D]/70 font-semibold block line-clamp-1">
-                            {isStationServing
-                              ? `👤 Serving: ${parseCustomerAndServices(station.currentToken.customerName, station.currentToken.service).cleanName} (${formatTokenNum(station.currentToken.tokenNumber)})`
-                              : `🟢 Ready • ${station.role || 'Service Counter'}`
-                            }
-                          </span>
+                          <div className="mt-1 flex items-center gap-1">
+                            <input
+                              type="text"
+                              value={station.staffName || ''}
+                              onChange={(e) => handleUpdateStationStaff(station.id, e.target.value)}
+                              placeholder="Worker name..."
+                              className="w-full max-w-[160px] bg-white/80 border border-[#DCE9E3] focus:border-[#176B65] rounded-lg px-2 py-0.5 text-[11px] font-bold text-[#283B3D] focus:outline-none"
+                              title="Type worker name for this chair"
+                            />
+                          </div>
                         </div>
-                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${!station.active
-                          ? 'bg-slate-200 text-slate-600'
-                          : isStationServing
-                            ? 'bg-emerald-600 text-white animate-pulse'
-                            : 'bg-slate-100 text-slate-700'
-                          }`}>
-                          {!station.active ? 'On Leave' : isStationServing ? 'Serving' : 'Available'}
-                        </span>
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${!station.active
+                            ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                            : isStationServing
+                              ? 'bg-emerald-600 text-white animate-pulse'
+                              : 'bg-slate-100 text-slate-700'
+                            }`}>
+                            {!station.active ? '🔒 Absent' : isStationServing ? 'Serving' : 'Available'}
+                          </span>
+                          {!isStationServing && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStationActive(station.id)}
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${station.active
+                                ? 'bg-white hover:bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                                }`}
+                              title={station.active ? 'Mark worker absent & lock chair' : 'Unlock chair & mark present'}
+                            >
+                              {station.active ? '🔒 Lock' : '🔓 Unlock'}
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Station Content */}
@@ -6944,7 +6943,7 @@ export default function MerchantDashboardPage() {
                         ) : (
                           <div className="py-3 text-center space-y-1">
                             <span className="text-xs font-bold text-slate-400 block">
-                              {station.active ? 'Chair / Desk is Empty' : 'Marked Inactive / Off-duty'}
+                              {station.active ? 'Chair / Desk is Empty' : '🔒 Chair Locked (Worker Absent)'}
                             </span>
                             <span className="text-[10px] text-slate-400 block font-medium">
                               {station.totalServedToday || 0} served today
@@ -13499,22 +13498,26 @@ export default function MerchantDashboardPage() {
                       className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${st.active ? 'bg-white border-[#DCE9E3]' : 'bg-slate-50 border-slate-200 opacity-60'
                         }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${st.active ? 'bg-[#DCE9E3] text-[#176B65]' : 'bg-slate-200 text-slate-500'
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${st.active ? 'bg-[#DCE9E3] text-[#176B65]' : 'bg-rose-100 text-rose-600'
                           }`}>
                           <Users className="w-4 h-4" />
                         </div>
-                        <div>
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-black text-[#283B3D]">{st.name}</span>
-                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${st.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${st.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'
                               }`}>
-                              {st.active ? 'Active' : 'On Leave'}
+                              {st.active ? 'Present' : '🔒 Absent / Locked'}
                             </span>
                           </div>
-                          <span className="text-[11px] text-slate-500 font-semibold block">
-                            {st.staffName} {st.role ? `• ${st.role}` : ''}
-                          </span>
+                          <input
+                            type="text"
+                            value={st.staffName || ''}
+                            onChange={(e) => handleUpdateStationStaff(st.id, e.target.value)}
+                            placeholder="Worker name (optional)..."
+                            className="w-full max-w-[220px] bg-[#F3F1E9]/70 border border-[#DCE9E3] focus:border-[#176B65] rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#283B3D] focus:outline-none"
+                          />
                         </div>
                       </div>
 
@@ -13530,7 +13533,7 @@ export default function MerchantDashboardPage() {
                             : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
                             }`}
                         >
-                          {st.active ? 'Mark On Leave' : 'Mark Active'}
+                          {st.active ? '🔒 Absent / Lock' : '🔓 Unlock'}
                         </button>
                         <button
                           type="button"
