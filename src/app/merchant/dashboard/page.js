@@ -9882,6 +9882,7 @@ export default function MerchantDashboardPage() {
                         </div>
                       )}
 
+                      <div className="font-bold text-[#176B65]">
                         <span>Pace: ~{activeShop?.avgWaitMin || 12} mins / turn</span>
                       </div>
 
@@ -12690,16 +12691,6 @@ export default function MerchantDashboardPage() {
                   );
                 })()}
 
-              </div>
-
-              <div className="flex items-center justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => setServicesModalOpen(false)}
-                  className="px-5 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-all shadow-xs cursor-pointer active:scale-95"
-                >
-                  Done & Back to Dashboard
-                </button>
               </div>
             </div>
           </motion.div>
