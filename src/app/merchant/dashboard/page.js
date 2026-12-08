@@ -1917,6 +1917,47 @@ export default function MerchantDashboardPage() {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  // Lock background page scroll whenever any full-page overlay is open
+  useEffect(() => {
+    const anyFullPageOpen = Boolean(
+      toolsDropdownOpen ||
+      breakModalOpen ||
+      walkinModalOpen ||
+      billingModalOpen ||
+      billingDeskModalOpen ||
+      servicesModalOpen ||
+      photosModalOpen ||
+      qrModalOpen ||
+      stationModalOpen ||
+      broadcastModalOpen ||
+      resetModalOpen ||
+      selectedChairDetailId
+    );
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = anyFullPageOpen ? 'hidden' : '';
+      document.documentElement.style.overflow = anyFullPageOpen ? 'hidden' : '';
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+      }
+    };
+  }, [
+    toolsDropdownOpen,
+    breakModalOpen,
+    walkinModalOpen,
+    billingModalOpen,
+    billingDeskModalOpen,
+    servicesModalOpen,
+    photosModalOpen,
+    qrModalOpen,
+    stationModalOpen,
+    broadcastModalOpen,
+    resetModalOpen,
+    selectedChairDetailId
+  ]);
+
   // Countdown Timer for Quick Break (BRD FR-707)
   useEffect(() => {
     if (breakRemainingSeconds <= 0) return;
@@ -7365,14 +7406,14 @@ export default function MerchantDashboardPage() {
             </div>
 
             {/* Service Mix Breakdown */}
-            <div className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-sm space-y-4">
-              <div className="border-b border-[#DCE9E3] pb-3 flex items-center justify-between">
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm space-y-4">
+              <div className="border-b border-[#DCE9E3] pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                 <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#176B65]" />
-                  <h3 className="font-black text-base text-[#283B3D]">Customer Services & Demand Breakdown</h3>
+                  <Award className="w-5 h-5 text-[#176B65] shrink-0" />
+                  <h3 className="font-black text-base text-[#283B3D]">Services Breakdown</h3>
                 </div>
                 <span className="text-xs font-bold text-slate-500">
-                  {serviceMixList.length} distinct service categories recorded
+                  {serviceMixList.length} {serviceMixList.length === 1 ? 'Service' : 'Services'}
                 </span>
               </div>
 
@@ -7394,36 +7435,34 @@ export default function MerchantDashboardPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 py-3">No service data available for this time range.</p>
+                <p className="text-xs text-slate-400 py-3">No service data yet.</p>
               )}
             </div>
 
             {/* CUSTOMER DETAILS & ACTIVITY TABLE */}
-            <div className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-sm space-y-4">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#DCE9E3] pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-[#176B65]" />
-                    <h3 className="font-black text-base text-[#283B3D]">
-                      Customer Details & Queue Activity Log
-                    </h3>
-                  </div>
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#DCE9E3] pb-4">
+                <div className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-[#176B65] shrink-0" />
+                  <h3 className="font-black text-base text-[#283B3D]">
+                    Customer Activity Log
+                  </h3>
                 </div>
 
                 {/* Search & Status Filters */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
+                  <div className="relative w-full sm:w-52">
                     <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search name, phone, token..."
+                      placeholder="Search..."
                       value={customerTableSearch}
                       onChange={(e) => setCustomerTableSearch(e.target.value)}
-                      className="pl-9 pr-3 py-1.5 rounded-xl border border-[#DCE9E3] bg-[#F3F1E9]/60 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] w-48 sm:w-56"
+                      className="pl-9 pr-3 py-2 sm:py-1.5 rounded-xl border border-[#DCE9E3] bg-[#F3F1E9]/60 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] w-full"
                     />
                   </div>
 
-                  <div className="flex items-center bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3] text-[11px] font-bold">
+                  <div className="grid grid-cols-2 sm:inline-flex items-center bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3] text-[11px] font-bold gap-1 w-full sm:w-auto">
                     {[
                       { id: 'ALL', label: `All (${currentFiltered.length})` },
                       { id: 'COMPLETED', label: `Completed (${completedFilteredCount})` },
@@ -7434,7 +7473,7 @@ export default function MerchantDashboardPage() {
                         key={tab.id}
                         type="button"
                         onClick={() => setCustomerStatusFilter(tab.id)}
-                        className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${customerStatusFilter === tab.id
+                        className={`px-2.5 py-1.5 sm:py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap text-center ${customerStatusFilter === tab.id
                           ? 'bg-[#176B65] text-white shadow-xs'
                           : 'text-[#283B3D]/70 hover:text-[#283B3D]'
                           }`}
