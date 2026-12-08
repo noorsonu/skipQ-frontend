@@ -7134,21 +7134,9 @@ export default function MerchantDashboardPage() {
             {/* Analytics Header with Date Range Filter & Export Actions */}
             <div className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#176B65] bg-[#DCE9E3] px-2.5 py-0.5 rounded-full">
-                    Real-time Footfall & Operations Intelligence
-                  </span>
-                  <span className="text-xs text-slate-400 font-bold">• BRD Section 18.2 / FR-710</span>
-                </div>
-                <h2 className="text-2xl font-black text-[#283B3D] mt-1">
+                <h2 className="text-2xl font-black text-[#283B3D]">
                   Shop Analytics & Queue Insights
                 </h2>
-                <p className="text-xs text-[#283B3D]/70 font-medium">
-                  {analyticsDateRange === 'TODAY' && "Live real-time records, active wait counters, and customer logs for Today."}
-                  {analyticsDateRange === 'YESTERDAY' && "Verified customer visits, turnaround pace, and footfall logs for Yesterday."}
-                  {analyticsDateRange === 'WEEK' && "Rolling 7-day customer activity, volume patterns, and service distribution."}
-                  {analyticsDateRange === 'MONTH' && "Comprehensive 30-day monthly queue throughput and footfall reports."}
-                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -7208,13 +7196,7 @@ export default function MerchantDashboardPage() {
                     <IndianRupee className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-black tracking-widest text-[#F2A15A] block">
-                      {analyticsDateRange === 'TODAY' && "Live Day-End Accounting • Today's Ledger"}
-                      {analyticsDateRange === 'YESTERDAY' && "Day Close Revenue • Yesterday's Ledger"}
-                      {analyticsDateRange === 'WEEK' && "Rolling 7-Day Revenue • Weekly Ledger"}
-                      {analyticsDateRange === 'MONTH' && "30-Day Monthly Earnings • Monthly Ledger"}
-                    </span>
-                    <h3 className="text-xl font-black text-white mt-0.5">
+                    <h3 className="text-xl font-black text-white">
                       {analyticsDateRange === 'TODAY' && "Today's Total Billing & Earning"}
                       {analyticsDateRange === 'YESTERDAY' && "Yesterday's Total Shop Collection"}
                       {analyticsDateRange === 'WEEK' && "Last 7 Days Accumulated Revenue"}
@@ -7261,8 +7243,8 @@ export default function MerchantDashboardPage() {
               </div>
             </div>
 
-            {/* 6 Real KPI Metric Cards (100% Data-Driven) */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            {/* 4 Real KPI Metric Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="urban-card rounded-2xl p-4 space-y-1">
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Total Tokens</span>
                 <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
@@ -7290,22 +7272,6 @@ export default function MerchantDashboardPage() {
               </div>
 
               <div className="urban-card rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Avg Wait Time</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-[#F2A15A]">
-                  ~{avgWaitDisplay}
-                </div>
-                <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Before Counter Call</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Turnaround Pace</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-teal-700">
-                  ~{avgDurationDisplay}
-                </div>
-                <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Avg Service Time</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1">
                 <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Missed / Absent</span>
                 <div className="text-2xl sm:text-3xl font-token font-bold text-rose-600">
                   {noShowFilteredCount}
@@ -7324,9 +7290,6 @@ export default function MerchantDashboardPage() {
                       24-Hour Footfall & Queue Volume (12 AM – 12 AM)
                     </h3>
                   </div>
-                  <p className="text-xs text-[#283B3D]/70 font-medium">
-                    Real-time customer distribution across all 24 hours of the day (updates live as customers book or walk in)
-                  </p>
                 </div>
 
                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
@@ -7443,9 +7406,6 @@ export default function MerchantDashboardPage() {
                       Customer Details & Queue Activity Log
                     </h3>
                   </div>
-                  <p className="text-xs text-[#283B3D]/70 font-medium mt-0.5">
-                    Detailed record of all customer visits, phone numbers, party sizes, services, and queue statuses.
-                  </p>
                 </div>
 
                 {/* Search & Status Filters */}
@@ -8640,29 +8600,14 @@ export default function MerchantDashboardPage() {
               </div>
             </div>
 
-            {/* Save & Reset Actions Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-3xl border border-[#DCE9E3] shadow-xs">
-              <div className="text-xs text-[#283B3D]/70 font-semibold text-center sm:text-left">
-                Changes will take effect instantly for all current and future queue tokens.
-              </div>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('COUNTER')}
-                  className="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
-                >
-                  Back to Live Station
-                </button>
-
-                <button
-                  type="submit"
-                  className="flex-1 sm:flex-none px-6 py-3 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                >
-                  <Save className="w-4 h-4 text-emerald-300" />
-                  <span>Save Shop Profile & Timings</span>
-                </button>
-              </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              >
+                <Save className="w-4 h-4 text-emerald-300" />
+                <span>Save Shop Profile & Timings</span>
+              </button>
             </div>
           </form>
         </motion.div>
