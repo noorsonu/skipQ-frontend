@@ -9851,31 +9851,31 @@ export default function MerchantDashboardPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-gradient-to-b from-[#1C2C2E] to-[#121E20] text-white overflow-y-auto no-scrollbar"
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
           >
             {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-[#182628]/95 backdrop-blur-md border-b border-white/10">
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
                     onClick={() => setBillingDeskModalOpen(false)}
-                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                    className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
                   >
                     <span>← Back</span>
                   </button>
-                  <div className="w-9 h-9 rounded-2xl bg-amber-400 text-slate-950 hidden sm:flex items-center justify-center font-black shadow-md shrink-0">
+                  <div className="w-9 h-9 rounded-2xl bg-[#176B65] text-white hidden sm:flex items-center justify-center font-black shadow-xs shrink-0">
                     <Receipt className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm sm:text-lg font-black text-amber-200 truncate">Cashier Billing Desk</h3>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shrink-0">
+                      <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Cashier Billing Desk</h3>
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full shrink-0">
                         {groupReadyForBillingList(readyForBillingList).length} Pending
                       </span>
                     </div>
-                    <p className="text-[10px] sm:text-[11px] text-slate-300 truncate">
-                      Groups consolidated • 5/page
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">
+                      Groups consolidated • 5 per page
                     </p>
                   </div>
                 </div>
@@ -9891,7 +9891,7 @@ export default function MerchantDashboardPage() {
                           setSelectedBillingTokens([...readyForBillingList]);
                         }
                       }}
-                      className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-amber-300 border border-white/10 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-xs font-black text-[#176B65] border border-[#176B65]/20 transition-colors cursor-pointer"
                     >
                       {selectedBillingTokens.length === readyForBillingList.length ? 'Deselect All' : `Select All (${readyForBillingList.length})`}
                     </button>
@@ -9899,9 +9899,9 @@ export default function MerchantDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setBillingDeskModalOpen(false)}
-                    className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -9909,7 +9909,7 @@ export default function MerchantDashboardPage() {
 
             <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-4">
 
-              {/* Multi-Customer Batch Billing Bar (When 1 or more customers are selected) */}
+              {/* Multi-Customer Batch Billing Bar */}
               {selectedBillingTokens.length > 0 && (() => {
                 const autoSum = selectedBillingTokens.reduce((sum, t) => {
                   const parsed = parseCustomerAndServices(t.customerName, t.service);
@@ -9918,16 +9918,16 @@ export default function MerchantDashboardPage() {
                 }, 0);
 
                 return (
-                  <div className="my-2.5 p-3 rounded-2xl bg-gradient-to-r from-amber-500/25 via-emerald-500/20 to-teal-500/25 border border-amber-400/50 flex items-center justify-between gap-3 shadow-lg shrink-0 flex-wrap animate-fadeIn">
+                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-between gap-3 shadow-xs flex-wrap animate-fadeIn">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-[#176B65] text-white flex items-center justify-center font-black shrink-0">
                         ✓
                       </div>
                       <div>
-                        <p className="text-xs font-black text-amber-200">
+                        <p className="text-xs font-black text-[#283B3D]">
                           {selectedBillingTokens.length} Customers Selected for Joint / Group Billing
                         </p>
-                        <p className="text-[10px] text-slate-300 truncate max-w-xs sm:max-w-md">
+                        <p className="text-[11px] text-slate-600 font-medium truncate max-w-xs sm:max-w-md">
                           {selectedBillingTokens.map(t => formatTokenNum(t.tokenNumber)).join(', ')}
                           {autoSum > 0 ? ` • Est. Total: ₹${autoSum}` : ''}
                         </p>
@@ -9938,7 +9938,7 @@ export default function MerchantDashboardPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedBillingTokens([])}
-                        className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-300 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE9E3] text-[11px] font-bold text-slate-600 cursor-pointer"
                       >
                         Clear
                       </button>
@@ -9949,7 +9949,7 @@ export default function MerchantDashboardPage() {
                           setBatchPaymentMode('CASH');
                           setBatchBillingModalOpen(true);
                         }}
-                        className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all active:scale-95"
+                        className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
                       >
                         <Receipt className="w-4 h-4" />
                         <span>Bill {selectedBillingTokens.length} Customers Together {autoSum > 0 ? `(₹${autoSum})` : ''} ➔</span>
@@ -9959,13 +9959,13 @@ export default function MerchantDashboardPage() {
                 );
               })()}
 
-              {/* Modal Body: 5 Customers List */}
-              <div className="flex-1 overflow-y-auto py-3.5 space-y-2.5 pr-1">
+              {/* Customers / Groups List */}
+              <div className="space-y-3">
                 {readyForBillingList.length === 0 ? (
-                  <div className="text-center py-12 text-slate-400 space-y-2">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-                    <p className="font-bold text-sm text-white">All Bills Cleared!</p>
-                    <p className="text-xs">No pending billing for completed customers.</p>
+                  <div className="bg-white rounded-3xl border border-[#DCE9E3] text-center py-14 px-6 space-y-2 shadow-xs">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                    <p className="font-black text-base text-[#283B3D]">All Bills Cleared!</p>
+                    <p className="text-xs text-slate-500 font-medium">No pending billing for completed customers.</p>
                   </div>
                 ) : (
                   (() => {
@@ -9985,12 +9985,12 @@ export default function MerchantDashboardPage() {
                       return (
                         <div
                           key={g.key || idx}
-                          className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${isSelected
-                              ? 'bg-amber-500/15 border-amber-400/60 shadow-md ring-1 ring-amber-400/40'
-                              : 'bg-white/5 hover:bg-white/10 border-white/10'
+                          className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-all shadow-xs ${isSelected
+                              ? 'bg-[#DCE9E3]/40 border-[#176B65] ring-1 ring-[#176B65]/30'
+                              : 'bg-white hover:border-[#176B65]/50 border-[#DCE9E3]'
                             }`}
                         >
-                          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                          <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
                             {/* Checkbox for Multi-Select Batch Billing */}
                             <button
                               type="button"
@@ -10007,52 +10007,52 @@ export default function MerchantDashboardPage() {
                                 });
                               }}
                               className={`w-6 h-6 mt-0.5 sm:mt-0 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${isSelected
-                                  ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-300'
-                                  : 'bg-white/10 border border-white/20 text-transparent hover:border-amber-400/50'
+                                  ? 'bg-[#176B65] text-white'
+                                  : 'bg-[#F8FAF9] border border-[#DCE9E3] text-transparent hover:border-[#176B65]'
                                 }`}
                               title={isSelected ? 'Unselect' : 'Select for joint/batch billing'}
                             >
                               ✓
                             </button>
 
-                            <div className="min-w-[3.75rem] px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/40 flex flex-col items-center justify-center shrink-0 text-center">
-                              <span className="text-[9px] font-black uppercase text-amber-300 leading-none">
+                            <div className="min-w-[4rem] px-3 py-2 rounded-2xl bg-[#176B65]/10 border border-[#176B65]/25 flex flex-col items-center justify-center shrink-0 text-center">
+                              <span className="text-[9px] font-black uppercase text-[#176B65] leading-none">
                                 {g.status.isGroup ? 'Group' : 'Token'}
                               </span>
-                              <span className="text-xs sm:text-sm font-black text-amber-200 whitespace-nowrap mt-0.5">
+                              <span className="text-sm font-black text-[#283B3D] whitespace-nowrap mt-0.5">
                                 {tNum}
                               </span>
                               {g.members.length > 1 && (
-                                <span className="text-[10px] font-black text-amber-300 leading-none mt-0.5">
+                                <span className="text-[10px] font-black text-[#176B65] leading-none mt-0.5">
                                   +{g.members.length - 1} more
                                 </span>
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="font-bold text-sm text-white truncate max-w-full">{g.baseName}</p>
+                                <p className="font-black text-sm text-[#283B3D] truncate max-w-full">{g.baseName}</p>
                                 {g.status.isGroup ? (
                                   <>
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-200 shrink-0 border border-amber-400/30">
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 shrink-0 border border-amber-200">
                                       {g.status.readyMembers.length}/{g.status.totalGroupCount} Ready
                                     </span>
                                     {g.status.hasPendingMembers ? (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-500/20 text-orange-200 shrink-0 border border-orange-400/30">
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 shrink-0 border border-orange-200">
                                         ⏳ {g.status.inProgressCount} On Chair/Queue
                                       </span>
                                     ) : (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 shrink-0 border border-emerald-400/30">
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 shrink-0 border border-emerald-200">
                                         ✓ All Ready
                                       </span>
                                     )}
                                   </>
                                 ) : (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-emerald-300 shrink-0 border border-white/10">
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#DCE9E3]/70 text-[#176B65] shrink-0">
                                     Chair: {chairName}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-slate-300 break-words mt-1">
+                              <p className="text-xs text-slate-600 font-medium break-words mt-1">
                                 {g.status.isGroup
                                   ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • Est. ₹${g.totalEstAmount}` : ''}`
                                   : `${parsed.servicesString || 'General Service'}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`}
@@ -10068,9 +10068,9 @@ export default function MerchantDashboardPage() {
                                 setServingToken(rb);
                                 handleOpenBillingModal(rb);
                               }}
-                              className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all active:scale-95"
+                              className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
                             >
-                              <Receipt className="w-3.5 h-3.5" />
+                              <Receipt className="w-3.5 h-3.5 text-[#DCE9E3]" />
                               <span>
                                 {g.status.canFullGroupBill
                                   ? `Bill Full Group${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`
@@ -10087,7 +10087,7 @@ export default function MerchantDashboardPage() {
                 )}
               </div>
 
-              {/* Modal Footer: Pagination Controls (5 per page) */}
+              {/* Pagination Controls (5 per page) */}
               {readyForBillingList.length > 0 && (() => {
                 const groupedCount = groupReadyForBillingList(readyForBillingList).length;
                 const pageSize = 5;
@@ -10095,8 +10095,8 @@ export default function MerchantDashboardPage() {
                 const safePage = Math.min(Math.max(1, billingPage), totalPages);
 
                 return (
-                  <div className="pt-3.5 border-t border-white/10 flex items-center justify-between gap-2 shrink-0 flex-wrap">
-                    <span className="text-xs text-slate-400 font-medium">
+                  <div className="pt-4 border-t border-[#DCE9E3] flex items-center justify-between gap-2 shrink-0 flex-wrap">
+                    <span className="text-xs text-slate-500 font-semibold">
                       Showing {Math.min((safePage - 1) * pageSize + 1, groupedCount)}–{Math.min(safePage * pageSize, groupedCount)} of {groupedCount} Entries (Page {safePage} of {totalPages})
                     </span>
 
@@ -10105,7 +10105,7 @@ export default function MerchantDashboardPage() {
                         type="button"
                         disabled={safePage <= 1}
                         onClick={() => setBillingPage(p => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold transition-all cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
                       >
                         ◀ Prev
                       </button>
@@ -10116,8 +10116,8 @@ export default function MerchantDashboardPage() {
                           type="button"
                           onClick={() => setBillingPage(i + 1)}
                           className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
-                              ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                              : 'bg-white/5 hover:bg-white/10 text-slate-300'
+                              ? 'bg-[#176B65] text-white font-black shadow-xs'
+                              : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
                             }`}
                         >
                           {i + 1}
@@ -12338,55 +12338,64 @@ export default function MerchantDashboardPage() {
       {/* ========================================================= */}
       <AnimatePresence>
         {servicesModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setServicesModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              className="relative w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-[#DCE9E3] z-10 overflow-hidden max-h-[92vh] flex flex-col"
-            >
-              {/* Modal Top Bar */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] px-6 py-4 bg-[#F3F1E9]/60 shrink-0">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs">
-                    <Receipt className="w-5 h-5" />
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setServicesModalOpen(false)}
+                    className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
+                  >
+                    <span>← Back</span>
+                  </button>
+                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white hidden sm:flex items-center justify-center shadow-xs shrink-0">
+                    <Receipt className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Service Menu & Rate Card</h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Service Menu & Rate Card</h3>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 font-semibold truncate">
                       Configure custom services, prices & durations for {activeShop?.name || 'Your Business'}
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setServicesModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setServicesModalOpen(false)}
+                    className="px-4 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-all shadow-xs cursor-pointer"
+                  >
+                    Done
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setServicesModalOpen(false)}
+                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
+            </div>
 
+            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
               {/* Feedback Toast Banner */}
               {serviceFeedbackMsg && (
-                <div className="px-6 py-2.5 bg-emerald-50 text-emerald-800 text-xs font-bold border-b border-emerald-200 flex items-center justify-between">
+                <div className="px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 flex items-center justify-between">
                   <span>{serviceFeedbackMsg}</span>
-                  <button onClick={() => setServiceFeedbackMsg('')} className="text-emerald-600 hover:text-emerald-900">
+                  <button onClick={() => setServiceFeedbackMsg('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
 
-              {/* Modal Body */}
-              <div className="overflow-y-auto p-5 sm:p-6 space-y-5">
+              <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
 
                 {/* Category Identity Banner */}
                 <div className="p-4 rounded-2xl bg-gradient-to-r from-[#DCE9E3]/70 to-[#F3F1E9] border border-[#176B65]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -12546,22 +12555,20 @@ export default function MerchantDashboardPage() {
 
               </div>
 
-              {/* Modal Footer */}
-              <div className="border-t border-[#DCE9E3] px-6 py-3.5 bg-[#F3F1E9]/40 flex items-center justify-between shrink-0">
+              <div className="flex items-center justify-between pt-2">
                 <span className="text-[11px] text-slate-500 font-semibold">
                   Changes save automatically and reflect across customer passes.
                 </span>
                 <button
                   type="button"
                   onClick={() => setServicesModalOpen(false)}
-                  className="px-5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                  className="px-5 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-all shadow-xs cursor-pointer active:scale-95"
                 >
-                  Done
+                  Done & Back to Dashboard
                 </button>
               </div>
-
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
