@@ -5996,8 +5996,8 @@ export default function MerchantDashboardPage() {
                               }}
                               title={`Click to view ${st.name} work timeline & details`}
                               className={`px-2.5 py-2 rounded-xl text-xs font-bold flex flex-col gap-1 border text-left cursor-pointer transition-all hover:ring-1 hover:ring-white/30 active:scale-98 min-w-0 ${isBusy
-                                  ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 hover:bg-rose-500/20'
-                                  : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25'
+                                ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 hover:bg-rose-500/20'
+                                : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25'
                                 }`}
                             >
                               <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
@@ -6371,8 +6371,8 @@ export default function MerchantDashboardPage() {
                                   disabled={isBusy}
                                   onClick={() => !isBusy && handleAssignStationToServingToken(st, deskCustomer)}
                                   className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 ${isBusy
-                                      ? 'bg-slate-800/60 text-slate-500 border border-white/5 cursor-not-allowed opacity-75'
-                                      : 'bg-white/10 hover:bg-white/20 text-white border border-white/20 active:scale-95 cursor-pointer'
+                                    ? 'bg-slate-800/60 text-slate-500 border border-white/5 cursor-not-allowed opacity-75'
+                                    : 'bg-white/10 hover:bg-white/20 text-white border border-white/20 active:scale-95 cursor-pointer'
                                     }`}
                                 >
                                   <span>{st.name}</span>
@@ -6589,11 +6589,10 @@ export default function MerchantDashboardPage() {
                   </div>
 
                   {(shopStatus === 'CLOSED' || shopStatus === 'PAUSED') ? (
-                    <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${
-                      shopStatus === 'CLOSED'
+                    <span className={`px-3 py-1.5 rounded-xl text-xs font-black border ${shopStatus === 'CLOSED'
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}>
+                      }`}>
                       {shopStatus === 'CLOSED' ? 'Shop Closed' : 'On Break'}
                     </span>
                   ) : (
@@ -7485,2541 +7484,2429 @@ export default function MerchantDashboardPage() {
                 </div>
               </div>
 
-              {/* Table */}
-              {displayedTableRecords.length > 0 ? (() => {
-                const pageSize = 5;
-                const totalPages = Math.ceil(displayedTableRecords.length / pageSize) || 1;
-                const safePage = Math.min(Math.max(1, analyticsPage), totalPages);
-                const startIdx = (safePage - 1) * pageSize;
-                const pagedRecords = displayedTableRecords.slice(startIdx, startIdx + pageSize);
+                              {/* Table */}
+                              {displayedTableRecords.length > 0 ? (() => {
+                                const pageSize = 5;
+                                const totalPages = Math.ceil(displayedTableRecords.length / pageSize) || 1;
+                                const safePage = Math.min(Math.max(1, analyticsPage), totalPages);
+                                const startIdx = (safePage - 1) * pageSize;
+                                const pagedRecords = displayedTableRecords.slice(startIdx, startIdx + pageSize);
 
-                return (
-                <>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#DCE9E3] text-[#283B3D]/60 font-black uppercase tracking-wider text-[10px]">
-                        <th className="py-3 px-3">Token</th>
-                        <th className="py-3 px-3">Customer Name</th>
-                        <th className="py-3 px-3">Mobile Contact</th>
-                        <th className="py-3 px-3">Party</th>
-                        <th className="py-3 px-3">Services Availed (Kaam)</th>
-                        <th className="py-3 px-3 text-right">Bill Amount</th>
-                        <th className="py-3 px-3 text-center">Payment</th>
-                        <th className="py-3 px-3">Time</th>
-                        <th className="py-3 px-3">Duration</th>
-                        <th className="py-3 px-3 text-center">Customer Review</th>
-                        <th className="py-3 px-3 text-right">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium text-[#283B3D]">
-                      {pagedRecords.map((item, idx) => {
-                        const custReview = findCustomerReview(item);
-                        return (
-                          <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
-                            <td className="py-3 px-3 font-token font-bold text-[#176B65] text-sm">
-                              {formatTokenNum(item.tokenNumber)}
-                            </td>
-                            <td className="py-3 px-3 font-bold text-[#283B3D]">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenCustomerReviewModal(item)}
-                                className="font-bold text-[#283B3D] hover:text-[#176B65] text-left transition-colors flex items-center gap-1.5 cursor-pointer group"
-                                title="Click karke is customer ka review aur visit details dekhein"
-                              >
-                                <span className="group-hover:underline">{item.customerName}</span>
-                                {custReview && Number(custReview.rating) > 0 && (
-                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
-                                    <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-                                    <span>{Number(custReview.rating).toFixed(1)}</span>
-                                  </span>
-                                )}
-                              </button>
-                            </td>
-                            <td className="py-3 px-3 font-mono text-slate-600">
-                              {item.customerPhone ? (item.customerPhone.startsWith('+') ? item.customerPhone : `+91 ${item.customerPhone}`) : 'Offline / Walk-in'}
-                            </td>
-                            <td className="py-3 px-3">
-                              <span className="px-2 py-0.5 rounded-md bg-[#F3F1E9] text-[#283B3D] font-bold text-[11px] border border-[#DCE9E3]">
-                                {item.groupSize || 1} {item.groupSize > 1 ? 'People' : 'Person'}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3 text-slate-700 max-w-[220px]">
-                              <span className="font-semibold block truncate" title={item.serviceBreakdown || item.service}>
-                                {item.serviceBreakdown || item.service || 'General Service'}
-                              </span>
-                              {item.billNotes && (
-                                <span className="text-[10px] text-slate-400 block truncate" title={item.billNotes}>
-                                  Note: {item.billNotes}
-                                </span>
+                                return (
+                                  <>
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full text-left text-xs">
+                                        <thead>
+                                          <tr className="border-b border-[#DCE9E3] text-[#283B3D]/60 font-black uppercase tracking-wider text-[10px]">
+                                            <th className="py-3 px-3">Token</th>
+                                            <th className="py-3 px-3">Customer Name</th>
+                                            <th className="py-3 px-3">Mobile Contact</th>
+                                            <th className="py-3 px-3">Party</th>
+                                            <th className="py-3 px-3">Services Availed (Kaam)</th>
+                                            <th className="py-3 px-3 text-right">Bill Amount</th>
+                                            <th className="py-3 px-3 text-center">Payment</th>
+                                            <th className="py-3 px-3">Time</th>
+                                            <th className="py-3 px-3">Duration</th>
+                                            <th className="py-3 px-3 text-center">Customer Review</th>
+                                            <th className="py-3 px-3 text-right">Status</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 font-medium text-[#283B3D]">
+                                          {pagedRecords.map((item, idx) => {
+                                            const custReview = findCustomerReview(item);
+                                            return (
+                                              <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
+                                                <td className="py-3 px-3 font-token font-bold text-[#176B65] text-sm">
+                                                  {formatTokenNum(item.tokenNumber)}
+                                                </td>
+                                                <td className="py-3 px-3 font-bold text-[#283B3D]">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleOpenCustomerReviewModal(item)}
+                                                    className="font-bold text-[#283B3D] hover:text-[#176B65] text-left transition-colors flex items-center gap-1.5 cursor-pointer group"
+                                                    title="Click karke is customer ka review aur visit details dekhein"
+                                                  >
+                                                    <span className="group-hover:underline">{item.customerName}</span>
+                                                    {custReview && Number(custReview.rating) > 0 && (
+                                                      <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+                                                        <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
+                                                        <span>{Number(custReview.rating).toFixed(1)}</span>
+                                                      </span>
+                                                    )}
+                                                  </button>
+                                                </td>
+                                                <td className="py-3 px-3 font-mono text-slate-600">
+                                                  {item.customerPhone ? (item.customerPhone.startsWith('+') ? item.customerPhone : `+91 ${item.customerPhone}`) : 'Offline / Walk-in'}
+                                                </td>
+                                                <td className="py-3 px-3">
+                                                  <span className="px-2 py-0.5 rounded-md bg-[#F3F1E9] text-[#283B3D] font-bold text-[11px] border border-[#DCE9E3]">
+                                                    {item.groupSize || 1} {item.groupSize > 1 ? 'People' : 'Person'}
+                                                  </span>
+                                                </td>
+                                                <td className="py-3 px-3 text-slate-700 max-w-[220px]">
+                                                  <span className="font-semibold block truncate" title={item.serviceBreakdown || item.service}>
+                                                    {item.serviceBreakdown || item.service || 'General Service'}
+                                                  </span>
+                                                  {item.billNotes && (
+                                                    <span className="text-[10px] text-slate-400 block truncate" title={item.billNotes}>
+                                                      Note: {item.billNotes}
+                                                    </span>
+                                                  )}
+                                                </td>
+                                                <td className="py-3 px-3 text-right whitespace-nowrap">
+                                                  {item.amount !== undefined && item.amount > 0 ? (
+                                                    <span className="font-token font-black text-sm text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-block shadow-2xs">
+                                                      ₹{Number(item.amount).toLocaleString('en-IN')}
+                                                    </span>
+                                                  ) : item.status === 'COMPLETED' ? (
+                                                    <span className="text-slate-400 text-xs font-semibold">₹0 / Free</span>
+                                                  ) : (
+                                                    <span className="text-slate-300 text-xs">-</span>
+                                                  )}
+                                                </td>
+                                                <td className="py-3 px-3 text-center whitespace-nowrap">
+                                                  {item.paymentMode === 'UPI' && (
+                                                    <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
+                                                      📱 UPI
+                                                    </span>
+                                                  )}
+                                                  {item.paymentMode === 'CASH' && (
+                                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold text-[10px] border border-emerald-200">
+                                                      💵 Cash
+                                                    </span>
+                                                  )}
+                                                  {item.paymentMode === 'PENDING' && (
+                                                    <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                                                      ⏳ Udhaar
+                                                    </span>
+                                                  )}
+                                                  {(!item.paymentMode || item.paymentMode === '-') && (
+                                                    <span className="text-slate-300 font-bold text-xs">-</span>
+                                                  )}
+                                                </td>
+                                                <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                                                  {item.completedAt || (item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today')}
+                                                </td>
+                                                <td className="py-3 px-3 font-bold text-slate-700">
+                                                  {item.durationMin ? `${item.durationMin}m` : (item.duration || (item.status === 'WAITING' ? `Est: ${item.waitMin || 10}m` : item.status === 'SERVING' ? 'Serving...' : '-'))}
+                                                </td>
+                                                <td className="py-3 px-3 text-center whitespace-nowrap">
+                                                  {custReview ? (
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleOpenCustomerReviewModal(item)}
+                                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100/80 hover:bg-amber-200/90 text-amber-950 font-black text-[11px] border border-amber-300 transition-all cursor-pointer shadow-xs active:scale-98"
+                                                      title="Customer ka review aur rating dekhein"
+                                                    >
+                                                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                                                      <span>{Number(custReview.rating || 0).toFixed(1)} ★ Review</span>
+                                                    </button>
+                                                  ) : (
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleOpenCustomerReviewModal(item)}
+                                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-[#F3F1E9] text-slate-500 font-bold text-[10px] border border-slate-200 transition-all cursor-pointer"
+                                                      title="Review status dekhein"
+                                                    >
+                                                      <span>No Review</span>
+                                                    </button>
+                                                  )}
+                                                </td>
+                                                <td className="py-3 px-3 text-right whitespace-nowrap">
+                                                  {item.status === 'COMPLETED' && (
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                                                      Completed
+                                                    </span>
+                                                  )}
+                                                  {item.status === 'SERVING' && (
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200 animate-pulse">
+                                                      Serving at Desk
+                                                    </span>
+                                                  )}
+                                                  {item.status === 'WAITING' && (
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                                                      In Line (Waiting)
+                                                    </span>
+                                                  )}
+                                                  {item.status === 'NO_SHOW' && (
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200">
+                                                      No-Show / Absent
+                                                    </span>
+                                                  )}
+                                                </td>
+                                              </tr>
+                                            );
+                                          })}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    {totalPages > 1 && (
+                                      <div className="pt-4 mt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                                        <span className="text-[11px] font-semibold text-slate-500">
+                                          Showing {startIdx + 1}–{Math.min(startIdx + pageSize, displayedTableRecords.length)} of {displayedTableRecords.length} (Page {safePage} of {totalPages})
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            disabled={safePage <= 1}
+                                            onClick={() => setAnalyticsPage(p => Math.max(1, p - 1))}
+                                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                          >
+                                            ◀ Prev
+                                          </button>
+                                          {Array.from({ length: totalPages }).map((_, i) => (
+                                            <button
+                                              key={i}
+                                              type="button"
+                                              onClick={() => setAnalyticsPage(i + 1)}
+                                              className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                                ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                                : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                                }`}
+                                            >
+                                              {i + 1}
+                                            </button>
+                                          ))}
+                                          <button
+                                            type="button"
+                                            disabled={safePage >= totalPages}
+                                            onClick={() => setAnalyticsPage(p => Math.min(totalPages, p + 1))}
+                                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                          >
+                                            Next ▶
+                                          </button>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })() : (
+                                <div className="py-12 text-center space-y-2">
+                                  <Users className="w-8 h-8 text-slate-400 mx-auto" />
+                                  <h4 className="font-bold text-xs text-[#283B3D]">No Customer Records Found</h4>
+                                  <p className="text-[11px] text-slate-400">
+                                    {customerTableSearch ? "No customers match your search criteria." : "No customer visits recorded for this selected time filter."}
+                                  </p>
+                                </div>
                               )}
-                            </td>
-                            <td className="py-3 px-3 text-right whitespace-nowrap">
-                              {item.amount !== undefined && item.amount > 0 ? (
-                                <span className="font-token font-black text-sm text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-block shadow-2xs">
-                                  ₹{Number(item.amount).toLocaleString('en-IN')}
-                                </span>
-                              ) : item.status === 'COMPLETED' ? (
-                                <span className="text-slate-400 text-xs font-semibold">₹0 / Free</span>
-                              ) : (
-                                <span className="text-slate-300 text-xs">-</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-3 text-center whitespace-nowrap">
-                              {item.paymentMode === 'UPI' && (
-                                <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
-                                  📱 UPI
-                                </span>
-                              )}
-                              {item.paymentMode === 'CASH' && (
-                                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold text-[10px] border border-emerald-200">
-                                  💵 Cash
-                                </span>
-                              )}
-                              {item.paymentMode === 'PENDING' && (
-                                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
-                                  ⏳ Udhaar
-                                </span>
-                              )}
-                              {(!item.paymentMode || item.paymentMode === '-') && (
-                                <span className="text-slate-300 font-bold text-xs">-</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                              {item.completedAt || (item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today')}
-                            </td>
-                            <td className="py-3 px-3 font-bold text-slate-700">
-                              {item.durationMin ? `${item.durationMin}m` : (item.duration || (item.status === 'WAITING' ? `Est: ${item.waitMin || 10}m` : item.status === 'SERVING' ? 'Serving...' : '-'))}
-                            </td>
-                            <td className="py-3 px-3 text-center whitespace-nowrap">
-                              {custReview ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenCustomerReviewModal(item)}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100/80 hover:bg-amber-200/90 text-amber-950 font-black text-[11px] border border-amber-300 transition-all cursor-pointer shadow-xs active:scale-98"
-                                  title="Customer ka review aur rating dekhein"
-                                >
-                                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                                  <span>{Number(custReview.rating || 0).toFixed(1)} ★ Review</span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenCustomerReviewModal(item)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-[#F3F1E9] text-slate-500 font-bold text-[10px] border border-slate-200 transition-all cursor-pointer"
-                                  title="Review status dekhein"
-                                >
-                                  <span>No Review</span>
-                                </button>
-                              )}
-                            </td>
-                            <td className="py-3 px-3 text-right whitespace-nowrap">
-                              {item.status === 'COMPLETED' && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
-                                  Completed
-                                </span>
-                              )}
-                              {item.status === 'SERVING' && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200 animate-pulse">
-                                  Serving at Desk
-                                </span>
-                              )}
-                              {item.status === 'WAITING' && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
-                                  In Line (Waiting)
-                                </span>
-                              )}
-                              {item.status === 'NO_SHOW' && (
-                                <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200">
-                                  No-Show / Absent
-                                </span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {totalPages > 1 && (
-                  <div className="pt-4 mt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Showing {startIdx + 1}–{Math.min(startIdx + pageSize, displayedTableRecords.length)} of {displayedTableRecords.length} (Page {safePage} of {totalPages})
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => setAnalyticsPage(p => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                      >
-                        ◀ Prev
-                      </button>
-                      {Array.from({ length: totalPages }).map((_, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setAnalyticsPage(i + 1)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
-                            ? 'bg-[#176B65] text-white font-black shadow-xs'
-                            : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
-                            }`}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setAnalyticsPage(p => Math.min(totalPages, p + 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                      >
-                        Next ▶
-                      </button>
-                    </div>
-                  </div>
-                )}
-                </>
-                );
-              })() : (
-                <div className="py-12 text-center space-y-2">
-                  <Users className="w-8 h-8 text-slate-400 mx-auto" />
-                  <h4 className="font-bold text-xs text-[#283B3D]">No Customer Records Found</h4>
-                  <p className="text-[11px] text-slate-400">
-                    {customerTableSearch ? "No customers match your search criteria." : "No customer visits recorded for this selected time filter."}
-                  </p>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        );
-      })()}
-
-      {/* ========================================================= */}
-      {/* TAB: CUSTOMER KHATA / UDHAAR & BALANCE LEDGER (BRD FR-712) */}
-      {/* ========================================================= */}
-      {activeTab === 'KHATA' && (() => {
-        const totalPendingDue = khataList.reduce((sum, c) => sum + (c.totalPending || 0), 0);
-        const customersWithDue = khataList.filter(c => (c.totalPending || 0) > 0);
-        const settledCustomers = khataList.filter(c => (c.totalPending || 0) === 0);
-
-        // Filter and search
-        const cleanQuery = khataSearch.trim().toLowerCase();
-        const digitsQuery = khataSearch.replace(/\D/g, '');
-        let filteredKhata = khataList.filter(c => {
-          if (cleanQuery) {
-            const nameMatch = (c.customerName || '').toLowerCase().includes(cleanQuery);
-            const rawPhone = (c.customerPhone || '');
-            const digitsPhone = rawPhone.replace(/\D/g, '');
-            const phoneMatch = rawPhone.includes(cleanQuery) || (digitsQuery && digitsPhone.includes(digitsQuery));
-            const reasonMatch = c.transactions && c.transactions.some(tx => (tx.serviceOrReason || '').toLowerCase().includes(cleanQuery));
-            if (!nameMatch && !phoneMatch && !reasonMatch) return false;
-          }
-          if (khataFilter === 'DUE') return (c.totalPending || 0) > 0;
-          if (khataFilter === 'SETTLED') return (c.totalPending || 0) === 0;
-          if (khataFilter === 'HIGH') return (c.totalPending || 0) >= 300;
-          return true;
-        });
-
-        return (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-          >
-            {/* Feedback Alert */}
-            {khataFeedbackMsg && (
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 shadow-xs">
-                <span>{khataFeedbackMsg}</span>
-              </div>
-            )}
-
-            {/* KEY METRICS SUMMARY */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-rose-50 to-white border-rose-200">
-                <span className="text-[10px] uppercase font-bold text-rose-700 tracking-wider">Total Market Udhaar</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-rose-700">
-                  ₹{totalPendingDue.toLocaleString('en-IN')}
-                </div>
-                <span className="text-[11px] text-rose-600/80 font-semibold block">Pending to be collected</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Khata Customers</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
-                  {khataList.length}
-                </div>
-                <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Total Registered Accounts</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Accounts Due</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-amber-700">
-                  {customersWithDue.length}
-                </div>
-                <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Customers with balance</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-emerald-50 to-white border-emerald-200">
-                <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">Zero Balance</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-emerald-700">
-                  {settledCustomers.length}
-                </div>
-                <span className="text-[11px] text-emerald-700/80 font-semibold block">Fully Cleared / Settled</span>
-              </div>
-            </div>
-
-            {/* Khata Ledger Main Table Card */}
-            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-5">
-              {/* Card Header with Search & CTAs */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#DCE9E3] pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-black text-base text-[#283B3D]">
-                        Customer Credit Ledger
-                      </h3>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setNewCustomerKhataModalOpen(true)}
-                    className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>+ Add Customer Khata</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleDownloadKhataCsv}
-                    className="px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
-                    title="Export customer balances to CSV"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#176B65]" />
-                    <span>Export CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Filters & Search Toolbar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F3F1E9]/50 p-3 rounded-2xl border border-[#DCE9E3]">
-                {/* Search */}
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search by customer name or phone number..."
-                    value={khataSearch}
-                    onChange={(e) => setKhataSearch(e.target.value)}
-                    className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-9 pr-3 py-1.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                  {khataSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setKhataSearch('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-
-                {/* Filter Chips */}
-                <div className="flex items-center gap-1.5 shrink-0 flex-nowrap sm:flex-wrap overflow-x-auto pb-1 sm:pb-0 no-scrollbar max-w-full">
-                  <span className="text-[11px] font-bold text-slate-500 mr-1 hidden sm:inline">Filter:</span>
-                  {[
-                    { id: 'ALL', label: `All (${khataList.length})` },
-                    { id: 'DUE', label: `Pending Due (${customersWithDue.length})` },
-                    { id: 'SETTLED', label: `Cleared (${settledCustomers.length})` },
-                    { id: 'HIGH', label: `High Due ≥₹300 (${khataList.filter(c => (c.totalPending || 0) >= 300).length})` }
-                  ].map((flt) => (
-                    <button
-                      key={flt.id}
-                      type="button"
-                      onClick={() => setKhataFilter(flt.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${khataFilter === flt.id
-                        ? 'bg-[#176B65] text-white shadow-xs'
-                        : 'bg-white border border-[#DCE9E3] text-[#283B3D] hover:bg-slate-50'
-                        }`}
-                    >
-                      {flt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Khata Customers List / Table */}
-              {filteredKhata.length > 0 ? (
-                <>
-                  {/* MOBILE VIEW (< md): Touch-Friendly Responsive Customer Cards */}
-                  <div className="block md:hidden space-y-3">
-                    {filteredKhata.map((customer) => {
-                      const isDue = (customer.totalPending || 0) > 0;
-                      const lastTx = customer.transactions && customer.transactions[0];
-
-                      // Parse clean name and services/notes
-                      let cleanName = (customer.customerName || 'Customer').trim();
-                      let serviceNote = (lastTx?.serviceOrReason || '').trim();
-                      if (cleanName.includes('(')) {
-                        const match = cleanName.match(/^(.*?)\s*\((.*)\)$/);
-                        if (match) {
-                          cleanName = match[1].trim();
-                          if (!serviceNote) serviceNote = match[2].trim();
-                        }
-                      }
-
-                      return (
-                        <div
-                          key={customer.id}
-                          className={`p-4 rounded-2xl border transition-all shadow-xs ${isDue ? 'bg-gradient-to-br from-rose-50/40 via-white to-white border-rose-200' : 'bg-white border-[#DCE9E3]'
-                            }`}
-                        >
-                          {/* Card Header: Avatar + Name + Contact + Due Badge */}
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200 shadow-2xs' : 'bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs'
-                                }`}>
-                                {cleanName.charAt(0) || 'C'}
-                              </div>
-                              <div className="min-w-0">
-                                <span className="font-black text-sm text-[#283B3D] truncate block">
-                                  {cleanName}
-                                </span>
-                                {customer.customerPhone && customer.customerPhone !== 'Offline' ? (
-                                  <a
-                                    href={`tel:${customer.customerPhone}`}
-                                    className="text-[11px] text-[#176B65] font-bold hover:underline inline-flex items-center gap-1 mt-0.5"
-                                  >
-                                    <PhoneCall className="w-2.5 h-2.5 text-emerald-600" />
-                                    <span>+91 {customer.customerPhone}</span>
-                                  </a>
-                                ) : (
-                                  <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
-                                    Walk-in / No Phone
-                                  </span>
-                                )}
-                              </div>
                             </div>
-
-                            {/* Pending Balance Badge */}
-                            <div className="text-right shrink-0">
-                              <div className={`font-token font-bold text-base leading-tight ${isDue ? 'text-rose-700' : 'text-emerald-700'}`}>
-                                ₹{(customer.totalPending || 0).toLocaleString('en-IN')}
-                              </div>
-                              <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block mt-0.5 ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200/60' : 'bg-emerald-100 text-emerald-800 border border-emerald-200/60'
-                                }`}>
-                                {isDue ? 'Outstanding Due' : 'Cleared ✓'}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Middle Strip: Service / Reason + Tx count */}
-                          <div className="mt-3 pt-2.5 border-t border-[#DCE9E3]/70 flex items-center justify-between text-[11px] gap-2">
-                            <span className="text-slate-600 font-medium truncate flex-1">
-                              <strong className="text-[#283B3D]">Last: </strong>
-                              {serviceNote || 'Service on credit'}
-                            </span>
-                            <span className="text-slate-400 font-semibold text-[10px] shrink-0">
-                              {customer.lastUpdated ? new Date(customer.lastUpdated).toLocaleDateString('en-IN') : 'Recent'} • {customer.transactions?.length || 1} entries
-                            </span>
-                          </div>
-
-                          {/* Mobile Action Buttons (2x2 Grid) */}
-                          <div className="grid grid-cols-2 gap-2 pt-3">
-                            {isDue ? (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenKhataEntryModal(customer, 'PAYMENT')}
-                                className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-1.5"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Jama (Pay)</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled
-                                className="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"
-                              >
-                                <span>No Balance ✓</span>
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => handleOpenKhataEntryModal(customer, 'CREDIT')}
-                              className="py-2.5 px-3 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
-                            >
-                              <Plus className="w-3.5 h-3.5 text-[#176B65]" />
-                              <span>+ Udhaar</span>
-                            </button>
-
-                            {isDue && customer.customerPhone && customer.customerPhone !== 'Offline' ? (
-                              <button
-                                type="button"
-                                onClick={() => handleSendWhatsAppKhataReminder(customer)}
-                                className="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs transition-all cursor-pointer active:scale-95 shadow-xs flex items-center justify-center gap-1.5"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                                <span>Remind WA</span>
-                              </button>
-                            ) : (
-                              <a
-                                href={customer.customerPhone && customer.customerPhone !== 'Offline' ? `tel:${customer.customerPhone}` : '#'}
-                                className={`py-2.5 px-3 rounded-xl border border-[#DCE9E3] font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${customer.customerPhone && customer.customerPhone !== 'Offline'
-                                  ? 'bg-white hover:bg-slate-50 text-[#283B3D] cursor-pointer'
-                                  : 'bg-slate-50 text-slate-400 cursor-not-allowed'
-                                  }`}
-                              >
-                                <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>Call Customer</span>
-                              </a>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setStatementCustomer(customer);
-                                setStatementModalOpen(true);
-                              }}
-                              className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
-                            >
-                              <History className="w-3.5 h-3.5 text-[#176B65]" />
-                              <span>Passbook</span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* DESKTOP VIEW (>= md): Full Wide Table */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-[#DCE9E3] text-[10px] uppercase font-black text-slate-400 tracking-wider">
-                          <th className="py-3 px-3">Customer</th>
-                          <th className="py-3 px-3">Contact</th>
-                          <th className="py-3 px-3">Pending Udhaar</th>
-                          <th className="py-3 px-3">Last Activity</th>
-                          <th className="py-3 px-3 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#DCE9E3]/70 text-xs">
-                        {filteredKhata.map((customer) => {
-                          const isDue = (customer.totalPending || 0) > 0;
-                          const lastTx = customer.transactions && customer.transactions[0];
-
-                          let cleanName = (customer.customerName || 'Customer').trim();
-                          let serviceNote = (lastTx?.serviceOrReason || '').trim();
-                          if (cleanName.includes('(')) {
-                            const match = cleanName.match(/^(.*?)\s*\((.*)\)$/);
-                            if (match) {
-                              cleanName = match[1].trim();
-                              if (!serviceNote) serviceNote = match[2].trim();
-                            }
-                          }
-
-                          return (
-                            <tr key={customer.id} className="hover:bg-[#F3F1E9]/40 transition-colors">
-                              {/* Customer Name */}
-                              <td className="py-3.5 px-3">
-                                <div className="flex items-center gap-2.5">
-                                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                    }`}>
-                                    {cleanName.charAt(0) || 'C'}
-                                  </div>
-                                  <div>
-                                    <span className="font-black text-[#283B3D] block">{cleanName}</span>
-                                    <span className="text-[10px] text-slate-400 font-semibold">
-                                      {customer.transactions?.length || 1} transactions
-                                    </span>
-                                  </div>
-                                </div>
-                              </td>
-
-                              {/* Contact */}
-                              <td className="py-3.5 px-3">
-                                <span className="font-semibold text-slate-600 block">
-                                  {customer.customerPhone && customer.customerPhone !== 'Offline'
-                                    ? `+91 ${customer.customerPhone}`
-                                    : 'Walk-in / No Phone'
-                                  }
-                                </span>
-                              </td>
-
-                              {/* Pending Udhaar */}
-                              <td className="py-3.5 px-3">
-                                <div className="flex items-center gap-2">
-                                  <span className={`font-token font-bold text-sm ${isDue ? 'text-rose-700' : 'text-emerald-700'}`}>
-                                    ₹{(customer.totalPending || 0).toLocaleString('en-IN')}
-                                  </span>
-                                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full whitespace-nowrap ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200/60' : 'bg-emerald-100 text-emerald-800 border border-emerald-200/60'
-                                    }`}>
-                                    {isDue ? 'Outstanding Due' : 'Cleared ✓'}
-                                  </span>
-                                </div>
-                              </td>
-
-                              {/* Last Activity */}
-                              <td className="py-3.5 px-3">
-                                <div className="space-y-0.5 max-w-[220px]">
-                                  <span className="text-[11px] font-bold text-[#283B3D] block line-clamp-1">
-                                    {serviceNote || 'Account opened'}
-                                  </span>
-                                  <span className="text-[10px] text-slate-400 font-semibold block">
-                                    {customer.lastUpdated ? new Date(customer.lastUpdated).toLocaleDateString('en-IN') : 'Recent'}
-                                  </span>
-                                </div>
-                              </td>
-
-                              {/* Actions */}
-                              <td className="py-3.5 px-3 text-right">
-                                <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                                  {/* Jama (Receive Payment) */}
-                                  {isDue && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenKhataEntryModal(customer, 'PAYMENT')}
-                                      className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold text-[11px] transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1"
-                                      title="Receive payment from customer (Jama)"
-                                    >
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                      <span>Jama</span>
-                                    </button>
-                                  )}
-
-                                  {/* Add Udhaar */}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenKhataEntryModal(customer, 'CREDIT')}
-                                    className="px-2.5 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#283B3D] font-bold text-[11px] transition-all cursor-pointer active:scale-95 flex items-center gap-1"
-                                    title="Add manual credit / udhaar entry"
-                                  >
-                                    <Plus className="w-3.5 h-3.5 text-[#176B65]" />
-                                    <span>+ Udhaar</span>
-                                  </button>
-
-                                  {/* WhatsApp Reminder */}
-                                  {isDue && customer.customerPhone && customer.customerPhone !== 'Offline' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSendWhatsAppKhataReminder(customer)}
-                                      className="px-2.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-[11px] transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
-                                      title="Send polite WhatsApp payment reminder"
-                                    >
-                                      <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                                      <span>Remind</span>
-                                    </button>
-                                  )}
-
-                                  {/* Statement / Passbook */}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setStatementCustomer(customer);
-                                      setStatementModalOpen(true);
-                                    }}
-                                    className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] text-[#283B3D] font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95"
-                                    title="View complete Khata statement passbook"
-                                  >
-                                    <History className="w-3.5 h-3.5 text-[#176B65]" />
-                                    <span>Passbook</span>
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
+                          </motion.div>
                           );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              ) : (
-                <div className="py-12 text-center space-y-3">
-                  <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
-                  <div className="space-y-1">
-                    <h4 className="font-bold text-sm text-[#283B3D]">No Customer Khata Accounts Found</h4>
-                    <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                      {khataSearch
-                        ? `No customers match "${khataSearch}". Try searching with another name or phone number.`
-                        : "Start recording customer udhaar and payments to maintain your digital Khata."
-                      }
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNewCustomerKhataModalOpen(true)}
-                    className="px-4 py-2 rounded-xl bg-[#176B65] text-white text-xs font-bold hover:bg-[#125550] transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Register First Khata Customer</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        );
       })()}
 
-      {/* ========================================================= */}
-      {/* TAB 3: SHOP PROFILE & OPERATING HOURS EDITOR (BRD FR-602) */}
-      {/* ========================================================= */}
-      {activeTab === 'PROFILE' && (
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="space-y-6"
-        >
-          {/* Hero Profile Summary Card */}
-          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCE9E3] pb-6">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-[#F3F1E9] flex items-center justify-center font-black text-2xl shadow-md border-2 border-[#176B65]">
-                  {activeShop?.name?.charAt(0) || 'A'}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#283B3D]">
-                      {activeShop?.name || 'Local Merchant Shop'}
-                    </h2>
-                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                      Verified Shopkeeper
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#283B3D]/70 font-semibold mt-1 flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-[#176B65]" />
-                    <span>{activeShop?.zone || 'Hazratganj Main Market'}</span>
-                    <span>•</span>
-                    <span className="font-bold text-[#176B65]">{activeShop?.categoryName || 'General Store'}</span>
-                    <span>•</span>
-                    <span>Owner: {activeShop?.ownerName || 'Merchant'}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <span className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 ${shopStatus === 'OPEN'
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                  : shopStatus === 'PAUSED'
-                    ? 'bg-amber-100 text-amber-800 border border-amber-200 animate-pulse'
-                    : 'bg-rose-100 text-rose-800 border border-rose-200'
-                  }`}>
-                  <span className={`w-2 h-2 rounded-full ${shopStatus === 'OPEN' ? 'bg-emerald-600' : shopStatus === 'PAUSED' ? 'bg-amber-600' : 'bg-rose-600'
-                    }`} />
-                  <span>Currently {shopStatus}</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Metrics Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-[#176B65]" />
-                  <span>Daily Timings</span>
-                </span>
-                <div className="text-sm sm:text-base font-black text-[#283B3D]">
-                  {activeShop?.openingHours || '10:00 AM - 08:30 PM'}
-                </div>
-                <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Customer Open Window</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
-                  <CalendarDays className="w-3 h-3 text-amber-700" />
-                  <span>Weekly Off</span>
-                </span>
-                <div className="text-sm sm:text-base font-black text-[#283B3D]">
-                  {activeShop?.weeklyOff && activeShop.weeklyOff !== 'None' ? `${activeShop.weeklyOff} Closed` : 'Open 7 Days'}
-                </div>
-                <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Official Holiday</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
-                  <PhoneCall className="w-3 h-3 text-emerald-700" />
-                  <span>Support Line</span>
-                </span>
-                <div className="text-sm sm:text-base font-black text-[#283B3D]">
-                  +91 {activeShop?.phone || '9876543210'}
-                </div>
-                <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Customer WhatsApp</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Success Feedback Alert */}
-          {profileSavedFeedback && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex items-center gap-3 shadow-sm"
-            >
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              <div className="text-xs font-bold">
-                Shop profile, operating hours, and service pace updated successfully! All active customer pass screens are synced.
-              </div>
-            </motion.div>
-          )}
-
-          {/* Settings Editor Form */}
-          <form onSubmit={handleSaveShopProfile} className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-              {/* PANEL 1: SHOP IDENTITY & CONTACTS */}
-              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-[#DCE9E3] pb-3">
-                  <div className="w-8 h-8 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center">
-                    <Building className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-[#283B3D]">Shop Identity & Details</h3>
-                    <p className="text-[11px] text-[#283B3D]/60 font-semibold">Basic business listing and customer contact</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Shop / Counter Name <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={editShopName}
-                      onChange={(e) => setEditShopName(e.target.value)}
-                      placeholder="e.g. Royal Salon & Grooming"
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Owner / Manager Name
-                      </label>
-                      <input
-                        type="text"
-                        value={editOwnerName}
-                        onChange={(e) => setEditOwnerName(e.target.value)}
-                        placeholder="e.g. Noor Mohammad"
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Business Category
-                      </label>
-                      <select
-                        value={editCategory}
-                        onChange={(e) => setEditCategory(e.target.value)}
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      >
-                        <option value="Barber & Men's Salon">✂️ Barber & Men's Salon</option>
-                        <option value="Beauty Parlour & Women's Spa">💇‍♀️ Beauty Parlour & Spa</option>
-                        <option value="Doctor Clinic & Healthcare">🩺 Doctor Clinic & Healthcare</option>
-                        <option value="Food Stall & Chaat Corner">🍲 Food Stall & Chaat Corner</option>
-                        <option value="Mobile & Electronics Repair">📱 Mobile & Electronics Repair</option>
-                        <option value="Kirana & Daily Grocery">🛒 Kirana & Daily Grocery</option>
-                        <option value="Boutique & Custom Tailoring">🧵 Boutique & Custom Tailoring</option>
-                        <option value="CSC & Jan Seva Kendra">🏛️ CSC & Jan Seva Kendra</option>
-                        <option value="General Store">🏪 General Retail Store</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Primary WhatsApp / Phone <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="flex items-center bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus-within:border-[#176B65]">
-                        <span className="text-slate-400 mr-1.5">+91</span>
-                        <input
-                          type="tel"
-                          maxLength={10}
-                          required
-                          value={editPhone}
-                          onChange={(e) => setEditPhone(e.target.value.replace(/\D/g, ''))}
-                          placeholder="9876543210"
-                          className="w-full bg-transparent font-bold focus:outline-none text-[#283B3D]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        City / Area
-                      </label>
-                      <input
-                        type="text"
-                        value={editZone}
-                        onChange={(e) => setEditZone(e.target.value)}
-                        placeholder="e.g. Deoria, Gurugram, New Delhi"
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Shop Address &amp; Landmark
-                      </label>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
-                            const coords = await getCurrentGpsPosition();
-                            const rev = await reverseGeocode(coords.lat, coords.lng);
-                            if (rev.city || rev.locality) setEditZone(rev.city || rev.locality);
-                            if (rev.fullAddress) setEditAddress(rev.fullAddress);
-                          } catch (err) {
-                            alert(err?.message || 'Unable to detect GPS location.');
-                          }
-                        }}
-                        className="text-[11px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
-                      >
-                        <MapPin className="w-3 h-3" />
-                        <span>Use Live GPS</span>
-                      </button>
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={editAddress}
-                      onChange={(e) => setEditAddress(e.target.value)}
-                      placeholder="Shop No., Market / Road, City, State, Pincode"
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* PANEL 2: TIMINGS & OPERATING SCHEDULE (BRD FR-602) */}
-              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-[#DCE9E3] pb-3">
-                  <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-[#283B3D]">Operating Hours & Schedule</h3>
-                    <p className="text-[11px] text-[#283B3D]/60 font-semibold">Opening hours, weekly off day and rest periods</p>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  {/* Daily Opening & Closing Hours */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Daily Opening Time
-                      </label>
-                      <select
-                        value={editOpenTime}
-                        onChange={(e) => setEditOpenTime(e.target.value)}
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      >
-                        <option value="08:00 AM">08:00 AM</option>
-                        <option value="08:30 AM">08:30 AM</option>
-                        <option value="09:00 AM">09:00 AM</option>
-                        <option value="09:30 AM">09:30 AM</option>
-                        <option value="10:00 AM">10:00 AM</option>
-                        <option value="10:30 AM">10:30 AM</option>
-                        <option value="11:00 AM">11:00 AM</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Daily Closing Time
-                      </label>
-                      <select
-                        value={editCloseTime}
-                        onChange={(e) => setEditCloseTime(e.target.value)}
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      >
-                        <option value="06:00 PM">06:00 PM</option>
-                        <option value="07:00 PM">07:00 PM</option>
-                        <option value="08:00 PM">08:00 PM</option>
-                        <option value="08:30 PM">08:30 PM</option>
-                        <option value="09:00 PM">09:00 PM</option>
-                        <option value="09:30 PM">09:30 PM</option>
-                        <option value="10:00 PM">10:00 PM</option>
-                        <option value="11:00 PM">11:00 PM</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Weekly Off Day Selector */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-[#283B3D] uppercase tracking-wider">
-                      Weekly Off Day (Closed Day)
-                    </label>
-                    <div className="grid grid-cols-4 sm:grid-cols-4 gap-1.5">
-                      {['None', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day) => (
-                        <button
-                          key={day}
-                          type="button"
-                          onClick={() => setEditWeeklyOff(day)}
-                          className={`py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${editWeeklyOff === day
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          {day === 'None' ? 'Open 7 Days' : day.slice(0, 3)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Afternoon / Lunch Break Window */}
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Afternoon Break Window (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={editLunchBreak}
-                      onChange={(e) => setEditLunchBreak(e.target.value)}
-                      placeholder="e.g. 02:00 PM - 03:00 PM (or leave empty)"
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                    <span className="text-[10px] text-[#283B3D]/60 font-medium block">
-                      Shown on customer pass so they know not to visit during lunch
-                    </span>
-                  </div>
-
-                  {/* Summary Preview */}
-                  <div className="p-3 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 font-semibold flex items-center justify-between">
-                    <span>Active Schedule:</span>
-                    <strong className="text-amber-800">
-                      {editOpenTime} – {editCloseTime} ({editWeeklyOff === 'None' ? '7 Days' : `${editWeeklyOff} Off`})
-                    </strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* PANEL 3: QUEUE SERVICE PACE & CUSTOMER CONTROLS */}
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
-              <div className="flex items-center gap-2.5 border-b border-[#DCE9E3] pb-3">
-                <div className="w-8 h-8 rounded-xl bg-teal-100 text-[#176B65] flex items-center justify-center">
-                  <Timer className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-[#283B3D]">Queue Service Pace & Token Format</h3>
-                  <p className="text-[11px] text-[#283B3D]/60 font-semibold">Average handling time per client and prefix formatting</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                {/* Service Pace Stepper & Presets */}
-                <div className="sm:col-span-2 space-y-3">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    Average Service Time Per Customer (Minutes)
-                  </label>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                    <div className="flex items-center bg-[#F3F1E9] rounded-2xl border border-[#DCE9E3] p-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditAvgWaitMin(Math.max(1, editAvgWaitMin - 1))}
-                        className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-2xs flex items-center justify-center cursor-pointer active:scale-95"
-                      >
-                        -
-                      </button>
-                      <div className="w-24 text-center">
-                        <input
-                          type="number"
-                          min={1}
-                          max={300}
-                          value={editAvgWaitMin}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value, 10);
-                            setEditAvgWaitMin(isNaN(val) || val < 1 ? 1 : Math.min(300, val));
-                          }}
-                          className="w-16 text-center text-2xl font-token font-bold text-[#176B65] bg-transparent focus:outline-none"
-                        />
-                        <span className="text-[10px] text-[#283B3D]/60 block font-bold">min / client</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setEditAvgWaitMin(Math.min(300, editAvgWaitMin + 1))}
-                        className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-2xs flex items-center justify-center cursor-pointer active:scale-95"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 flex-1">
-                      {[10, 15, 30].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setEditAvgWaitMin(preset)}
-                          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${editAvgWaitMin === preset
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          {preset}m
-                        </button>
-                      ))}
-
-                      {/* Custom Minutes Direct Input Box */}
-                      <div className="flex items-center gap-1.5 bg-[#F3F1E9] border border-[#DCE9E3] rounded-2xl px-3 py-1.5 ml-auto sm:ml-0">
-                        <span className="text-[11px] font-bold text-slate-500">Custom Time:</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={300}
-                          placeholder="min"
-                          value={editAvgWaitMin}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value, 10);
-                            setEditAvgWaitMin(isNaN(val) || val < 1 ? 1 : Math.min(300, val));
-                          }}
-                          className="w-14 bg-white border border-[#DCE9E3] rounded-xl px-2 py-1 text-xs font-black text-[#176B65] text-center focus:outline-none focus:border-[#176B65]"
-                        />
-                        <span className="text-xs font-bold text-[#176B65]">min</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="text-[11px] text-[#283B3D]/70 font-semibold">
-                    💡 If 5 customers are waiting, the 5th customer will see an estimated wait time of: <strong className="text-[#176B65]">~{5 * editAvgWaitMin} minutes</strong>.
-                  </p>
-                </div>
-
-                {/* Token Prefix & WhatsApp */}
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Token Serial Prefix
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={4}
-                      value={editTokenPrefix}
-                      onChange={(e) => setEditTokenPrefix(e.target.value.toUpperCase())}
-                      placeholder="e.g. AK, SAL, DR"
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-black uppercase text-[#176B65] focus:outline-none focus:border-[#176B65]"
-                    />
-                    <span className="text-[10px] text-[#283B3D]/60 font-semibold block">
-                      Generated passes will look like: <strong>{editTokenPrefix || 'AK'}-001</strong>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3]">
-                    <div>
-                      <span className="text-xs font-black text-[#283B3D] block">WhatsApp Alerts</span>
-                      <span className="text-[10px] text-[#283B3D]/60 font-semibold">Notify when 2 turns remain</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setEditEnableWhatsapp(!editEnableWhatsapp)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${editEnableWhatsapp ? 'bg-[#176B65]' : 'bg-slate-300'
-                        }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${editEnableWhatsapp ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-              >
-                <Save className="w-4 h-4 text-emerald-300" />
-                <span>Save Shop Profile & Timings</span>
-              </button>
-            </div>
-          </form>
-        </motion.div>
-      )}
-
-      {/* ========================================================= */}
-      {/* TAB 4: CUSTOMER REVIEWS & RATINGS CONSOLE (BRD FR-1105)   */}
-      {/* ========================================================= */}
-      {activeTab === 'REVIEWS' && (() => {
-        const filteredReviews = reviewsList.filter(r => {
-          if (reviewFilterRating === 5 && r.rating !== 5) return false;
-          if (reviewFilterRating === 4 && r.rating !== 4) return false;
-          if (reviewFilterRating === 3 && r.rating !== 3) return false;
-          if (reviewFilterRating === 'LOW' && r.rating > 3) return false;
-          if (reviewFilterRating === 'AWAITING_REPLY' && r.merchantReply) return false;
-
-          if (reviewSearchQuery.trim()) {
-            const q = reviewSearchQuery.toLowerCase();
-            const matchName = (r.customerName || '').toLowerCase().includes(q);
-            const matchToken = (r.tokenNumber || '').toLowerCase().includes(q);
-            const matchComment = (r.comment || '').toLowerCase().includes(q);
-            const matchService = (r.serviceName || '').toLowerCase().includes(q);
-            return matchName || matchToken || matchComment || matchService;
-          }
-          return true;
-        });
-
-        const pendingRepliesCount = reviewsList.filter(r => !r.merchantReply).length;
-
-        return (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-          >
-            {/* OVERVIEW SCORE & DISTRIBUTION CARD */}
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[#DCE9E3] pb-6">
-
-                {/* Score & Stars */}
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-                  <div className="flex sm:block items-center justify-between gap-3 p-3.5 sm:p-4 bg-gradient-to-br from-amber-50 to-orange-50/60 rounded-2xl sm:rounded-3xl border border-amber-200/80 shrink-0 sm:min-w-[120px] sm:text-center">
-                    <div className="flex items-center sm:block gap-3">
-                      <span className="text-3xl sm:text-5xl font-token font-black text-amber-900 block leading-none">
-                        {avgRating}
-                      </span>
-                      <div className="flex items-center sm:justify-center gap-0.5 sm:my-1.5">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star
-                            key={s}
-                            className={`w-4 h-4 ${s <= Math.round(Number(avgRating))
-                              ? 'fill-amber-400 text-amber-500'
-                              : 'fill-slate-200 text-slate-300'
-                              }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <span className="text-[10px] uppercase font-bold text-amber-800 tracking-wider">
-                      Overall Score
-                    </span>
-                  </div>
-
-                  <div className="space-y-2 min-w-0">
-                    <h2 className="text-lg sm:text-2xl font-black text-[#283B3D]">
-                      Customer Reviews
-                    </h2>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl flex items-center gap-1 whitespace-nowrap">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{totalReviewsCount} {totalReviewsCount === 1 ? 'Review' : 'Reviews'}</span>
-                      </span>
-                      <span className="font-bold text-[#176B65] bg-[#DCE9E3]/50 border border-[#DCE9E3] px-2.5 py-1 rounded-xl flex items-center gap-1 whitespace-nowrap">
-                        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                        <span>{repliedCount} Replied</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Rating Distribution Breakdown */}
-                <div className="w-full lg:w-72 space-y-1.5 bg-[#F3F1E9]/50 p-4 rounded-2xl border border-[#DCE9E3]">
-                  {ratingDistribution.map(({ stars, count, percent }) => (
-                    <div key={stars} className="flex items-center gap-2 text-xs font-semibold text-[#283B3D]">
-                      <span className="w-7 text-right shrink-0 flex items-center justify-end gap-0.5 text-xs font-bold">
-                        {stars} <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                      </span>
-                      <div className="flex-1 h-2 bg-white rounded-full overflow-hidden border border-[#DCE9E3]">
-                        <div
-                          className="h-full bg-amber-400 rounded-full transition-all duration-500"
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
-                      <span className="w-8 text-[11px] font-bold text-slate-500 text-right">{count}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Customer Compliments / Sentiment Badges */}
-              {(() => {
-                const allTags = reviewsList.flatMap(r => r.tags || []);
-                const tagCounts = allTags.reduce((acc, t) => {
-                  acc[t] = (acc[t] || 0) + 1;
-                  return acc;
-                }, {});
-                const uniqueTags = Object.entries(tagCounts);
-                if (uniqueTags.length === 0) return null;
-                return (
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">
-                      Customer Praise:
-                    </span>
-                    {uniqueTags.map(([tag, count], idx) => (
-                      <span key={idx} className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1">
-                        <ThumbsUp className="w-3 h-3 text-emerald-600" />
-                        <span>{tag} ({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* SEARCH & RATING FILTER BAR */}
-            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#DCE9E3] shadow-xs space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                {/* Search */}
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={reviewSearchQuery}
-                    onChange={(e) => setReviewSearchQuery(e.target.value)}
-                    placeholder="Search reviews..."
-                    className="w-full pl-9 pr-4 py-2.5 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                  {reviewSearchQuery && (
-                    <button
-                      onClick={() => setReviewSearchQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-
-                <div className="text-xs text-[#283B3D]/70 font-semibold shrink-0">
-                  Showing <strong>{filteredReviews.length}</strong> of {totalReviewsCount} reviews
-                </div>
-              </div>
-
-              {/* Filter Pills */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setReviewFilterRating('ALL')}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${reviewFilterRating === 'ALL'
-                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                    }`}
-                >
-                  All ({totalReviewsCount})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setReviewFilterRating(5)}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 5
-                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                    }`}
-                >
-                  <span>5 ★</span>
-                  <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating === 5).length})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setReviewFilterRating(4)}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 4
-                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                    }`}
-                >
-                  <span>4 ★</span>
-                  <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating === 4).length})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setReviewFilterRating('LOW')}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 'LOW'
-                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                    }`}
-                >
-                  <span>3 ★ &amp; Below</span>
-                  <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating <= 3).length})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setReviewFilterRating('AWAITING_REPLY')}
-                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 'AWAITING_REPLY'
-                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                    : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                    }`}
-                >
-                  <span>Awaiting Reply</span>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${reviewFilterRating === 'AWAITING_REPLY' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
-                    }`}>
-                    {pendingRepliesCount}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* REVIEWS LIST (5 per page) */}
-            {filteredReviews.length > 0 ? (() => {
-              const pageSize = 5;
-              const totalPages = Math.ceil(filteredReviews.length / pageSize) || 1;
-              const safePage = Math.min(Math.max(1, merchantReviewsPage), totalPages);
-              const startIdx = (safePage - 1) * pageSize;
-              const pagedReviews = filteredReviews.slice(startIdx, startIdx + pageSize);
-
-              return (
-              <div className="space-y-4">
-                {pagedReviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className={`bg-white rounded-3xl p-4 sm:p-6 border shadow-xs transition-all space-y-3.5 ${rev.flagged ? 'border-rose-200 bg-rose-50/20' : 'border-[#DCE9E3]'
-                      }`}
-                  >
-                    {/* Header: Customer Name, Token Badge, Rating, Date */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-                          {rev.customerName?.charAt(0) || 'C'}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-black text-sm text-[#283B3D] truncate">{rev.customerName}</span>
-                            <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3] shrink-0">
-                              {formatTokenNum(rev.tokenNumber)}
-                            </span>
-                            {rev.verifiedVisit && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                <span>Verified Token Visit</span>
-                              </span>
-                            )}
-                            {rev.flagged && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 flex items-center gap-1 border border-rose-300">
-                                <Flag className="w-3 h-3 text-rose-600" />
-                                <span>Flagged for Admin Moderation</span>
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">
-                            {rev.serviceName || 'General Service'} • {rev.date}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Stars */}
-                      <div className="flex items-center gap-1">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star
-                            key={s}
-                            className={`w-4 h-4 ${s <= rev.rating
-                              ? 'fill-amber-400 text-amber-500'
-                              : 'fill-slate-200 text-slate-300'
-                              }`}
-                          />
-                        ))}
-                        <span className="text-xs font-black text-amber-900 ml-1">
-                          {Number(rev.rating || 0).toFixed(1)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Customer Review Text */}
-                    <p className="text-xs sm:text-sm text-[#283B3D] font-medium leading-relaxed">
-                      &ldquo;{rev.comment}&rdquo;
-                    </p>
-
-                    {/* Tags */}
-                    {rev.tags && rev.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {rev.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F3F1E9] text-slate-600 border border-[#DCE9E3]"
-                          >
-                            ✓ {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Merchant Public Reply Box (BRD FR-1106) */}
-                    {rev.merchantReply ? (
-                      <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5 ml-2 sm:ml-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-emerald-900 flex items-center gap-1.5">
-                            <Store className="w-3.5 h-3.5 text-emerald-700" />
-                            <span>Response from {activeShop?.name || 'Shopkeeper'} (Owner)</span>
-                          </span>
-                          <span className="text-[10px] text-emerald-700 font-bold">
-                            {rev.merchantReplyDate || 'Recent'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-emerald-950 font-medium">
-                          {rev.merchantReply}
-                        </p>
-                        <div className="pt-1 flex items-center justify-end">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyingToReview(rev);
-                              setReplyText(rev.merchantReply || '');
-                              setReplyModalOpen(true);
-                            }}
-                            className="text-[11px] font-bold text-emerald-800 hover:text-emerald-900 underline cursor-pointer"
-                          >
-                            Edit Reply
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#DCE9E3]/70 flex-wrap">
-                          {!rev.flagged && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFlaggingReview(rev);
-                                setFlagReason('Not a real customer visit');
-                                setFlagModalOpen(true);
-                              }}
-                              className="px-3 py-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
-                              title="Report suspicious or fake review"
-                            >
-                              <Flag className="w-3.5 h-3.5 shrink-0" />
-                              <span>Report</span>
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyingToReview(rev);
-                              setReplyText('');
-                              setReplyModalOpen(true);
-                            }}
-                            className="px-4 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#135853] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 whitespace-nowrap shrink-0"
-                          >
-                            <Reply className="w-3.5 h-3.5 shrink-0" />
-                            <span>Reply</span>
-                          </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {totalPages > 1 && (
-                  <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Showing {startIdx + 1}–{Math.min(startIdx + pageSize, filteredReviews.length)} of {filteredReviews.length} (Page {safePage} of {totalPages})
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => setMerchantReviewsPage(p => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                      >
-                        ◀ Prev
-                      </button>
-                      {Array.from({ length: totalPages }).map((_, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setMerchantReviewsPage(i + 1)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
-                            ? 'bg-[#176B65] text-white font-black shadow-xs'
-                            : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
-                            }`}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setMerchantReviewsPage(p => Math.min(totalPages, p + 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                      >
-                        Next ▶
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              );
-            })() : (
-              <div className="bg-white rounded-3xl p-12 text-center border border-[#DCE9E3] shadow-xs space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-                  <Star className="w-6 h-6" />
-                </div>
-                <h4 className="text-base font-black text-[#283B3D]">No Reviews Found</h4>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  {reviewSearchQuery
-                    ? `No reviews match "${reviewSearchQuery}". Try clearing search or selecting "All".`
-                    : 'No customer reviews match your active filter.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReviewFilterRating('ALL');
-                    setReviewSearchQuery('');
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors cursor-pointer"
-                >
-                  Reset Filters
-                </button>
-              </div>
-            )}
-          </motion.div>
-        );
-      })()}
-
-      {/* ========================================================= */}
-      {/* TAB 5: STAFF ATTENDANCE & MULTI-OPERATOR (BRD FR-711)   */}
-      {/* ========================================================= */}
-      {activeTab === 'STAFF' && (() => {
-        const onDutyStaff = staffList.filter(s => s.status === 'ON_DUTY');
-        const onBreakStaff = staffList.filter(s => s.status === 'ON_BREAK');
-        const offDutyStaff = staffList.filter(s => s.status === 'OFF_DUTY');
-        const totalServedAll = staffList.reduce((acc, s) => acc + (s.servedCountToday || 0), 0);
-        const totalRevenueAll = staffList.reduce((acc, s) => acc + (s.revenueGeneratedToday || 0), 0);
-
-        return (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
-          >
-            {/* Feedback Alert */}
-            {staffFeedbackMsg && (
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between shadow-xs">
-                <span>{staffFeedbackMsg}</span>
-                <button onClick={() => setStaffFeedbackMsg('')} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            {/* KEY METRICS SUMMARY */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
-              <div className="urban-card rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Total Staff</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
-                  {staffList.length}
-                </div>
-                <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Registered Operators</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-emerald-50 to-white border-emerald-200">
-                <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">On Duty Now</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-emerald-700 flex items-center gap-1.5">
-                  <span>{onDutyStaff.length}</span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                </div>
-                <span className="text-[11px] text-emerald-600/80 font-semibold block">Active at counter stations</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-amber-50 to-white border-amber-200">
-                <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider">On Break</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-amber-700">
-                  {onBreakStaff.length}
-                </div>
-                <span className="text-[11px] text-amber-600/80 font-semibold block">Tea / Lunch Paused</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Customers Served</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-[#283B3D]">
-                  {totalServedAll}
-                </div>
-                <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Staff cuts / visits today</span>
-              </div>
-
-              <div className="urban-card rounded-2xl p-4 space-y-1 col-span-2 sm:col-span-1 bg-gradient-to-br from-teal-50 to-white border-teal-200">
-                <span className="text-[10px] uppercase font-bold text-teal-800 tracking-wider">Revenue Attributed</span>
-                <div className="text-2xl sm:text-3xl font-token font-bold text-teal-800">
-                  ₹{totalRevenueAll.toLocaleString('en-IN')}
-                </div>
-                <span className="text-[11px] text-teal-700/80 font-semibold block">Combined shift billing</span>
-              </div>
-            </div>
-
-            {/* ACTION TOOLBAR & SEARCH */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#DCE9E3]">
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex items-center gap-2 text-xs font-black text-[#283B3D]">
-                  <BadgeCheck className="w-4 h-4 text-[#176B65]" />
-                  <span>Shop Staff Roster ({staffList.length} Members)</span>
-                </div>
-                {currentLiveClock && (
-                  <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
-                    <Clock className="w-3.5 h-3.5 text-emerald-600 animate-spin" style={{ animationDuration: '6s' }} />
-                    <span>Real-Time Clock: {currentLiveClock}</span>
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadStaffAttendanceCsv}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/40 text-[#283B3D] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
-                  title="Export Attendance & Performance Log to CSV (FR-711)"
-                >
-                  <Download className="w-4 h-4 text-[#176B65]" />
-                  <span>Export CSV</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setStaffManageModalOpen(true)}
-                  className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>+ Add Staff Member</span>
-                </button>
-              </div>
-            </div>
-
-            {/* STAFF ROSTER CARDS GRID */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {staffList.map((staff) => {
-                const cleanWords = (staff.name || '').replace(/[()]/g, '').trim().split(/\s+/);
-                const initials = cleanWords.slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'ST';
-                const assignedChair = stationsList.find(
-                  s => (s.staffName || '').trim().toLowerCase() === (staff.name || '').trim().toLowerCase()
-                );
-
-                return (
-                  <div
-                    key={staff.id}
-                    className="urban-card rounded-3xl p-4 sm:p-5 space-y-3.5 transition-all relative hover:border-[#176B65]/40"
-                  >
-                    {/* Header: Photo / Initials, Name, Status Badge (Responsive) */}
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 relative ${staff.status === 'ON_DUTY'
-                          ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-400'
-                          : staff.status === 'ON_BREAK'
-                            ? 'bg-amber-100 text-amber-800 border-2 border-amber-400'
-                            : 'bg-slate-100 text-slate-600 border border-slate-300'
-                          }`}>
-                          {initials}
-                          <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white ${staff.status === 'ON_DUTY'
-                            ? 'bg-emerald-500 animate-pulse'
-                            : staff.status === 'ON_BREAK'
-                              ? 'bg-amber-500'
-                              : 'bg-slate-300'
-                            }`} />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <h4 className="font-black text-sm text-[#283B3D] truncate" title={staff.name}>{staff.name}</h4>
-                          <span className="text-[11px] font-semibold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md inline-block mt-0.5 truncate max-w-full">
-                            {staff.role}
-                          </span>
-                        </div>
-                      </div>
-
-                      <span className={`text-[10px] uppercase font-black px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap self-start ${staff.status === 'ON_DUTY'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : staff.status === 'ON_BREAK'
-                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
-                        }`}>
-                        {staff.status === 'ON_DUTY' ? '● On Duty' : staff.status === 'ON_BREAK' ? '☕ On Break' : 'Off Duty'}
-                      </span>
-                    </div>
-
-                    {/* Today's Punch Clock & Contact Info */}
-                    <div className="grid grid-cols-2 gap-2 p-3 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3]/60 text-xs">
-                      <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-bold block">
-                          {staff.status === 'ON_BREAK' ? '☕ On Break At' : staff.status === 'OFF_DUTY' && staff.clockOutTime ? '👋 Clock Out' : '⏰ Clock In'}
-                        </span>
-                        <span className="font-bold text-[#283B3D]">
-                          {staff.status === 'ON_BREAK'
-                            ? (staff.breakTime || 'Just now')
-                            : staff.status === 'OFF_DUTY' && staff.clockOutTime
-                              ? staff.clockOutTime
-                              : (staff.clockInTime || 'Not punched yet')}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-bold block">Contact Phone</span>
-                        <span className="font-mono font-bold text-[#176B65]">
-                          {staff.phone || '9876543210'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-bold block">Customers</span>
-                        <span className="font-bold text-emerald-700">{staff.servedCountToday || 0} served</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 uppercase font-bold block">Today Revenue</span>
-                        <span className="font-bold text-[#176B65]">₹{(staff.revenueGeneratedToday || 0).toLocaleString('en-IN')}</span>
-                      </div>
-                    </div>
-
-                    {/* Assigned Chair / Station Selector */}
-                    <div className="p-2.5 rounded-2xl bg-white border border-[#DCE9E3] flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-[10px] text-slate-400 uppercase font-bold block">Assigned Chair</span>
-                        {assignedChair?.currentToken ? (
-                          <span className="text-[10px] font-bold text-rose-600">
-                            Serving {formatTokenNum(assignedChair.currentToken.tokenNumber)}
-                          </span>
-                        ) : assignedChair ? (
-                          <span className="text-[10px] font-bold text-emerald-700">Free Now</span>
-                        ) : (
-                          <span className="text-[10px] font-semibold text-amber-700">Not assigned</span>
-                        )}
-                      </div>
-                      <select
-                        value={assignedChair?.id || 'NONE'}
-                        onChange={(e) => {
-                          const targetVal = e.target.value;
-                          const resName = handleAssignStaffToStation(staff.name, targetVal, staff.role);
-                          setStaffFeedbackMsg(
-                            resName
-                              ? `✅ ${staff.name} assigned to ${resName}`
-                              : `ℹ️ ${staff.name} unassigned from chair`
-                          );
-                          setTimeout(() => setStaffFeedbackMsg(''), 3000);
-                        }}
-                        className="bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
-                      >
-                        <option value="NONE">Unassigned</option>
-                        {stationsList.map(st => (
-                          <option key={st.id} value={st.id}>
-                            {st.name}{st.staffName && st.staffName.toLowerCase() !== staff.name.toLowerCase() ? ` (${st.staffName})` : ''}
-                          </option>
-                        ))}
-                        <option value="NEW">+ Add New Chair ({`Chair ${stationsList.length + 1}`})</option>
-                      </select>
-                    </div>
-
-                    {/* Direct Attendance Action Buttons (Shopkeeper Controlled) */}
-                    <div className="pt-1 border-t border-[#DCE9E3]">
-                      <div className="grid grid-cols-2 gap-2">
-                        {staff.status === 'OFF_DUTY' ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDirectStaffAttendance(staff, 'CLOCK_IN')}
-                            className="col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>Mark Present (Clock In)</span>
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleDirectStaffAttendance(staff, 'BREAK')}
-                              className={`py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border active:scale-95 ${staff.status === 'ON_BREAK'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
-                                : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                                }`}
-                            >
-                              <Coffee className="w-3.5 h-3.5" />
-                              <span>{staff.status === 'ON_BREAK' ? 'Resume Duty' : 'Take Break'}</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDirectStaffAttendance(staff, 'CLOCK_OUT')}
-                              className="py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
-                            >
-                              <LogOut className="w-3.5 h-3.5" />
-                              <span>Clock Out</span>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        );
-      })()}
-
-      {/* ========================================================= */}
-      {/* ========================================================= */}
-      {/* FULL-PAGE ISSUE WALK-IN PASS                              */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {walkinModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-white overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Top Bar */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setWalkinModalOpen(false)}
-                    className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                  >
-                    <span>← Back</span>
-                  </button>
-                  <div className="w-8 h-8 rounded-xl bg-[#DCE9E3] text-[#176B65] hidden sm:flex items-center justify-center shrink-0">
-                    <UserPlus className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">Issue Walk-in Pass</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWalkinModalOpen(false)}
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-
-              <form onSubmit={handleAddWalkin} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-[#283B3D] mb-1">Customer Name (Optional)</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Ramesh Kumar / Walk-in Guest"
-                    value={walkinName}
-                    onChange={(e) => setWalkinName(e.target.value)}
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#283B3D] mb-1">Mobile Number (Optional)</label>
-                  <input
-                    type="tel"
-                    maxLength={10}
-                    placeholder="9876543210 (Leave blank for offline)"
-                    value={walkinPhone}
-                    onChange={(e) => setWalkinPhone(e.target.value)}
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Party Size ({walkinGroupSize} {walkinGroupSize === 1 ? 'Person' : 'People'})
-                      </label>
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                        Custom Group Allowed
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {/* Stepper with - and + and direct number typing */}
-                      <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-2xl p-1">
-                        <button
-                          type="button"
-                          onClick={() => setWalkinGroupSize(prev => Math.max(1, Number(prev || 1) - 1))}
-                          className="w-8 h-8 rounded-xl bg-white text-[#283B3D] font-black text-sm flex items-center justify-center hover:bg-slate-100 shadow-2xs cursor-pointer active:scale-95"
-                          title="Decrease party size"
-                        >
-                          -
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={2}
-                          value={walkinGroupSize}
-                          onChange={(e) => {
-                            const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
-                            if (digits === '') {
-                              setWalkinGroupSize('');
-                              return;
-                            }
-                            const val = parseInt(digits, 10);
-                            setWalkinGroupSize(val < 1 ? 1 : Math.min(99, val));
-                          }}
-                          onBlur={() => {
-                            if (walkinGroupSize === '' || Number(walkinGroupSize) < 1) {
-                              setWalkinGroupSize(1);
-                            }
-                          }}
-                          className="w-12 text-center bg-transparent font-black text-sm text-[#283B3D] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setWalkinGroupSize(prev => Math.min(99, Number(prev || 1) + 1))}
-                          className="w-8 h-8 rounded-xl bg-[#176B65] text-white font-black text-sm flex items-center justify-center hover:bg-[#125550] shadow-2xs cursor-pointer active:scale-95"
-                          title="Increase party size"
-                        >
-                          +
-                        </button>
-                      </div>
-
-                      {/* Quick preset buttons */}
-                      <div className="flex items-center gap-1.5 flex-1">
-                        {[1, 2, 3, 4, 5, 8].map((num) => (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => setWalkinGroupSize(num)}
-                            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${walkinGroupSize === num
-                              ? 'bg-[#176B65] text-white shadow-xs'
-                              : 'bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
-                              }`}
-                          >
-                            {num}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Separate Tokens Info Banner when Party Size > 1 */}
-                    {walkinGroupSize > 1 && (
-                      <div className="mt-3 p-3 bg-[#DCE9E3]/40 border border-[#176B65]/20 rounded-2xl flex items-center justify-between gap-2 flex-wrap">
-                        <div className="min-w-0">
-                          <span className="block text-xs font-black text-[#176B65]">
-                            🎫 {walkinGroupSize} Separate Tokens
-                          </span>
-                          <span className="block text-[10px] text-slate-600 font-medium mt-0.5">
-                            1 token per person (called sequentially)
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-md border border-amber-300 shrink-0">
-                          Consecutive Turns
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {(() => {
-                    const activeWalkinList = walkinActivePersonIdx === 'ALL'
-                      ? walkinSelectedServices
-                      : (walkinPersonServices[walkinActivePersonIdx] || []);
-                    const activeTotal = activeWalkinList.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-                    const activeDur = activeWalkinList.reduce((sum, s) => sum + (Number(s.durationMin) || 15), 0);
-                    const activeRateCards = shopServicesList.filter(s => s.active);
-
-                    return (
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <label className="block text-xs font-bold text-[#283B3D]">
-                            Services Selection <span className="text-slate-400 font-normal">(Select Multiple)</span>
-                          </label>
-                          {activeWalkinList.length > 0 && (
-                            <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2 py-0.5 rounded-lg border border-[#176B65]/20">
-                              {activeWalkinList.length} Selected{activeDur > 0 ? ` • ~${activeDur}m` : ''}{activeTotal > 0 ? ` • ₹${activeTotal}` : ''}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Optional Per-Person Dropdown Selector when Party Size > 1 */}
-                        {walkinGroupSize > 1 && (
-                          <div className="space-y-2.5">
-                            <div className="relative">
-                              <select
-                                value={walkinActivePersonIdx === 'ALL' ? 'ALL' : String(walkinActivePersonIdx)}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setWalkinActivePersonIdx(val === 'ALL' ? 'ALL' : parseInt(val, 10));
-                                }}
-                                className="w-full appearance-none bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 pr-9 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer"
-                              >
-                                <option value="ALL">
-                                  All Members ({walkinSelectedServices.length} services)
-                                </option>
-                                {Array.from({ length: Math.min(Number(walkinGroupSize) || 1, 99) }, (_, pIdx) => {
-                                  const pCount = (walkinPersonServices[pIdx] || []).length;
-                                  const pName = walkinPersonDetails[pIdx]?.name?.trim();
-                                  return (
-                                    <option key={pIdx} value={String(pIdx)}>
-                                      {pName ? `Person ${pIdx + 1} (${pName})` : `Person ${pIdx + 1}`}{pCount > 0 ? ` • ${pCount} services` : ''}
-                                    </option>
-                                  );
-                                })}
-                              </select>
-                              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
-                                <ChevronDown className="w-4 h-4" />
-                              </div>
-                            </div>
-
-                            {/* Optional Name & Mobile for Selected Person */}
-                            {walkinActivePersonIdx !== 'ALL' && (
-                              <div className="p-3 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <div>
-                                  <label className="block text-[10px] font-bold text-[#176B65] mb-1">
-                                    Person {walkinActivePersonIdx + 1} Name (Optional)
-                                  </label>
-                                  <input
-                                    type="text"
-                                    placeholder={`e.g. Guest ${walkinActivePersonIdx + 1}`}
-                                    value={walkinPersonDetails[walkinActivePersonIdx]?.name || ''}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      setWalkinPersonDetails(prev => ({
-                                        ...prev,
-                                        [walkinActivePersonIdx]: { ...(prev[walkinActivePersonIdx] || {}), name: val }
-                                      }));
-                                    }}
-                                    className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold text-[#176B65] mb-1">
-                                    Person {walkinActivePersonIdx + 1} Mobile (Optional)
-                                  </label>
-                                  <input
-                                    type="tel"
-                                    maxLength={10}
-                                    placeholder="10-digit mobile (optional)"
-                                    value={walkinPersonDetails[walkinActivePersonIdx]?.phone || ''}
-                                    onChange={(e) => {
-                                      const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                                      setWalkinPersonDetails(prev => ({
-                                        ...prev,
-                                        [walkinActivePersonIdx]: { ...(prev[walkinActivePersonIdx] || {}), phone: val }
-                                      }));
-                                    }}
-                                    className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Multi-Select Rate Card Chips */}
-                        {activeRateCards.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {activeRateCards.map((srv) => {
-                              const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
-                              return (
-                                <button
-                                  key={srv.id}
-                                  type="button"
-                                  onClick={() => handleToggleWalkinService(srv)}
-                                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1 active:scale-95 ${isSelected
-                                    ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                                    : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                    }`}
-                                >
-                                  <span>{isSelected ? '✓' : '+'}</span>
-                                  <span>{srv.name}</span>
-                                  {srv.price > 0 && (
-                                    <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
-                                      ₹{srv.price}
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {/* Add Custom Service + Price Input */}
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Custom service (e.g. Hair Color)..."
-                            value={walkinCustomServiceInput}
-                            onChange={(e) => setWalkinCustomServiceInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleAddCustomWalkinService();
+                          {/* ========================================================= */}
+                          {/* TAB: CUSTOMER KHATA / UDHAAR & BALANCE LEDGER (BRD FR-712) */}
+                          {/* ========================================================= */}
+                          {activeTab === 'KHATA' && (() => {
+                            const totalPendingDue = khataList.reduce((sum, c) => sum + (c.totalPending || 0), 0);
+                            const customersWithDue = khataList.filter(c => (c.totalPending || 0) > 0);
+                            const settledCustomers = khataList.filter(c => (c.totalPending || 0) === 0);
+
+                            // Filter and search
+                            const cleanQuery = khataSearch.trim().toLowerCase();
+                            const digitsQuery = khataSearch.replace(/\D/g, '');
+                            let filteredKhata = khataList.filter(c => {
+                              if (cleanQuery) {
+                                const nameMatch = (c.customerName || '').toLowerCase().includes(cleanQuery);
+                                const rawPhone = (c.customerPhone || '');
+                                const digitsPhone = rawPhone.replace(/\D/g, '');
+                                const phoneMatch = rawPhone.includes(cleanQuery) || (digitsQuery && digitsPhone.includes(digitsQuery));
+                                const reasonMatch = c.transactions && c.transactions.some(tx => (tx.serviceOrReason || '').toLowerCase().includes(cleanQuery));
+                                if (!nameMatch && !phoneMatch && !reasonMatch) return false;
                               }
-                            }}
-                            className="flex-1 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                          />
-                          <div className="flex items-center gap-1.5">
-                            <div className="relative w-24">
-                              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={500000}
-                                placeholder="Amount"
-                                value={walkinCustomServicePrice}
-                                onChange={(e) => setWalkinCustomServicePrice(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleAddCustomWalkinService();
-                                  }
-                                }}
-                                className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                              />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={handleAddCustomWalkinService}
-                              disabled={!walkinCustomServiceInput.trim()}
-                              className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
-                            >
-                              + Add
-                            </button>
-                          </div>
-                        </div>
+                              if (khataFilter === 'DUE') return (c.totalPending || 0) > 0;
+                              if (khataFilter === 'SETTLED') return (c.totalPending || 0) === 0;
+                              if (khataFilter === 'HIGH') return (c.totalPending || 0) >= 300;
+                              return true;
+                            });
 
-                        {/* Selected Services Pill Breakdown */}
-                        {activeWalkinList.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 p-2.5 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3]">
-                            {activeWalkinList.map((item, idx) => (
-                              <span
-                                key={item.id || idx}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[11px] font-bold text-[#283B3D]"
+                            return (
+                              <motion.div
+                                initial={{ opacity: 0, y: 15 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="space-y-6"
                               >
-                                <span>{item.name}{item.price > 0 ? ` (₹${item.price})` : ''}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleWalkinService(item)}
-                                  className="text-slate-400 hover:text-rose-600 font-black cursor-pointer"
-                                  title="Remove service"
+                                {/* Feedback Alert */}
+                                {khataFeedbackMsg && (
+                                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 shadow-xs">
+                                    <span>{khataFeedbackMsg}</span>
+                                  </div>
+                                )}
+
+                                {/* KEY METRICS SUMMARY */}
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                                  <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-rose-50 to-white border-rose-200">
+                                    <span className="text-[10px] uppercase font-bold text-rose-700 tracking-wider">Total Market Udhaar</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-rose-700">
+                                      ₹{totalPendingDue.toLocaleString('en-IN')}
+                                    </div>
+                                    <span className="text-[11px] text-rose-600/80 font-semibold block">Pending to be collected</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Khata Customers</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
+                                      {khataList.length}
+                                    </div>
+                                    <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Total Registered Accounts</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Accounts Due</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-amber-700">
+                                      {customersWithDue.length}
+                                    </div>
+                                    <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Customers with balance</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-emerald-50 to-white border-emerald-200">
+                                    <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">Zero Balance</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-emerald-700">
+                                      {settledCustomers.length}
+                                    </div>
+                                    <span className="text-[11px] text-emerald-700/80 font-semibold block">Fully Cleared / Settled</span>
+                                  </div>
+                                </div>
+
+                                {/* Khata Ledger Main Table Card */}
+                                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-5">
+                                  {/* Card Header with Search & CTAs */}
+                                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#DCE9E3] pb-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
+                                        <BookOpen className="w-5 h-5" />
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <h3 className="font-black text-base text-[#283B3D]">
+                                            Customer Credit Ledger
+                                          </h3>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setNewCustomerKhataModalOpen(true)}
+                                        className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                                      >
+                                        <Plus className="w-4 h-4" />
+                                        <span>+ Add Customer Khata</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={handleDownloadKhataCsv}
+                                        className="px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
+                                        title="Export customer balances to CSV"
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-[#176B65]" />
+                                        <span>Export CSV</span>
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Filters & Search Toolbar */}
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F3F1E9]/50 p-3 rounded-2xl border border-[#DCE9E3]">
+                                    {/* Search */}
+                                    <div className="relative flex-1">
+                                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                      <input
+                                        type="text"
+                                        placeholder="Search by customer name or phone number..."
+                                        value={khataSearch}
+                                        onChange={(e) => setKhataSearch(e.target.value)}
+                                        className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-9 pr-3 py-1.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                      {khataSearch && (
+                                        <button
+                                          type="button"
+                                          onClick={() => setKhataSearch('')}
+                                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                                        >
+                                          ✕
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    {/* Filter Chips */}
+                                    <div className="flex items-center gap-1.5 shrink-0 flex-nowrap sm:flex-wrap overflow-x-auto pb-1 sm:pb-0 no-scrollbar max-w-full">
+                                      <span className="text-[11px] font-bold text-slate-500 mr-1 hidden sm:inline">Filter:</span>
+                                      {[
+                                        { id: 'ALL', label: `All (${khataList.length})` },
+                                        { id: 'DUE', label: `Pending Due (${customersWithDue.length})` },
+                                        { id: 'SETTLED', label: `Cleared (${settledCustomers.length})` },
+                                        { id: 'HIGH', label: `High Due ≥₹300 (${khataList.filter(c => (c.totalPending || 0) >= 300).length})` }
+                                      ].map((flt) => (
+                                        <button
+                                          key={flt.id}
+                                          type="button"
+                                          onClick={() => setKhataFilter(flt.id)}
+                                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${khataFilter === flt.id
+                                            ? 'bg-[#176B65] text-white shadow-xs'
+                                            : 'bg-white border border-[#DCE9E3] text-[#283B3D] hover:bg-slate-50'
+                                            }`}
+                                        >
+                                          {flt.label}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* Khata Customers List / Table */}
+                                  {filteredKhata.length > 0 ? (
+                                    <>
+                                      {/* MOBILE VIEW (< md): Touch-Friendly Responsive Customer Cards */}
+                                      <div className="block md:hidden space-y-3">
+                                        {filteredKhata.map((customer) => {
+                                          const isDue = (customer.totalPending || 0) > 0;
+                                          const lastTx = customer.transactions && customer.transactions[0];
+
+                                          // Parse clean name and services/notes
+                                          let cleanName = (customer.customerName || 'Customer').trim();
+                                          let serviceNote = (lastTx?.serviceOrReason || '').trim();
+                                          if (cleanName.includes('(')) {
+                                            const match = cleanName.match(/^(.*?)\s*\((.*)\)$/);
+                                            if (match) {
+                                              cleanName = match[1].trim();
+                                              if (!serviceNote) serviceNote = match[2].trim();
+                                            }
+                                          }
+
+                                          return (
+                                            <div
+                                              key={customer.id}
+                                              className={`p-4 rounded-2xl border transition-all shadow-xs ${isDue ? 'bg-gradient-to-br from-rose-50/40 via-white to-white border-rose-200' : 'bg-white border-[#DCE9E3]'
+                                                }`}
+                                            >
+                                              {/* Card Header: Avatar + Name + Contact + Due Badge */}
+                                              <div className="flex items-start justify-between gap-3">
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200 shadow-2xs' : 'bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs'
+                                                    }`}>
+                                                    {cleanName.charAt(0) || 'C'}
+                                                  </div>
+                                                  <div className="min-w-0">
+                                                    <span className="font-black text-sm text-[#283B3D] truncate block">
+                                                      {cleanName}
+                                                    </span>
+                                                    {customer.customerPhone && customer.customerPhone !== 'Offline' ? (
+                                                      <a
+                                                        href={`tel:${customer.customerPhone}`}
+                                                        className="text-[11px] text-[#176B65] font-bold hover:underline inline-flex items-center gap-1 mt-0.5"
+                                                      >
+                                                        <PhoneCall className="w-2.5 h-2.5 text-emerald-600" />
+                                                        <span>+91 {customer.customerPhone}</span>
+                                                      </a>
+                                                    ) : (
+                                                      <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
+                                                        Walk-in / No Phone
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                </div>
+
+                                                {/* Pending Balance Badge */}
+                                                <div className="text-right shrink-0">
+                                                  <div className={`font-token font-bold text-base leading-tight ${isDue ? 'text-rose-700' : 'text-emerald-700'}`}>
+                                                    ₹{(customer.totalPending || 0).toLocaleString('en-IN')}
+                                                  </div>
+                                                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block mt-0.5 ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200/60' : 'bg-emerald-100 text-emerald-800 border border-emerald-200/60'
+                                                    }`}>
+                                                    {isDue ? 'Outstanding Due' : 'Cleared ✓'}
+                                                  </span>
+                                                </div>
+                                              </div>
+
+                                              {/* Middle Strip: Service / Reason + Tx count */}
+                                              <div className="mt-3 pt-2.5 border-t border-[#DCE9E3]/70 flex items-center justify-between text-[11px] gap-2">
+                                                <span className="text-slate-600 font-medium truncate flex-1">
+                                                  <strong className="text-[#283B3D]">Last: </strong>
+                                                  {serviceNote || 'Service on credit'}
+                                                </span>
+                                                <span className="text-slate-400 font-semibold text-[10px] shrink-0">
+                                                  {customer.lastUpdated ? new Date(customer.lastUpdated).toLocaleDateString('en-IN') : 'Recent'} • {customer.transactions?.length || 1} entries
+                                                </span>
+                                              </div>
+
+                                              {/* Mobile Action Buttons (2x2 Grid) */}
+                                              <div className="grid grid-cols-2 gap-2 pt-3">
+                                                {isDue ? (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleOpenKhataEntryModal(customer, 'PAYMENT')}
+                                                    className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-1.5"
+                                                  >
+                                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                                    <span>Jama (Pay)</span>
+                                                  </button>
+                                                ) : (
+                                                  <button
+                                                    type="button"
+                                                    disabled
+                                                    className="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"
+                                                  >
+                                                    <span>No Balance ✓</span>
+                                                  </button>
+                                                )}
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleOpenKhataEntryModal(customer, 'CREDIT')}
+                                                  className="py-2.5 px-3 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1.5"
+                                                >
+                                                  <Plus className="w-3.5 h-3.5 text-[#176B65]" />
+                                                  <span>+ Udhaar</span>
+                                                </button>
+
+                                                {isDue && customer.customerPhone && customer.customerPhone !== 'Offline' ? (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleSendWhatsAppKhataReminder(customer)}
+                                                    className="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs transition-all cursor-pointer active:scale-95 shadow-xs flex items-center justify-center gap-1.5"
+                                                  >
+                                                    <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                                                    <span>Remind WA</span>
+                                                  </button>
+                                                ) : (
+                                                  <a
+                                                    href={customer.customerPhone && customer.customerPhone !== 'Offline' ? `tel:${customer.customerPhone}` : '#'}
+                                                    className={`py-2.5 px-3 rounded-xl border border-[#DCE9E3] font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${customer.customerPhone && customer.customerPhone !== 'Offline'
+                                                      ? 'bg-white hover:bg-slate-50 text-[#283B3D] cursor-pointer'
+                                                      : 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                                                      }`}
+                                                  >
+                                                    <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
+                                                    <span>Call Customer</span>
+                                                  </a>
+                                                )}
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setStatementCustomer(customer);
+                                                    setStatementModalOpen(true);
+                                                  }}
+                                                  className="py-2.5 px-3 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-95"
+                                                >
+                                                  <History className="w-3.5 h-3.5 text-[#176B65]" />
+                                                  <span>Passbook</span>
+                                                </button>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+
+                                      {/* DESKTOP VIEW (>= md): Full Wide Table */}
+                                      <div className="hidden md:block overflow-x-auto">
+                                        <table className="w-full text-left border-collapse">
+                                          <thead>
+                                            <tr className="border-b border-[#DCE9E3] text-[10px] uppercase font-black text-slate-400 tracking-wider">
+                                              <th className="py-3 px-3">Customer</th>
+                                              <th className="py-3 px-3">Contact</th>
+                                              <th className="py-3 px-3">Pending Udhaar</th>
+                                              <th className="py-3 px-3">Last Activity</th>
+                                              <th className="py-3 px-3 text-right">Actions</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody className="divide-y divide-[#DCE9E3]/70 text-xs">
+                                            {filteredKhata.map((customer) => {
+                                              const isDue = (customer.totalPending || 0) > 0;
+                                              const lastTx = customer.transactions && customer.transactions[0];
+
+                                              let cleanName = (customer.customerName || 'Customer').trim();
+                                              let serviceNote = (lastTx?.serviceOrReason || '').trim();
+                                              if (cleanName.includes('(')) {
+                                                const match = cleanName.match(/^(.*?)\s*\((.*)\)$/);
+                                                if (match) {
+                                                  cleanName = match[1].trim();
+                                                  if (!serviceNote) serviceNote = match[2].trim();
+                                                }
+                                              }
+
+                                              return (
+                                                <tr key={customer.id} className="hover:bg-[#F3F1E9]/40 transition-colors">
+                                                  {/* Customer Name */}
+                                                  <td className="py-3.5 px-3">
+                                                    <div className="flex items-center gap-2.5">
+                                                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                                        }`}>
+                                                        {cleanName.charAt(0) || 'C'}
+                                                      </div>
+                                                      <div>
+                                                        <span className="font-black text-[#283B3D] block">{cleanName}</span>
+                                                        <span className="text-[10px] text-slate-400 font-semibold">
+                                                          {customer.transactions?.length || 1} transactions
+                                                        </span>
+                                                      </div>
+                                                    </div>
+                                                  </td>
+
+                                                  {/* Contact */}
+                                                  <td className="py-3.5 px-3">
+                                                    <span className="font-semibold text-slate-600 block">
+                                                      {customer.customerPhone && customer.customerPhone !== 'Offline'
+                                                        ? `+91 ${customer.customerPhone}`
+                                                        : 'Walk-in / No Phone'
+                                                      }
+                                                    </span>
+                                                  </td>
+
+                                                  {/* Pending Udhaar */}
+                                                  <td className="py-3.5 px-3">
+                                                    <div className="flex items-center gap-2">
+                                                      <span className={`font-token font-bold text-sm ${isDue ? 'text-rose-700' : 'text-emerald-700'}`}>
+                                                        ₹{(customer.totalPending || 0).toLocaleString('en-IN')}
+                                                      </span>
+                                                      <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full whitespace-nowrap ${isDue ? 'bg-rose-100 text-rose-800 border border-rose-200/60' : 'bg-emerald-100 text-emerald-800 border border-emerald-200/60'
+                                                        }`}>
+                                                        {isDue ? 'Outstanding Due' : 'Cleared ✓'}
+                                                      </span>
+                                                    </div>
+                                                  </td>
+
+                                                  {/* Last Activity */}
+                                                  <td className="py-3.5 px-3">
+                                                    <div className="space-y-0.5 max-w-[220px]">
+                                                      <span className="text-[11px] font-bold text-[#283B3D] block line-clamp-1">
+                                                        {serviceNote || 'Account opened'}
+                                                      </span>
+                                                      <span className="text-[10px] text-slate-400 font-semibold block">
+                                                        {customer.lastUpdated ? new Date(customer.lastUpdated).toLocaleDateString('en-IN') : 'Recent'}
+                                                      </span>
+                                                    </div>
+                                                  </td>
+
+                                                  {/* Actions */}
+                                                  <td className="py-3.5 px-3 text-right">
+                                                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                                      {/* Jama (Receive Payment) */}
+                                                      {isDue && (
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => handleOpenKhataEntryModal(customer, 'PAYMENT')}
+                                                          className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold text-[11px] transition-all cursor-pointer shadow-2xs active:scale-95 flex items-center gap-1"
+                                                          title="Receive payment from customer (Jama)"
+                                                        >
+                                                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                                          <span>Jama</span>
+                                                        </button>
+                                                      )}
+
+                                                      {/* Add Udhaar */}
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => handleOpenKhataEntryModal(customer, 'CREDIT')}
+                                                        className="px-2.5 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#283B3D] font-bold text-[11px] transition-all cursor-pointer active:scale-95 flex items-center gap-1"
+                                                        title="Add manual credit / udhaar entry"
+                                                      >
+                                                        <Plus className="w-3.5 h-3.5 text-[#176B65]" />
+                                                        <span>+ Udhaar</span>
+                                                      </button>
+
+                                                      {/* WhatsApp Reminder */}
+                                                      {isDue && customer.customerPhone && customer.customerPhone !== 'Offline' && (
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => handleSendWhatsAppKhataReminder(customer)}
+                                                          className="px-2.5 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-[11px] transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
+                                                          title="Send polite WhatsApp payment reminder"
+                                                        >
+                                                          <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                                                          <span>Remind</span>
+                                                        </button>
+                                                      )}
+
+                                                      {/* Statement / Passbook */}
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                          setStatementCustomer(customer);
+                                                          setStatementModalOpen(true);
+                                                        }}
+                                                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] text-[#283B3D] font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1 shadow-2xs active:scale-95"
+                                                        title="View complete Khata statement passbook"
+                                                      >
+                                                        <History className="w-3.5 h-3.5 text-[#176B65]" />
+                                                        <span>Passbook</span>
+                                                      </button>
+                                                    </div>
+                                                  </td>
+                                                </tr>
+                                              );
+                                            })}
+                                          </tbody>
+                                        </table>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="py-12 text-center space-y-3">
+                                      <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
+                                      <div className="space-y-1">
+                                        <h4 className="font-bold text-sm text-[#283B3D]">No Customer Khata Accounts Found</h4>
+                                        <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                                          {khataSearch
+                                            ? `No customers match "${khataSearch}". Try searching with another name or phone number.`
+                                            : "Start recording customer udhaar and payments to maintain your digital Khata."
+                                          }
+                                        </p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setNewCustomerKhataModalOpen(true)}
+                                        className="px-4 py-2 rounded-xl bg-[#176B65] text-white text-xs font-bold hover:bg-[#125550] transition-colors cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                                      >
+                                        <Plus className="w-4 h-4" />
+                                        <span>Register First Khata Customer</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </motion.div>
+                            );
+                          })()}
+
+                          {/* ========================================================= */}
+                          {/* TAB 3: SHOP PROFILE & OPERATING HOURS EDITOR (BRD FR-602) */}
+                          {/* ========================================================= */}
+                          {activeTab === 'PROFILE' && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 15 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="space-y-6"
+                            >
+                              {/* Hero Profile Summary Card */}
+                              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCE9E3] pb-6">
+                                  <div className="flex items-center gap-4">
+                                    <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-[#F3F1E9] flex items-center justify-center font-black text-2xl shadow-md border-2 border-[#176B65]">
+                                      {activeShop?.name?.charAt(0) || 'A'}
+                                    </div>
+                                    <div>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <h2 className="text-xl sm:text-2xl font-black text-[#283B3D]">
+                                          {activeShop?.name || 'Local Merchant Shop'}
+                                        </h2>
+                                        <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                          Verified Shopkeeper
+                                        </span>
+                                      </div>
+                                      <p className="text-xs text-[#283B3D]/70 font-semibold mt-1 flex items-center gap-2">
+                                        <MapPin className="w-3.5 h-3.5 text-[#176B65]" />
+                                        <span>{activeShop?.zone || 'Hazratganj Main Market'}</span>
+                                        <span>•</span>
+                                        <span className="font-bold text-[#176B65]">{activeShop?.categoryName || 'General Store'}</span>
+                                        <span>•</span>
+                                        <span>Owner: {activeShop?.ownerName || 'Merchant'}</span>
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <span className={`px-3 py-1.5 rounded-2xl text-xs font-black flex items-center gap-1.5 ${shopStatus === 'OPEN'
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : shopStatus === 'PAUSED'
+                                        ? 'bg-amber-100 text-amber-800 border border-amber-200 animate-pulse'
+                                        : 'bg-rose-100 text-rose-800 border border-rose-200'
+                                      }`}>
+                                      <span className={`w-2 h-2 rounded-full ${shopStatus === 'OPEN' ? 'bg-emerald-600' : shopStatus === 'PAUSED' ? 'bg-amber-600' : 'bg-rose-600'
+                                        }`} />
+                                      <span>Currently {shopStatus}</span>
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Quick Metrics Bar */}
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                                  <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
+                                      <Clock className="w-3 h-3 text-[#176B65]" />
+                                      <span>Daily Timings</span>
+                                    </span>
+                                    <div className="text-sm sm:text-base font-black text-[#283B3D]">
+                                      {activeShop?.openingHours || '10:00 AM - 08:30 PM'}
+                                    </div>
+                                    <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Customer Open Window</span>
+                                  </div>
+
+                                  <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
+                                      <CalendarDays className="w-3 h-3 text-amber-700" />
+                                      <span>Weekly Off</span>
+                                    </span>
+                                    <div className="text-sm sm:text-base font-black text-[#283B3D]">
+                                      {activeShop?.weeklyOff && activeShop.weeklyOff !== 'None' ? `${activeShop.weeklyOff} Closed` : 'Open 7 Days'}
+                                    </div>
+                                    <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Official Holiday</span>
+                                  </div>
+
+                                  <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider flex items-center gap-1">
+                                      <PhoneCall className="w-3 h-3 text-emerald-700" />
+                                      <span>Support Line</span>
+                                    </span>
+                                    <div className="text-sm sm:text-base font-black text-[#283B3D]">
+                                      +91 {activeShop?.phone || '9876543210'}
+                                    </div>
+                                    <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Customer WhatsApp</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Success Feedback Alert */}
+                              {profileSavedFeedback && (
+                                <motion.div
+                                  initial={{ opacity: 0, y: -10 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex items-center gap-3 shadow-sm"
                                 >
-                                  ✕
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                                  <div className="text-xs font-bold">
+                                    Shop profile, operating hours, and service pace updated successfully! All active customer pass screens are synced.
+                                  </div>
+                                </motion.div>
+                              )}
 
-                        {/* Optional Freeform Service Note (when not using Rate Card chips) */}
-                        {activeRateCards.length === 0 && activeWalkinList.length === 0 && (
-                          <input
-                            type="text"
-                            placeholder="Service Note (Optional, e.g. Haircut, Checkup)"
-                            value={walkinService}
-                            onChange={(e) => setWalkinService(e.target.value)}
-                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                          />
-                        )}
-                      </div>
-                    );
-                  })()}
-                </div>
+                              {/* Settings Editor Form */}
+                              <form onSubmit={handleSaveShopProfile} className="space-y-6">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                <button
-                  type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                >
-                  <Ticket className="w-4 h-4 text-[#F2A15A]" />
-                  <span>
-                    {walkinGroupSize > 1
-                      ? `Generate ${walkinGroupSize} Consecutive Tokens (1 to ${walkinGroupSize})`
-                      : `Generate Token & Add to Line`
-                    }
-                  </span>
-                </button>
-              </form>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                                  {/* PANEL 1: SHOP IDENTITY & CONTACTS */}
+                                  <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
+                                    <div className="flex items-center gap-2.5 border-b border-[#DCE9E3] pb-3">
+                                      <div className="w-8 h-8 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center">
+                                        <Building className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <h3 className="text-sm font-black text-[#283B3D]">Shop Identity & Details</h3>
+                                        <p className="text-[11px] text-[#283B3D]/60 font-semibold">Basic business listing and customer contact</p>
+                                      </div>
+                                    </div>
 
-      {/* ========================================================= */}
-      {/* MODAL 2: PRINTABLE COUNTER QR CODE STANDEE (BRD FR-605)   */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {qrModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
-                    <QrCode className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Shop QR Code Generator</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setQrModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+                                    <div className="space-y-3">
+                                      <div className="space-y-1">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Shop / Counter Name <span className="text-rose-500">*</span>
+                                        </label>
+                                        <input
+                                          type="text"
+                                          required
+                                          value={editShopName}
+                                          onChange={(e) => setEditShopName(e.target.value)}
+                                          placeholder="e.g. Royal Salon & Grooming"
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
 
-            <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl shadow-xs border border-[#DCE9E3] overflow-hidden">
-                {/* Body: 2 Columns */}
-                <div className="grid grid-cols-1 md:grid-cols-12 p-5 sm:p-6 gap-6">
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Owner / Manager Name
+                                          </label>
+                                          <input
+                                            type="text"
+                                            value={editOwnerName}
+                                            onChange={(e) => setEditOwnerName(e.target.value)}
+                                            placeholder="e.g. Noor Mohammad"
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
 
-                {/* Left Column: Standee Controls & Options */}
-                <div className="md:col-span-5 space-y-4">
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Business Category
+                                          </label>
+                                          <select
+                                            value={editCategory}
+                                            onChange={(e) => setEditCategory(e.target.value)}
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          >
+                                            <option value="Barber & Men's Salon">✂️ Barber & Men's Salon</option>
+                                            <option value="Beauty Parlour & Women's Spa">💇‍♀️ Beauty Parlour & Spa</option>
+                                            <option value="Doctor Clinic & Healthcare">🩺 Doctor Clinic & Healthcare</option>
+                                            <option value="Food Stall & Chaat Corner">🍲 Food Stall & Chaat Corner</option>
+                                            <option value="Mobile & Electronics Repair">📱 Mobile & Electronics Repair</option>
+                                            <option value="Kirana & Daily Grocery">🛒 Kirana & Daily Grocery</option>
+                                            <option value="Boutique & Custom Tailoring">🧵 Boutique & Custom Tailoring</option>
+                                            <option value="CSC & Jan Seva Kendra">🏛️ CSC & Jan Seva Kendra</option>
+                                            <option value="General Store">🏪 General Retail Store</option>
+                                          </select>
+                                        </div>
+                                      </div>
 
-                  {/* Theme Selector */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-[#283B3D] block">1. Color Theme:</label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { id: 'EMERALD', label: 'Emerald Luxe', dot: 'bg-[#176B65]' },
-                        { id: 'MIDNIGHT', label: 'Midnight', dot: 'bg-[#283B3D]' },
-                        { id: 'MINIMAL', label: 'Ink-Saver (B&W)', dot: 'bg-slate-900' }
-                      ].map((thm) => (
-                        <button
-                          key={thm.id}
-                          type="button"
-                          onClick={() => setStandeeTheme(thm.id)}
-                          className={`p-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${standeeTheme === thm.id
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          <span className={`w-2.5 h-2.5 rounded-full ${thm.dot} border border-white`} />
-                          <span>{thm.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Primary WhatsApp / Phone <span className="text-rose-500">*</span>
+                                          </label>
+                                          <div className="flex items-center bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus-within:border-[#176B65]">
+                                            <span className="text-slate-400 mr-1.5">+91</span>
+                                            <input
+                                              type="tel"
+                                              maxLength={10}
+                                              required
+                                              value={editPhone}
+                                              onChange={(e) => setEditPhone(e.target.value.replace(/\D/g, ''))}
+                                              placeholder="9876543210"
+                                              className="w-full bg-transparent font-bold focus:outline-none text-[#283B3D]"
+                                            />
+                                          </div>
+                                        </div>
 
-                  {/* Custom English Tagline */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#283B3D] block">2. Customer Notice Headline:</label>
-                    <input
-                      type="text"
-                      value={standeeTagline}
-                      onChange={(e) => setStandeeTagline(e.target.value)}
-                      placeholder="Skip the waiting line. Scan QR & relax..."
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            City / Area
+                                          </label>
+                                          <input
+                                            type="text"
+                                            value={editZone}
+                                            onChange={(e) => setEditZone(e.target.value)}
+                                            placeholder="e.g. Deoria, Gurugram, New Delhi"
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+                                      </div>
 
-                  {/* Toggle Options */}
-                  <div className="space-y-2.5 p-3.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#283B3D]">Show Timings & Weekly Off</span>
-                      <input
-                        type="checkbox"
-                        checked={showStandeeHours}
-                        onChange={(e) => setShowStandeeHours(e.target.checked)}
-                        className="w-4 h-4 accent-[#176B65] cursor-pointer"
-                      />
-                    </div>
+                                      <div className="space-y-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Shop Address &amp; Landmark
+                                          </label>
+                                          <button
+                                            type="button"
+                                            onClick={async () => {
+                                              try {
+                                                const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
+                                                const coords = await getCurrentGpsPosition();
+                                                const rev = await reverseGeocode(coords.lat, coords.lng);
+                                                if (rev.city || rev.locality) setEditZone(rev.city || rev.locality);
+                                                if (rev.fullAddress) setEditAddress(rev.fullAddress);
+                                              } catch (err) {
+                                                alert(err?.message || 'Unable to detect GPS location.');
+                                              }
+                                            }}
+                                            className="text-[11px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
+                                          >
+                                            <MapPin className="w-3 h-3" />
+                                            <span>Use Live GPS</span>
+                                          </button>
+                                        </div>
+                                        <textarea
+                                          rows={2}
+                                          value={editAddress}
+                                          onChange={(e) => setEditAddress(e.target.value)}
+                                          placeholder="Shop No., Market / Road, City, State, Pincode"
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
 
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#283B3D]">Show Free Wi-Fi Details</span>
-                      <input
-                        type="checkbox"
-                        checked={showStandeeWifi}
-                        onChange={(e) => setShowStandeeWifi(e.target.checked)}
-                        className="w-4 h-4 accent-[#176B65] cursor-pointer"
-                      />
-                    </div>
+                                  {/* PANEL 2: TIMINGS & OPERATING SCHEDULE (BRD FR-602) */}
+                                  <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
+                                    <div className="flex items-center gap-2.5 border-b border-[#DCE9E3] pb-3">
+                                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                                        <Clock className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <h3 className="text-sm font-black text-[#283B3D]">Operating Hours & Schedule</h3>
+                                        <p className="text-[11px] text-[#283B3D]/60 font-semibold">Opening hours, weekly off day and rest periods</p>
+                                      </div>
+                                    </div>
 
-                    {showStandeeWifi && (
-                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE9E3]">
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-500">Wi-Fi Name (SSID):</label>
-                          <input
-                            type="text"
-                            value={standeeWifiName}
-                            onChange={(e) => setStandeeWifiName(e.target.value)}
-                            placeholder="e.g. RoyalGuest"
-                            className="w-full bg-white border border-[#DCE9E3] rounded-lg px-2 py-1 text-xs font-semibold text-[#283B3D] focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-500">Password:</label>
-                          <input
-                            type="text"
-                            value={standeeWifiPass}
-                            onChange={(e) => setStandeeWifiPass(e.target.value)}
-                            placeholder="e.g. royal1234"
-                            className="w-full bg-white border border-[#DCE9E3] rounded-lg px-2 py-1 text-xs font-semibold text-[#283B3D] focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                                    <div className="space-y-4">
+                                      {/* Daily Opening & Closing Hours */}
+                                      <div className="grid grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Daily Opening Time
+                                          </label>
+                                          <select
+                                            value={editOpenTime}
+                                            onChange={(e) => setEditOpenTime(e.target.value)}
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          >
+                                            <option value="08:00 AM">08:00 AM</option>
+                                            <option value="08:30 AM">08:30 AM</option>
+                                            <option value="09:00 AM">09:00 AM</option>
+                                            <option value="09:30 AM">09:30 AM</option>
+                                            <option value="10:00 AM">10:00 AM</option>
+                                            <option value="10:30 AM">10:30 AM</option>
+                                            <option value="11:00 AM">11:00 AM</option>
+                                          </select>
+                                        </div>
 
-                  {/* Action Buttons */}
-                  <div className="pt-2 space-y-2">
-                    <button
-                      type="button"
-                      onClick={handlePrintStandee}
-                      className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                    >
-                      <Printer className="w-4 h-4 text-[#F2A15A]" />
-                      <span>Print Standee Now</span>
-                    </button>
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Daily Closing Time
+                                          </label>
+                                          <select
+                                            value={editCloseTime}
+                                            onChange={(e) => setEditCloseTime(e.target.value)}
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          >
+                                            <option value="06:00 PM">06:00 PM</option>
+                                            <option value="07:00 PM">07:00 PM</option>
+                                            <option value="08:00 PM">08:00 PM</option>
+                                            <option value="08:30 PM">08:30 PM</option>
+                                            <option value="09:00 PM">09:00 PM</option>
+                                            <option value="09:30 PM">09:30 PM</option>
+                                            <option value="10:00 PM">10:00 PM</option>
+                                            <option value="11:00 PM">11:00 PM</option>
+                                          </select>
+                                        </div>
+                                      </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={handleDownloadQrPng}
-                        disabled={isDownloadingStandee}
-                        className="py-2.5 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/30 text-xs font-bold text-[#283B3D] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
-                      >
-                        <Download className={`w-3.5 h-3.5 text-[#176B65] ${isDownloadingStandee ? 'animate-bounce' : ''}`} />
-                        <span>{isDownloadingStandee ? 'Generating...' : 'Download Poster'}</span>
-                      </button>
+                                      {/* Weekly Off Day Selector */}
+                                      <div className="space-y-1.5">
+                                        <label className="block text-xs font-bold text-[#283B3D] uppercase tracking-wider">
+                                          Weekly Off Day (Closed Day)
+                                        </label>
+                                        <div className="grid grid-cols-4 sm:grid-cols-4 gap-1.5">
+                                          {['None', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day) => (
+                                            <button
+                                              key={day}
+                                              type="button"
+                                              onClick={() => setEditWeeklyOff(day)}
+                                              className={`py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${editWeeklyOff === day
+                                                ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                                                }`}
+                                            >
+                                              {day === 'None' ? 'Open 7 Days' : day.slice(0, 3)}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
 
-                      <button
-                        type="button"
-                        onClick={handleCopyBookingLink}
-                        className="py-2.5 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/30 text-xs font-bold text-[#283B3D] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
-                      >
-                        {standeeCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-[#176B65]" />}
-                        <span>{standeeCopied ? 'Copied!' : 'Copy Link'}</span>
-                      </button>
-                    </div>
+                                      {/* Afternoon / Lunch Break Window */}
+                                      <div className="space-y-1">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Afternoon Break Window (Optional)
+                                        </label>
+                                        <input
+                                          type="text"
+                                          value={editLunchBreak}
+                                          onChange={(e) => setEditLunchBreak(e.target.value)}
+                                          placeholder="e.g. 02:00 PM - 03:00 PM (or leave empty)"
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                        <span className="text-[10px] text-[#283B3D]/60 font-medium block">
+                                          Shown on customer pass so they know not to visit during lunch
+                                        </span>
+                                      </div>
 
-                    <p className="text-[10px] text-slate-400 font-semibold text-center pt-1">
-                      💡 Tip: Select &ldquo;Save as PDF&rdquo; in the print dialog to download a high-res PDF poster for laminating!
-                    </p>
-                  </div>
-                </div>
+                                      {/* Summary Preview */}
+                                      <div className="p-3 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 font-semibold flex items-center justify-between">
+                                        <span>Active Schedule:</span>
+                                        <strong className="text-amber-800">
+                                          {editOpenTime} – {editCloseTime} ({editWeeklyOff === 'None' ? '7 Days' : `${editWeeklyOff} Off`})
+                                        </strong>
+                                      </div>
 
-                {/* Right Column: Live Printable Standee Card */}
-                <div className="md:col-span-7 flex flex-col items-center justify-center bg-slate-100/70 p-4 sm:p-6 rounded-3xl border border-[#DCE9E3]">
+                                      {/* WhatsApp Alerts Toggle */}
+                                      <div className="flex items-center justify-between p-3 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3]">
+                                        <div>
+                                          <span className="text-xs font-black text-[#283B3D] block">WhatsApp Alerts</span>
+                                          <span className="text-[10px] text-[#283B3D]/60 font-semibold">Notify when 2 turns remain</span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditEnableWhatsapp(!editEnableWhatsapp)}
+                                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${editEnableWhatsapp ? 'bg-[#176B65]' : 'bg-slate-300'
+                                            }`}
+                                        >
+                                          <span
+                                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${editEnableWhatsapp ? 'translate-x-5' : 'translate-x-0'
+                                              }`}
+                                          />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
 
-                  {/* Standee Container (Targeted by @media print) */}
-                  <div
-                    id="printable-standee-card"
-                    className={`w-full max-w-sm rounded-3xl p-6 sm:p-7 shadow-xl border-2 transition-all flex flex-col justify-between text-center relative overflow-hidden bg-white ${standeeTheme === 'MIDNIGHT'
-                      ? 'border-[#283B3D]'
-                      : standeeTheme === 'MINIMAL'
-                        ? 'border-slate-800'
-                        : 'border-[#176B65]'
-                      }`}
-                  >
-                    {/* Top Standee Header Strip */}
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-center gap-2">
-                        <OfficialBrandLogo height={32} animate={false} />
-                      </div>
+                                <div className="flex justify-end">
+                                  <button
+                                    type="submit"
+                                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                  >
+                                    <Save className="w-4 h-4 text-emerald-300" />
+                                    <span>Save Shop Profile & Timings</span>
+                                  </button>
+                                </div>
+                              </form>
+                            </motion.div>
+                          )}
 
-                      <div className="space-y-0.5">
-                        <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full inline-block ${standeeTheme === 'MIDNIGHT'
-                          ? 'bg-[#283B3D] text-white'
-                          : standeeTheme === 'MINIMAL'
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-[#176B65] text-white'
-                          }`}>
-                          Official Digital Queue Partner
-                        </span>
-                        <h2 className="text-xl font-black text-[#283B3D] tracking-tight line-clamp-1 pt-1">
-                          {activeShop?.name || 'Partner Store'}
-                        </h2>
-                        <p className="text-[11px] text-[#283B3D]/70 font-bold line-clamp-1">
-                          {activeShop?.categoryName || 'Service Counter'} • {activeShop?.address || 'Address not set'}
-                        </p>
-                      </div>
-                    </div>
+                          {/* ========================================================= */}
+                          {/* TAB 4: CUSTOMER REVIEWS & RATINGS CONSOLE (BRD FR-1105)   */}
+                          {/* ========================================================= */}
+                          {activeTab === 'REVIEWS' && (() => {
+                            const filteredReviews = reviewsList.filter(r => {
+                              if (reviewFilterRating === 5 && r.rating !== 5) return false;
+                              if (reviewFilterRating === 4 && r.rating !== 4) return false;
+                              if (reviewFilterRating === 3 && r.rating !== 3) return false;
+                              if (reviewFilterRating === 'LOW' && r.rating > 3) return false;
+                              if (reviewFilterRating === 'AWAITING_REPLY' && r.merchantReply) return false;
 
-                    {/* QR Code Center Frame */}
-                    <div className="my-4 py-2">
-                      <div className={`p-4 rounded-3xl mx-auto shadow-md border-2 inline-block bg-white ${standeeTheme === 'MIDNIGHT'
-                        ? 'border-[#283B3D]'
-                        : standeeTheme === 'MINIMAL'
-                          ? 'border-slate-800'
-                          : 'border-[#176B65]'
-                        }`}>
-                        {standeeQrUrl ? (
-                          <img
-                            src={standeeQrUrl}
-                            alt="Scan to join queue"
-                            className="w-48 h-48 mx-auto object-contain block"
-                          />
-                        ) : (
-                          <div className="w-48 h-48 flex items-center justify-center text-slate-400">
-                            <QrCode className="w-32 h-32 animate-pulse" />
-                          </div>
-                        )}
-                        <div className="text-[10px] font-black uppercase tracking-wider text-[#176B65] mt-1 pt-1 border-t border-[#DCE9E3]">
-                          ⚡ SCAN TO TAKE PASS
-                        </div>
-                      </div>
+                              if (reviewSearchQuery.trim()) {
+                                const q = reviewSearchQuery.toLowerCase();
+                                const matchName = (r.customerName || '').toLowerCase().includes(q);
+                                const matchToken = (r.tokenNumber || '').toLowerCase().includes(q);
+                                const matchComment = (r.comment || '').toLowerCase().includes(q);
+                                const matchService = (r.serviceName || '').toLowerCase().includes(q);
+                                return matchName || matchToken || matchComment || matchService;
+                              }
+                              return true;
+                            });
 
-                      {/* Compatible Scanner Apps */}
-                      <p className="text-[10px] font-bold text-slate-500 mt-2">
-                        Scan with Phone Camera, Paytm, PhonePe, GPay or WhatsApp
-                      </p>
-                    </div>
+                            const pendingRepliesCount = reviewsList.filter(r => !r.merchantReply).length;
 
-                    {/* Catchy English Headline & Notice */}
-                    <div className="space-y-1 bg-[#F3F1E9]/80 p-3 rounded-2xl border border-[#DCE9E3]">
-                      <h4 className="text-xs font-black text-[#176B65] uppercase tracking-wide">
-                        Don&apos;t Wait in Line, Take Your Digital Token!
-                      </h4>
-                      <p className="text-[11px] text-[#283B3D] font-semibold leading-snug">
-                        {standeeTagline || 'Skip the waiting line. Scan QR & relax until your turn is called!'}
-                      </p>
-                    </div>
+                            return (
+                              <motion.div
+                                initial={{ opacity: 0, y: 15 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="space-y-6"
+                              >
+                                {/* OVERVIEW SCORE & DISTRIBUTION CARD */}
+                                <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
+                                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[#DCE9E3] pb-6">
 
-                    {/* 3 Simple Visual Steps */}
-                    <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold pt-3">
-                      <div className="p-2 rounded-xl bg-white border border-[#DCE9E3] shadow-2xs">
-                        <div className="text-sm mb-0.5">📸</div>
-                        <div className="font-black text-[#283B3D]">1. Scan QR</div>
-                        <div className="text-[9px] text-slate-500">Camera / UPI</div>
-                      </div>
-                      <div className="p-2 rounded-xl bg-white border border-[#DCE9E3] shadow-2xs">
-                        <div className="text-sm mb-0.5">🎫</div>
-                        <div className="font-black text-[#283B3D]">2. Get Token</div>
-                        <div className="text-[9px] text-slate-500">On your phone</div>
-                      </div>
-                      <div className="p-2 rounded-xl bg-white border border-[#DCE9E3] shadow-2xs">
-                        <div className="text-sm mb-0.5">🔔</div>
-                        <div className="font-black text-[#283B3D]">3. Relax</div>
-                        <div className="text-[9px] text-slate-500">Walk up on turn</div>
-                      </div>
-                    </div>
+                                    {/* Score & Stars */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                                      <div className="flex sm:block items-center justify-between gap-3 p-3.5 sm:p-4 bg-gradient-to-br from-amber-50 to-orange-50/60 rounded-2xl sm:rounded-3xl border border-amber-200/80 shrink-0 sm:min-w-[120px] sm:text-center">
+                                        <div className="flex items-center sm:block gap-3">
+                                          <span className="text-3xl sm:text-5xl font-token font-black text-amber-900 block leading-none">
+                                            {avgRating}
+                                          </span>
+                                          <div className="flex items-center sm:justify-center gap-0.5 sm:my-1.5">
+                                            {[1, 2, 3, 4, 5].map((s) => (
+                                              <Star
+                                                key={s}
+                                                className={`w-4 h-4 ${s <= Math.round(Number(avgRating))
+                                                  ? 'fill-amber-400 text-amber-500'
+                                                  : 'fill-slate-200 text-slate-300'
+                                                  }`}
+                                              />
+                                            ))}
+                                          </div>
+                                        </div>
+                                        <span className="text-[10px] uppercase font-bold text-amber-800 tracking-wider">
+                                          Overall Score
+                                        </span>
+                                      </div>
 
-                    {/* Footer Info Strip */}
-                    <div className="mt-4 pt-3 border-t border-[#DCE9E3] space-y-1 text-[10px] text-slate-600">
-                      {showStandeeHours && (
-                        <div className="flex items-center justify-between font-bold text-[#283B3D]">
-                          <span>⏰ Open: {activeShop?.openTime || '09:30 AM'} - {activeShop?.closeTime || '08:30 PM'}</span>
-                          <span>Off: {activeShop?.weeklyOff || 'None'}</span>
-                        </div>
-                      )}
+                                      <div className="space-y-2 min-w-0">
+                                        <h2 className="text-lg sm:text-2xl font-black text-[#283B3D]">
+                                          Customer Reviews
+                                        </h2>
+                                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                                          <span className="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl flex items-center gap-1 whitespace-nowrap">
+                                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{totalReviewsCount} {totalReviewsCount === 1 ? 'Review' : 'Reviews'}</span>
+                                          </span>
+                                          <span className="font-bold text-[#176B65] bg-[#DCE9E3]/50 border border-[#DCE9E3] px-2.5 py-1 rounded-xl flex items-center gap-1 whitespace-nowrap">
+                                            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{repliedCount} Replied</span>
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
 
-                      {showStandeeWifi && (standeeWifiName || standeeWifiPass) && (
-                        <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold text-[9px] flex items-center justify-between">
-                          <span>📶 Free Wi-Fi: {standeeWifiName || 'ShopGuest'}</span>
-                          <span>Password: {standeeWifiPass || '12345678'}</span>
-                        </div>
-                      )}
+                                    {/* Rating Distribution Breakdown */}
+                                    <div className="w-full lg:w-72 space-y-1.5 bg-[#F3F1E9]/50 p-4 rounded-2xl border border-[#DCE9E3]">
+                                      {ratingDistribution.map(({ stars, count, percent }) => (
+                                        <div key={stars} className="flex items-center gap-2 text-xs font-semibold text-[#283B3D]">
+                                          <span className="w-7 text-right shrink-0 flex items-center justify-end gap-0.5 text-xs font-bold">
+                                            {stars} <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                                          </span>
+                                          <div className="flex-1 h-2 bg-white rounded-full overflow-hidden border border-[#DCE9E3]">
+                                            <div
+                                              className="h-full bg-amber-400 rounded-full transition-all duration-500"
+                                              style={{ width: `${percent}%` }}
+                                            />
+                                          </div>
+                                          <span className="w-8 text-[11px] font-bold text-slate-500 text-right">{count}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
 
-                      <div className="text-[9px] text-slate-400 font-semibold pt-1">
-                        Powered by <strong>SkipQ</strong> • Hyperlocal Queue Network
-                      </div>
-                    </div>
+                                  {/* Customer Compliments / Sentiment Badges */}
+                                  {(() => {
+                                    const allTags = reviewsList.flatMap(r => r.tags || []);
+                                    const tagCounts = allTags.reduce((acc, t) => {
+                                      acc[t] = (acc[t] || 0) + 1;
+                                      return acc;
+                                    }, {});
+                                    const uniqueTags = Object.entries(tagCounts);
+                                    if (uniqueTags.length === 0) return null;
+                                    return (
+                                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">
+                                          Customer Praise:
+                                        </span>
+                                        {uniqueTags.map(([tag, count], idx) => (
+                                          <span key={idx} className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1">
+                                            <ThumbsUp className="w-3 h-3 text-emerald-600" />
+                                            <span>{tag} ({count})</span>
+                                          </span>
+                                        ))}
+                                      </div>
+                                    );
+                                  })()}
+                                </div>
 
-                  </div>
-                </div>
+                                {/* SEARCH & RATING FILTER BAR */}
+                                <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#DCE9E3] shadow-xs space-y-3">
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    {/* Search */}
+                                    <div className="relative flex-1">
+                                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                      <input
+                                        type="text"
+                                        value={reviewSearchQuery}
+                                        onChange={(e) => setReviewSearchQuery(e.target.value)}
+                                        placeholder="Search reviews..."
+                                        className="w-full pl-9 pr-4 py-2.5 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                      {reviewSearchQuery && (
+                                        <button
+                                          onClick={() => setReviewSearchQuery('')}
+                                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+                                        >
+                                          Clear
+                                        </button>
+                                      )}
+                                    </div>
 
-              </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                                    <div className="text-xs text-[#283B3D]/70 font-semibold shrink-0">
+                                      Showing <strong>{filteredReviews.length}</strong> of {totalReviewsCount} reviews
+                                    </div>
+                                  </div>
 
-      {/* Global Print Media Style for Crisp Vector Standee Output */}
-      <style jsx global>{`
+                                  {/* Filter Pills */}
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setReviewFilterRating('ALL')}
+                                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${reviewFilterRating === 'ALL'
+                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                        : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                                        }`}
+                                    >
+                                      All ({totalReviewsCount})
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setReviewFilterRating(5)}
+                                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 5
+                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                        : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                                        }`}
+                                    >
+                                      <span>5 ★</span>
+                                      <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating === 5).length})</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setReviewFilterRating(4)}
+                                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 4
+                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                        : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                                        }`}
+                                    >
+                                      <span>4 ★</span>
+                                      <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating === 4).length})</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setReviewFilterRating('LOW')}
+                                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 'LOW'
+                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                        : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                                        }`}
+                                    >
+                                      <span>3 ★ &amp; Below</span>
+                                      <span className="text-[10px] opacity-80">({reviewsList.filter(r => r.rating <= 3).length})</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setReviewFilterRating('AWAITING_REPLY')}
+                                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer border flex items-center gap-1 whitespace-nowrap ${reviewFilterRating === 'AWAITING_REPLY'
+                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                        : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                                        }`}
+                                    >
+                                      <span>Awaiting Reply</span>
+                                      <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${reviewFilterRating === 'AWAITING_REPLY' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+                                        }`}>
+                                        {pendingRepliesCount}
+                                      </span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* REVIEWS LIST (5 per page) */}
+                                {filteredReviews.length > 0 ? (() => {
+                                  const pageSize = 5;
+                                  const totalPages = Math.ceil(filteredReviews.length / pageSize) || 1;
+                                  const safePage = Math.min(Math.max(1, merchantReviewsPage), totalPages);
+                                  const startIdx = (safePage - 1) * pageSize;
+                                  const pagedReviews = filteredReviews.slice(startIdx, startIdx + pageSize);
+
+                                  return (
+                                    <div className="space-y-4">
+                                      {pagedReviews.map((rev) => (
+                                        <div
+                                          key={rev.id}
+                                          className={`bg-white rounded-3xl p-4 sm:p-6 border shadow-xs transition-all space-y-3.5 ${rev.flagged ? 'border-rose-200 bg-rose-50/20' : 'border-[#DCE9E3]'
+                                            }`}
+                                        >
+                                          {/* Header: Customer Name, Token Badge, Rating, Date */}
+                                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                                                {rev.customerName?.charAt(0) || 'C'}
+                                              </div>
+                                              <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                  <span className="font-black text-sm text-[#283B3D] truncate">{rev.customerName}</span>
+                                                  <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3] shrink-0">
+                                                    {formatTokenNum(rev.tokenNumber)}
+                                                  </span>
+                                                  {rev.verifiedVisit && (
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                                                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                                      <span>Verified Token Visit</span>
+                                                    </span>
+                                                  )}
+                                                  {rev.flagged && (
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 flex items-center gap-1 border border-rose-300">
+                                                      <Flag className="w-3 h-3 text-rose-600" />
+                                                      <span>Flagged for Admin Moderation</span>
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <span className="text-[11px] text-slate-400 font-medium block mt-0.5">
+                                                  {rev.serviceName || 'General Service'} • {rev.date}
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            {/* Stars */}
+                                            <div className="flex items-center gap-1">
+                                              {[1, 2, 3, 4, 5].map((s) => (
+                                                <Star
+                                                  key={s}
+                                                  className={`w-4 h-4 ${s <= rev.rating
+                                                    ? 'fill-amber-400 text-amber-500'
+                                                    : 'fill-slate-200 text-slate-300'
+                                                    }`}
+                                                />
+                                              ))}
+                                              <span className="text-xs font-black text-amber-900 ml-1">
+                                                {Number(rev.rating || 0).toFixed(1)}
+                                              </span>
+                                            </div>
+                                          </div>
+
+                                          {/* Customer Review Text */}
+                                          <p className="text-xs sm:text-sm text-[#283B3D] font-medium leading-relaxed">
+                                            &ldquo;{rev.comment}&rdquo;
+                                          </p>
+
+                                          {/* Tags */}
+                                          {rev.tags && rev.tags.length > 0 && (
+                                            <div className="flex flex-wrap gap-1.5">
+                                              {rev.tags.map((tag) => (
+                                                <span
+                                                  key={tag}
+                                                  className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F3F1E9] text-slate-600 border border-[#DCE9E3]"
+                                                >
+                                                  ✓ {tag}
+                                                </span>
+                                              ))}
+                                            </div>
+                                          )}
+
+                                          {/* Merchant Public Reply Box (BRD FR-1106) */}
+                                          {rev.merchantReply ? (
+                                            <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5 ml-2 sm:ml-4">
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-xs font-black text-emerald-900 flex items-center gap-1.5">
+                                                  <Store className="w-3.5 h-3.5 text-emerald-700" />
+                                                  <span>Response from {activeShop?.name || 'Shopkeeper'} (Owner)</span>
+                                                </span>
+                                                <span className="text-[10px] text-emerald-700 font-bold">
+                                                  {rev.merchantReplyDate || 'Recent'}
+                                                </span>
+                                              </div>
+                                              <p className="text-xs text-emerald-950 font-medium">
+                                                {rev.merchantReply}
+                                              </p>
+                                              <div className="pt-1 flex items-center justify-end">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setReplyingToReview(rev);
+                                                    setReplyText(rev.merchantReply || '');
+                                                    setReplyModalOpen(true);
+                                                  }}
+                                                  className="text-[11px] font-bold text-emerald-800 hover:text-emerald-900 underline cursor-pointer"
+                                                >
+                                                  Edit Reply
+                                                </button>
+                                              </div>
+                                            </div>
+                                          ) : (
+                                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#DCE9E3]/70 flex-wrap">
+                                              {!rev.flagged && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setFlaggingReview(rev);
+                                                    setFlagReason('Not a real customer visit');
+                                                    setFlagModalOpen(true);
+                                                  }}
+                                                  className="px-3 py-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                                                  title="Report suspicious or fake review"
+                                                >
+                                                  <Flag className="w-3.5 h-3.5 shrink-0" />
+                                                  <span>Report</span>
+                                                </button>
+                                              )}
+
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setReplyingToReview(rev);
+                                                  setReplyText('');
+                                                  setReplyModalOpen(true);
+                                                }}
+                                                className="px-4 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#135853] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 whitespace-nowrap shrink-0"
+                                              >
+                                                <Reply className="w-3.5 h-3.5 shrink-0" />
+                                                <span>Reply</span>
+                                              </button>
+                                            </div>
+                                          )}
+                                        </div>
+                                      ))}
+
+                                      {totalPages > 1 && (
+                                        <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                                          <span className="text-[11px] font-semibold text-slate-500">
+                                            Showing {startIdx + 1}–{Math.min(startIdx + pageSize, filteredReviews.length)} of {filteredReviews.length} (Page {safePage} of {totalPages})
+                                          </span>
+                                          <div className="flex items-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              disabled={safePage <= 1}
+                                              onClick={() => setMerchantReviewsPage(p => Math.max(1, p - 1))}
+                                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                            >
+                                              ◀ Prev
+                                            </button>
+                                            {Array.from({ length: totalPages }).map((_, i) => (
+                                              <button
+                                                key={i}
+                                                type="button"
+                                                onClick={() => setMerchantReviewsPage(i + 1)}
+                                                className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                                  ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                                  : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                                  }`}
+                                              >
+                                                {i + 1}
+                                              </button>
+                                            ))}
+                                            <button
+                                              type="button"
+                                              disabled={safePage >= totalPages}
+                                              onClick={() => setMerchantReviewsPage(p => Math.min(totalPages, p + 1))}
+                                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                            >
+                                              Next ▶
+                                            </button>
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })() : (
+                                  <div className="bg-white rounded-3xl p-12 text-center border border-[#DCE9E3] shadow-xs space-y-3">
+                                    <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                                      <Star className="w-6 h-6" />
+                                    </div>
+                                    <h4 className="text-base font-black text-[#283B3D]">No Reviews Found</h4>
+                                    <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                                      {reviewSearchQuery
+                                        ? `No reviews match "${reviewSearchQuery}". Try clearing search or selecting "All".`
+                                        : 'No customer reviews match your active filter.'}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReviewFilterRating('ALL');
+                                        setReviewSearchQuery('');
+                                      }}
+                                      className="px-4 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors cursor-pointer"
+                                    >
+                                      Reset Filters
+                                    </button>
+                                  </div>
+                                )}
+                              </motion.div>
+                            );
+                          })()}
+
+                          {/* ========================================================= */}
+                          {/* TAB 5: STAFF ATTENDANCE & MULTI-OPERATOR (BRD FR-711)   */}
+                          {/* ========================================================= */}
+                          {activeTab === 'STAFF' && (() => {
+                            const onDutyStaff = staffList.filter(s => s.status === 'ON_DUTY');
+                            const onBreakStaff = staffList.filter(s => s.status === 'ON_BREAK');
+                            const offDutyStaff = staffList.filter(s => s.status === 'OFF_DUTY');
+                            const totalServedAll = staffList.reduce((acc, s) => acc + (s.servedCountToday || 0), 0);
+                            const totalRevenueAll = staffList.reduce((acc, s) => acc + (s.revenueGeneratedToday || 0), 0);
+
+                            return (
+                              <motion.div
+                                initial={{ opacity: 0, y: 15 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="space-y-6"
+                              >
+                                {/* Feedback Alert */}
+                                {staffFeedbackMsg && (
+                                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between shadow-xs">
+                                    <span>{staffFeedbackMsg}</span>
+                                    <button onClick={() => setStaffFeedbackMsg('')} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                )}
+
+                                {/* KEY METRICS SUMMARY */}
+                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
+                                  <div className="urban-card rounded-2xl p-4 space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Total Staff</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
+                                      {staffList.length}
+                                    </div>
+                                    <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Registered Operators</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-emerald-50 to-white border-emerald-200">
+                                    <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">On Duty Now</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-emerald-700 flex items-center gap-1.5">
+                                      <span>{onDutyStaff.length}</span>
+                                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    </div>
+                                    <span className="text-[11px] text-emerald-600/80 font-semibold block">Active at counter stations</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1 bg-gradient-to-br from-amber-50 to-white border-amber-200">
+                                    <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider">On Break</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-amber-700">
+                                      {onBreakStaff.length}
+                                    </div>
+                                    <span className="text-[11px] text-amber-600/80 font-semibold block">Tea / Lunch Paused</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1">
+                                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Customers Served</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-[#283B3D]">
+                                      {totalServedAll}
+                                    </div>
+                                    <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Staff cuts / visits today</span>
+                                  </div>
+
+                                  <div className="urban-card rounded-2xl p-4 space-y-1 col-span-2 sm:col-span-1 bg-gradient-to-br from-teal-50 to-white border-teal-200">
+                                    <span className="text-[10px] uppercase font-bold text-teal-800 tracking-wider">Revenue Attributed</span>
+                                    <div className="text-2xl sm:text-3xl font-token font-bold text-teal-800">
+                                      ₹{totalRevenueAll.toLocaleString('en-IN')}
+                                    </div>
+                                    <span className="text-[11px] text-teal-700/80 font-semibold block">Combined shift billing</span>
+                                  </div>
+                                </div>
+
+                                {/* ACTION TOOLBAR & SEARCH */}
+                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#DCE9E3]">
+                                  <div className="flex items-center gap-3 flex-wrap">
+                                    <div className="flex items-center gap-2 text-xs font-black text-[#283B3D]">
+                                      <BadgeCheck className="w-4 h-4 text-[#176B65]" />
+                                      <span>Shop Staff Roster ({staffList.length} Members)</span>
+                                    </div>
+                                    {currentLiveClock && (
+                                      <span className="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
+                                        <Clock className="w-3.5 h-3.5 text-emerald-600 animate-spin" style={{ animationDuration: '6s' }} />
+                                        <span>Real-Time Clock: {currentLiveClock}</span>
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={handleDownloadStaffAttendanceCsv}
+                                      className="px-3.5 py-2 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/40 text-[#283B3D] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                                      title="Export Attendance & Performance Log to CSV (FR-711)"
+                                    >
+                                      <Download className="w-4 h-4 text-[#176B65]" />
+                                      <span>Export CSV</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setStaffManageModalOpen(true)}
+                                      className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95"
+                                    >
+                                      <Plus className="w-4 h-4" />
+                                      <span>+ Add Staff Member</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* STAFF ROSTER CARDS GRID */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                  {staffList.map((staff) => {
+                                    const cleanWords = (staff.name || '').replace(/[()]/g, '').trim().split(/\s+/);
+                                    const initials = cleanWords.slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'ST';
+                                    const assignedChair = stationsList.find(
+                                      s => (s.staffName || '').trim().toLowerCase() === (staff.name || '').trim().toLowerCase()
+                                    );
+
+                                    return (
+                                      <div
+                                        key={staff.id}
+                                        className="urban-card rounded-3xl p-4 sm:p-5 space-y-3.5 transition-all relative hover:border-[#176B65]/40"
+                                      >
+                                        {/* Header: Photo / Initials, Name, Status Badge (Responsive) */}
+                                        <div className="flex items-start justify-between gap-2.5">
+                                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 relative ${staff.status === 'ON_DUTY'
+                                              ? 'bg-emerald-100 text-emerald-800 border-2 border-emerald-400'
+                                              : staff.status === 'ON_BREAK'
+                                                ? 'bg-amber-100 text-amber-800 border-2 border-amber-400'
+                                                : 'bg-slate-100 text-slate-600 border border-slate-300'
+                                              }`}>
+                                              {initials}
+                                              <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-white ${staff.status === 'ON_DUTY'
+                                                ? 'bg-emerald-500 animate-pulse'
+                                                : staff.status === 'ON_BREAK'
+                                                  ? 'bg-amber-500'
+                                                  : 'bg-slate-300'
+                                                }`} />
+                                            </div>
+
+                                            <div className="min-w-0 flex-1">
+                                              <h4 className="font-black text-sm text-[#283B3D] truncate" title={staff.name}>{staff.name}</h4>
+                                              <span className="text-[11px] font-semibold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md inline-block mt-0.5 truncate max-w-full">
+                                                {staff.role}
+                                              </span>
+                                            </div>
+                                          </div>
+
+                                          <span className={`text-[10px] uppercase font-black px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap self-start ${staff.status === 'ON_DUTY'
+                                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                            : staff.status === 'ON_BREAK'
+                                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                              : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                            }`}>
+                                            {staff.status === 'ON_DUTY' ? '● On Duty' : staff.status === 'ON_BREAK' ? '☕ On Break' : 'Off Duty'}
+                                          </span>
+                                        </div>
+
+                                        {/* Today's Punch Clock & Contact Info */}
+                                        <div className="grid grid-cols-2 gap-2 p-3 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3]/60 text-xs">
+                                          <div>
+                                            <span className="text-[10px] text-slate-400 uppercase font-bold block">
+                                              {staff.status === 'ON_BREAK' ? '☕ On Break At' : staff.status === 'OFF_DUTY' && staff.clockOutTime ? '👋 Clock Out' : '⏰ Clock In'}
+                                            </span>
+                                            <span className="font-bold text-[#283B3D]">
+                                              {staff.status === 'ON_BREAK'
+                                                ? (staff.breakTime || 'Just now')
+                                                : staff.status === 'OFF_DUTY' && staff.clockOutTime
+                                                  ? staff.clockOutTime
+                                                  : (staff.clockInTime || 'Not punched yet')}
+                                            </span>
+                                          </div>
+                                          <div>
+                                            <span className="text-[10px] text-slate-400 uppercase font-bold block">Contact Phone</span>
+                                            <span className="font-mono font-bold text-[#176B65]">
+                                              {staff.phone || '9876543210'}
+                                            </span>
+                                          </div>
+                                          <div>
+                                            <span className="text-[10px] text-slate-400 uppercase font-bold block">Customers</span>
+                                            <span className="font-bold text-emerald-700">{staff.servedCountToday || 0} served</span>
+                                          </div>
+                                          <div>
+                                            <span className="text-[10px] text-slate-400 uppercase font-bold block">Today Revenue</span>
+                                            <span className="font-bold text-[#176B65]">₹{(staff.revenueGeneratedToday || 0).toLocaleString('en-IN')}</span>
+                                          </div>
+                                        </div>
+
+                                        {/* Assigned Chair / Station Selector */}
+                                        <div className="p-2.5 rounded-2xl bg-white border border-[#DCE9E3] flex items-center justify-between gap-2">
+                                          <div className="min-w-0">
+                                            <span className="text-[10px] text-slate-400 uppercase font-bold block">Assigned Chair</span>
+                                            {assignedChair?.currentToken ? (
+                                              <span className="text-[10px] font-bold text-rose-600">
+                                                Serving {formatTokenNum(assignedChair.currentToken.tokenNumber)}
+                                              </span>
+                                            ) : assignedChair ? (
+                                              <span className="text-[10px] font-bold text-emerald-700">Free Now</span>
+                                            ) : (
+                                              <span className="text-[10px] font-semibold text-amber-700">Not assigned</span>
+                                            )}
+                                          </div>
+                                          <select
+                                            value={assignedChair?.id || 'NONE'}
+                                            onChange={(e) => {
+                                              const targetVal = e.target.value;
+                                              const resName = handleAssignStaffToStation(staff.name, targetVal, staff.role);
+                                              setStaffFeedbackMsg(
+                                                resName
+                                                  ? `✅ ${staff.name} assigned to ${resName}`
+                                                  : `ℹ️ ${staff.name} unassigned from chair`
+                                              );
+                                              setTimeout(() => setStaffFeedbackMsg(''), 3000);
+                                            }}
+                                            className="bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                                          >
+                                            <option value="NONE">Unassigned</option>
+                                            {stationsList.map(st => (
+                                              <option key={st.id} value={st.id}>
+                                                {st.name}{st.staffName && st.staffName.toLowerCase() !== staff.name.toLowerCase() ? ` (${st.staffName})` : ''}
+                                              </option>
+                                            ))}
+                                            <option value="NEW">+ Add New Chair ({`Chair ${stationsList.length + 1}`})</option>
+                                          </select>
+                                        </div>
+
+                                        {/* Direct Attendance Action Buttons (Shopkeeper Controlled) */}
+                                        <div className="pt-1 border-t border-[#DCE9E3]">
+                                          <div className="grid grid-cols-2 gap-2">
+                                            {staff.status === 'OFF_DUTY' ? (
+                                              <button
+                                                type="button"
+                                                onClick={() => handleDirectStaffAttendance(staff, 'CLOCK_IN')}
+                                                className="col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                              >
+                                                <CheckCircle2 className="w-4 h-4" />
+                                                <span>Mark Present (Clock In)</span>
+                                              </button>
+                                            ) : (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDirectStaffAttendance(staff, 'BREAK')}
+                                                  className={`py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border active:scale-95 ${staff.status === 'ON_BREAK'
+                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                                                    : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                                                    }`}
+                                                >
+                                                  <Coffee className="w-3.5 h-3.5" />
+                                                  <span>{staff.status === 'ON_BREAK' ? 'Resume Duty' : 'Take Break'}</span>
+                                                </button>
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDirectStaffAttendance(staff, 'CLOCK_OUT')}
+                                                  className="py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                                >
+                                                  <LogOut className="w-3.5 h-3.5" />
+                                                  <span>Clock Out</span>
+                                                </button>
+                                              </>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </motion.div>
+                            );
+                          })()}
+
+                          {/* ========================================================= */}
+                          {/* ========================================================= */}
+                          {/* FULL-PAGE ISSUE WALK-IN PASS                              */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {walkinModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-white overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Top Bar */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setWalkinModalOpen(false)}
+                                        className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                                      >
+                                        <span>← Back</span>
+                                      </button>
+                                      <div className="w-8 h-8 rounded-xl bg-[#DCE9E3] text-[#176B65] hidden sm:flex items-center justify-center shrink-0">
+                                        <UserPlus className="w-4 h-4" />
+                                      </div>
+                                      <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">Issue Walk-in Pass</h3>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setWalkinModalOpen(false)}
+                                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+                                  <form onSubmit={handleAddWalkin} className="space-y-4">
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">Customer Name (Optional)</label>
+                                      <input
+                                        type="text"
+                                        placeholder="e.g. Ramesh Kumar / Walk-in Guest"
+                                        value={walkinName}
+                                        onChange={(e) => setWalkinName(e.target.value)}
+                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">Mobile Number (Optional)</label>
+                                      <input
+                                        type="tel"
+                                        maxLength={10}
+                                        placeholder="9876543210 (Leave blank for offline)"
+                                        value={walkinPhone}
+                                        onChange={(e) => setWalkinPhone(e.target.value)}
+                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+
+                                    <div className="space-y-3">
+                                      <div>
+                                        <div className="flex items-center justify-between mb-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Party Size ({walkinGroupSize} {walkinGroupSize === 1 ? 'Person' : 'People'})
+                                          </label>
+                                          <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                            Custom Group Allowed
+                                          </span>
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                          {/* Stepper with - and + and direct number typing */}
+                                          <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-2xl p-1">
+                                            <button
+                                              type="button"
+                                              onClick={() => setWalkinGroupSize(prev => Math.max(1, Number(prev || 1) - 1))}
+                                              className="w-8 h-8 rounded-xl bg-white text-[#283B3D] font-black text-sm flex items-center justify-center hover:bg-slate-100 shadow-2xs cursor-pointer active:scale-95"
+                                              title="Decrease party size"
+                                            >
+                                              -
+                                            </button>
+                                            <input
+                                              type="text"
+                                              inputMode="numeric"
+                                              pattern="[0-9]*"
+                                              maxLength={2}
+                                              value={walkinGroupSize}
+                                              onChange={(e) => {
+                                                const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                                if (digits === '') {
+                                                  setWalkinGroupSize('');
+                                                  return;
+                                                }
+                                                const val = parseInt(digits, 10);
+                                                setWalkinGroupSize(val < 1 ? 1 : Math.min(99, val));
+                                              }}
+                                              onBlur={() => {
+                                                if (walkinGroupSize === '' || Number(walkinGroupSize) < 1) {
+                                                  setWalkinGroupSize(1);
+                                                }
+                                              }}
+                                              className="w-12 text-center bg-transparent font-black text-sm text-[#283B3D] focus:outline-none"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() => setWalkinGroupSize(prev => Math.min(99, Number(prev || 1) + 1))}
+                                              className="w-8 h-8 rounded-xl bg-[#176B65] text-white font-black text-sm flex items-center justify-center hover:bg-[#125550] shadow-2xs cursor-pointer active:scale-95"
+                                              title="Increase party size"
+                                            >
+                                              +
+                                            </button>
+                                          </div>
+
+                                          {/* Quick preset buttons */}
+                                          <div className="flex items-center gap-1.5 flex-1">
+                                            {[1, 2, 3, 4, 5, 8].map((num) => (
+                                              <button
+                                                key={num}
+                                                type="button"
+                                                onClick={() => setWalkinGroupSize(num)}
+                                                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${walkinGroupSize === num
+                                                  ? 'bg-[#176B65] text-white shadow-xs'
+                                                  : 'bg-white border border-[#DCE9E3] text-[#283B3D]/70 hover:bg-[#DCE9E3]/40'
+                                                  }`}
+                                              >
+                                                {num}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+
+                                        {/* Separate Tokens Info Banner when Party Size > 1 */}
+                                        {walkinGroupSize > 1 && (
+                                          <div className="mt-3 p-3 bg-[#DCE9E3]/40 border border-[#176B65]/20 rounded-2xl flex items-center justify-between gap-2 flex-wrap">
+                                            <div className="min-w-0">
+                                              <span className="block text-xs font-black text-[#176B65]">
+                                                🎫 {walkinGroupSize} Separate Tokens
+                                              </span>
+                                              <span className="block text-[10px] text-slate-600 font-medium mt-0.5">
+                                                1 token per person (called sequentially)
+                                              </span>
+                                            </div>
+                                            <span className="text-[10px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-md border border-amber-300 shrink-0">
+                                              Consecutive Turns
+                                            </span>
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {(() => {
+                                        const activeWalkinList = walkinActivePersonIdx === 'ALL'
+                                          ? walkinSelectedServices
+                                          : (walkinPersonServices[walkinActivePersonIdx] || []);
+                                        const activeTotal = activeWalkinList.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+                                        const activeDur = activeWalkinList.reduce((sum, s) => sum + (Number(s.durationMin) || 15), 0);
+                                        const activeRateCards = shopServicesList.filter(s => s.active);
+
+                                        return (
+                                          <div className="space-y-2.5">
+                                            <div className="flex items-center justify-between">
+                                              <label className="block text-xs font-bold text-[#283B3D]">
+                                                Services Selection <span className="text-slate-400 font-normal">(Select Multiple)</span>
+                                              </label>
+                                              {activeWalkinList.length > 0 && (
+                                                <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2 py-0.5 rounded-lg border border-[#176B65]/20">
+                                                  {activeWalkinList.length} Selected{activeDur > 0 ? ` • ~${activeDur}m` : ''}{activeTotal > 0 ? ` • ₹${activeTotal}` : ''}
+                                                </span>
+                                              )}
+                                            </div>
+
+                                            {/* Optional Per-Person Dropdown Selector when Party Size > 1 */}
+                                            {walkinGroupSize > 1 && (
+                                              <div className="space-y-2.5">
+                                                <div className="relative">
+                                                  <select
+                                                    value={walkinActivePersonIdx === 'ALL' ? 'ALL' : String(walkinActivePersonIdx)}
+                                                    onChange={(e) => {
+                                                      const val = e.target.value;
+                                                      setWalkinActivePersonIdx(val === 'ALL' ? 'ALL' : parseInt(val, 10));
+                                                    }}
+                                                    className="w-full appearance-none bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 pr-9 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                                                  >
+                                                    <option value="ALL">
+                                                      All Members ({walkinSelectedServices.length} services)
+                                                    </option>
+                                                    {Array.from({ length: Math.min(Number(walkinGroupSize) || 1, 99) }, (_, pIdx) => {
+                                                      const pCount = (walkinPersonServices[pIdx] || []).length;
+                                                      const pName = walkinPersonDetails[pIdx]?.name?.trim();
+                                                      return (
+                                                        <option key={pIdx} value={String(pIdx)}>
+                                                          {pName ? `Person ${pIdx + 1} (${pName})` : `Person ${pIdx + 1}`}{pCount > 0 ? ` • ${pCount} services` : ''}
+                                                        </option>
+                                                      );
+                                                    })}
+                                                  </select>
+                                                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
+                                                    <ChevronDown className="w-4 h-4" />
+                                                  </div>
+                                                </div>
+
+                                                {/* Optional Name & Mobile for Selected Person */}
+                                                {walkinActivePersonIdx !== 'ALL' && (
+                                                  <div className="p-3 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                    <div>
+                                                      <label className="block text-[10px] font-bold text-[#176B65] mb-1">
+                                                        Person {walkinActivePersonIdx + 1} Name (Optional)
+                                                      </label>
+                                                      <input
+                                                        type="text"
+                                                        placeholder={`e.g. Guest ${walkinActivePersonIdx + 1}`}
+                                                        value={walkinPersonDetails[walkinActivePersonIdx]?.name || ''}
+                                                        onChange={(e) => {
+                                                          const val = e.target.value;
+                                                          setWalkinPersonDetails(prev => ({
+                                                            ...prev,
+                                                            [walkinActivePersonIdx]: { ...(prev[walkinActivePersonIdx] || {}), name: val }
+                                                          }));
+                                                        }}
+                                                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                                      />
+                                                    </div>
+                                                    <div>
+                                                      <label className="block text-[10px] font-bold text-[#176B65] mb-1">
+                                                        Person {walkinActivePersonIdx + 1} Mobile (Optional)
+                                                      </label>
+                                                      <input
+                                                        type="tel"
+                                                        maxLength={10}
+                                                        placeholder="10-digit mobile (optional)"
+                                                        value={walkinPersonDetails[walkinActivePersonIdx]?.phone || ''}
+                                                        onChange={(e) => {
+                                                          const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                                          setWalkinPersonDetails(prev => ({
+                                                            ...prev,
+                                                            [walkinActivePersonIdx]: { ...(prev[walkinActivePersonIdx] || {}), phone: val }
+                                                          }));
+                                                        }}
+                                                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                                      />
+                                                    </div>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            )}
+
+                                            {/* Multi-Select Rate Card Chips */}
+                                            {activeRateCards.length > 0 && (
+                                              <div className="flex flex-wrap items-center gap-1.5">
+                                                {activeRateCards.map((srv) => {
+                                                  const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
+                                                  return (
+                                                    <button
+                                                      key={srv.id}
+                                                      type="button"
+                                                      onClick={() => handleToggleWalkinService(srv)}
+                                                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex items-center gap-1 active:scale-95 ${isSelected
+                                                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                        : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                                        }`}
+                                                    >
+                                                      <span>{isSelected ? '✓' : '+'}</span>
+                                                      <span>{srv.name}</span>
+                                                      {srv.price > 0 && (
+                                                        <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                                                          ₹{srv.price}
+                                                        </span>
+                                                      )}
+                                                    </button>
+                                                  );
+                                                })}
+                                              </div>
+                                            )}
+
+                                            {/* Add Custom Service + Price Input */}
+                                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                              <input
+                                                type="text"
+                                                placeholder="Custom service (e.g. Hair Color)..."
+                                                value={walkinCustomServiceInput}
+                                                onChange={(e) => setWalkinCustomServiceInput(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                  if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleAddCustomWalkinService();
+                                                  }
+                                                }}
+                                                className="flex-1 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                              />
+                                              <div className="flex items-center gap-1.5">
+                                                <div className="relative w-24">
+                                                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                                                  <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={500000}
+                                                    placeholder="Amount"
+                                                    value={walkinCustomServicePrice}
+                                                    onChange={(e) => setWalkinCustomServicePrice(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                      if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        handleAddCustomWalkinService();
+                                                      }
+                                                    }}
+                                                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                                  />
+                                                </div>
+                                                <button
+                                                  type="button"
+                                                  onClick={handleAddCustomWalkinService}
+                                                  disabled={!walkinCustomServiceInput.trim()}
+                                                  className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
+                                                >
+                                                  + Add
+                                                </button>
+                                              </div>
+                                            </div>
+
+                                            {/* Selected Services Pill Breakdown */}
+                                            {activeWalkinList.length > 0 && (
+                                              <div className="flex flex-wrap gap-1.5 p-2.5 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3]">
+                                                {activeWalkinList.map((item, idx) => (
+                                                  <span
+                                                    key={item.id || idx}
+                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[11px] font-bold text-[#283B3D]"
+                                                  >
+                                                    <span>{item.name}{item.price > 0 ? ` (₹${item.price})` : ''}</span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleToggleWalkinService(item)}
+                                                      className="text-slate-400 hover:text-rose-600 font-black cursor-pointer"
+                                                      title="Remove service"
+                                                    >
+                                                      ✕
+                                                    </button>
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            )}
+
+                                            {/* Optional Freeform Service Note (when not using Rate Card chips) */}
+                                            {activeRateCards.length === 0 && activeWalkinList.length === 0 && (
+                                              <input
+                                                type="text"
+                                                placeholder="Service Note (Optional, e.g. Haircut, Checkup)"
+                                                value={walkinService}
+                                                onChange={(e) => setWalkinService(e.target.value)}
+                                                className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                              />
+                                            )}
+                                          </div>
+                                        );
+                                      })()}
+                                    </div>
+
+                                    <button
+                                      type="submit"
+                                      className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                    >
+                                      <Ticket className="w-4 h-4 text-[#F2A15A]" />
+                                      <span>
+                                        {walkinGroupSize > 1
+                                          ? `Generate ${walkinGroupSize} Consecutive Tokens (1 to ${walkinGroupSize})`
+                                          : `Generate Token & Add to Line`
+                                        }
+                                      </span>
+                                    </button>
+                                  </form>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 2: PRINTABLE COUNTER QR CODE STANDEE (BRD FR-605)   */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {qrModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
+                                        <QrCode className="w-4 h-4" />
+                                      </div>
+                                      <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Shop QR Code Generator</h3>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setQrModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl shadow-xs border border-[#DCE9E3] overflow-hidden">
+                                    {/* Body: 2 Columns */}
+                                    <div className="grid grid-cols-1 md:grid-cols-12 p-5 sm:p-6 gap-6">
+
+                                      {/* Left Column: Standee Controls & Options */}
+                                      <div className="md:col-span-5 space-y-4">
+
+                                        {/* Theme Selector */}
+                                        <div className="space-y-1.5">
+                                          <label className="text-xs font-bold text-[#283B3D] block">1. Color Theme:</label>
+                                          <div className="grid grid-cols-3 gap-1.5">
+                                            {[
+                                              { id: 'EMERALD', label: 'Emerald Luxe', dot: 'bg-[#176B65]' },
+                                              { id: 'MIDNIGHT', label: 'Midnight', dot: 'bg-[#283B3D]' },
+                                              { id: 'MINIMAL', label: 'Ink-Saver (B&W)', dot: 'bg-slate-900' }
+                                            ].map((thm) => (
+                                              <button
+                                                key={thm.id}
+                                                type="button"
+                                                onClick={() => setStandeeTheme(thm.id)}
+                                                className={`p-2 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${standeeTheme === thm.id
+                                                  ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                  : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
+                                                  }`}
+                                              >
+                                                <span className={`w-2.5 h-2.5 rounded-full ${thm.dot} border border-white`} />
+                                                <span>{thm.label}</span>
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+
+                                        {/* Custom English Tagline */}
+                                        <div className="space-y-1">
+                                          <label className="text-xs font-bold text-[#283B3D] block">2. Customer Notice Headline:</label>
+                                          <input
+                                            type="text"
+                                            value={standeeTagline}
+                                            onChange={(e) => setStandeeTagline(e.target.value)}
+                                            placeholder="Skip the waiting line. Scan QR & relax..."
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+
+                                        {/* Toggle Options */}
+                                        <div className="space-y-2.5 p-3.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
+                                          <div className="flex items-center justify-between">
+                                            <span className="text-xs font-bold text-[#283B3D]">Show Timings & Weekly Off</span>
+                                            <input
+                                              type="checkbox"
+                                              checked={showStandeeHours}
+                                              onChange={(e) => setShowStandeeHours(e.target.checked)}
+                                              className="w-4 h-4 accent-[#176B65] cursor-pointer"
+                                            />
+                                          </div>
+
+                                          <div className="flex items-center justify-between">
+                                            <span className="text-xs font-bold text-[#283B3D]">Show Free Wi-Fi Details</span>
+                                            <input
+                                              type="checkbox"
+                                              checked={showStandeeWifi}
+                                              onChange={(e) => setShowStandeeWifi(e.target.checked)}
+                                              className="w-4 h-4 accent-[#176B65] cursor-pointer"
+                                            />
+                                          </div>
+
+                                          {showStandeeWifi && (
+                                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE9E3]">
+                                              <div>
+                                                <label className="text-[10px] font-bold text-slate-500">Wi-Fi Name (SSID):</label>
+                                                <input
+                                                  type="text"
+                                                  value={standeeWifiName}
+                                                  onChange={(e) => setStandeeWifiName(e.target.value)}
+                                                  placeholder="e.g. RoyalGuest"
+                                                  className="w-full bg-white border border-[#DCE9E3] rounded-lg px-2 py-1 text-xs font-semibold text-[#283B3D] focus:outline-none"
+                                                />
+                                              </div>
+                                              <div>
+                                                <label className="text-[10px] font-bold text-slate-500">Password:</label>
+                                                <input
+                                                  type="text"
+                                                  value={standeeWifiPass}
+                                                  onChange={(e) => setStandeeWifiPass(e.target.value)}
+                                                  placeholder="e.g. royal1234"
+                                                  className="w-full bg-white border border-[#DCE9E3] rounded-lg px-2 py-1 text-xs font-semibold text-[#283B3D] focus:outline-none"
+                                                />
+                                              </div>
+                                            </div>
+                                          )}
+                                        </div>
+
+                                        {/* Action Buttons */}
+                                        <div className="pt-2 space-y-2">
+                                          <button
+                                            type="button"
+                                            onClick={handlePrintStandee}
+                                            className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                          >
+                                            <Printer className="w-4 h-4 text-[#F2A15A]" />
+                                            <span>Print Standee Now</span>
+                                          </button>
+
+                                          <div className="grid grid-cols-2 gap-2">
+                                            <button
+                                              type="button"
+                                              onClick={handleDownloadQrPng}
+                                              disabled={isDownloadingStandee}
+                                              className="py-2.5 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/30 text-xs font-bold text-[#283B3D] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+                                            >
+                                              <Download className={`w-3.5 h-3.5 text-[#176B65] ${isDownloadingStandee ? 'animate-bounce' : ''}`} />
+                                              <span>{isDownloadingStandee ? 'Generating...' : 'Download Poster'}</span>
+                                            </button>
+
+                                            <button
+                                              type="button"
+                                              onClick={handleCopyBookingLink}
+                                              className="py-2.5 rounded-xl bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/30 text-xs font-bold text-[#283B3D] transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                                            >
+                                              {standeeCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-[#176B65]" />}
+                                              <span>{standeeCopied ? 'Copied!' : 'Copy Link'}</span>
+                                            </button>
+                                          </div>
+
+                                          <p className="text-[10px] text-slate-400 font-semibold text-center pt-1">
+                                            💡 Tip: Select &ldquo;Save as PDF&rdquo; in the print dialog to download a high-res PDF poster for laminating!
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      {/* Right Column: Live Printable Standee Card */}
+                                      <div className="md:col-span-7 flex flex-col items-center justify-center bg-slate-100/70 p-4 sm:p-6 rounded-3xl border border-[#DCE9E3]">
+
+                                        {/* Standee Container (Targeted by @media print) */}
+                                        <div
+                                          id="printable-standee-card"
+                                          className={`w-full max-w-sm rounded-3xl p-6 sm:p-7 shadow-xl border-2 transition-all flex flex-col justify-between text-center relative overflow-hidden bg-white ${standeeTheme === 'MIDNIGHT'
+                                            ? 'border-[#283B3D]'
+                                            : standeeTheme === 'MINIMAL'
+                                              ? 'border-slate-800'
+                                              : 'border-[#176B65]'
+                                            }`}
+                                        >
+                                          {/* Top Standee Header Strip */}
+                                          <div className="space-y-2">
+                                            <div className="flex items-center justify-center gap-2">
+                                              <OfficialBrandLogo height={32} animate={false} />
+                                            </div>
+
+                                            <div className="space-y-0.5">
+                                              <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full inline-block ${standeeTheme === 'MIDNIGHT'
+                                                ? 'bg-[#283B3D] text-white'
+                                                : standeeTheme === 'MINIMAL'
+                                                  ? 'bg-slate-900 text-white'
+                                                  : 'bg-[#176B65] text-white'
+                                                }`}>
+                                                Official Digital Queue Partner
+                                              </span>
+                                              <h2 className="text-xl font-black text-[#283B3D] tracking-tight line-clamp-1 pt-1">
+                                                {activeShop?.name || 'Partner Store'}
+                                              </h2>
+                                              <p className="text-[11px] text-[#283B3D]/70 font-bold line-clamp-1">
+                                                {activeShop?.categoryName || 'Service Counter'} • {activeShop?.address || 'Address not set'}
+                                              </p>
+                                            </div>
+                                          </div>
+
+                                          {/* QR Code Center Frame */}
+                                          <div className="my-4 py-2">
+                                            <div className={`p-4 rounded-3xl mx-auto shadow-md border-2 inline-block bg-white ${standeeTheme === 'MIDNIGHT'
+                                              ? 'border-[#283B3D]'
+                                              : standeeTheme === 'MINIMAL'
+                                                ? 'border-slate-800'
+                                                : 'border-[#176B65]'
+                                              }`}>
+                                              {standeeQrUrl ? (
+                                                <img
+                                                  src={standeeQrUrl}
+                                                  alt="Scan to join queue"
+                                                  className="w-48 h-48 mx-auto object-contain block"
+                                                />
+                                              ) : (
+                                                <div className="w-48 h-48 flex items-center justify-center text-slate-400">
+                                                  <QrCode className="w-32 h-32 animate-pulse" />
+                                                </div>
+                                              )}
+                                              <div className="text-[10px] font-black uppercase tracking-wider text-[#176B65] mt-1 pt-1 border-t border-[#DCE9E3]">
+                                                ⚡ SCAN TO TAKE PASS
+                                              </div>
+                                            </div>
+
+                                            {/* Compatible Scanner Apps */}
+                                            <p className="text-[10px] font-bold text-slate-500 mt-2">
+                                              Scan with Phone Camera, Paytm, PhonePe, GPay or WhatsApp
+                                            </p>
+                                          </div>
+
+                                          {/* Catchy English Headline & Notice */}
+                                          <div className="space-y-1 bg-[#F3F1E9]/80 p-3 rounded-2xl border border-[#DCE9E3]">
+                                            <h4 className="text-xs font-black text-[#176B65] uppercase tracking-wide">
+                                              Don&apos;t Wait in Line, Take Your Digital Token!
+                                            </h4>
+                                            <p className="text-[11px] text-[#283B3D] font-semibold leading-snug">
+                                              {standeeTagline || 'Skip the waiting line. Scan QR & relax until your turn is called!'}
+                                            </p>
+                                          </div>
+
+                                          {/* 3 Simple Visual Steps */}
+                                          <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold pt-3">
+                                            <div className="p-2 rounded-xl bg-white border border-[#DCE9E3] shadow-2xs">
+                                              <div className="text-sm mb-0.5">📸</div>
+                                              <div className="font-black text-[#283B3D]">1. Scan QR</div>
+                                              <div className="text-[9px] text-slate-500">Camera / UPI</div>
+                                            </div>
+                                            <div className="p-2 rounded-xl bg-white border border-[#DCE9E3] shadow-2xs">
+                                              <div className="text-sm mb-0.5">🎫</div>
+                                              <div className="font-black text-[#283B3D]">2. Get Token</div>
+                                              <div className="text-[9px] text-slate-500">On your phone</div>
+                                            </div>
+                                            <div className="p-2 rounded-xl bg-white border border-[#DCE9E3] shadow-2xs">
+                                              <div className="text-sm mb-0.5">🔔</div>
+                                              <div className="font-black text-[#283B3D]">3. Relax</div>
+                                              <div className="text-[9px] text-slate-500">Walk up on turn</div>
+                                            </div>
+                                          </div>
+
+                                          {/* Footer Info Strip */}
+                                          <div className="mt-4 pt-3 border-t border-[#DCE9E3] space-y-1 text-[10px] text-slate-600">
+                                            {showStandeeHours && (
+                                              <div className="flex items-center justify-between font-bold text-[#283B3D]">
+                                                <span>⏰ Open: {activeShop?.openTime || '09:30 AM'} - {activeShop?.closeTime || '08:30 PM'}</span>
+                                                <span>Off: {activeShop?.weeklyOff || 'None'}</span>
+                                              </div>
+                                            )}
+
+                                            {showStandeeWifi && (standeeWifiName || standeeWifiPass) && (
+                                              <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold text-[9px] flex items-center justify-between">
+                                                <span>📶 Free Wi-Fi: {standeeWifiName || 'ShopGuest'}</span>
+                                                <span>Password: {standeeWifiPass || '12345678'}</span>
+                                              </div>
+                                            )}
+
+                                            <div className="text-[9px] text-slate-400 font-semibold pt-1">
+                                              Powered by <strong>SkipQ</strong> • Hyperlocal Queue Network
+                                            </div>
+                                          </div>
+
+                                        </div>
+                                      </div>
+
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* Global Print Media Style for Crisp Vector Standee Output */}
+                          <style jsx global>{`
         @media print {
           @page {
             size: A4 portrait;
@@ -10062,4691 +9949,4689 @@ export default function MerchantDashboardPage() {
         }
       `}</style>
 
-      {/* ========================================================= */}
-      {/* FULL-PAGE CASHIER BILLING DESK (5 PER PAGE PAGINATED)     */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {billingDeskModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setBillingDeskModalOpen(false)}
-                    className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
-                  >
-                    <span>← Back</span>
-                  </button>
-                  <div className="w-9 h-9 rounded-2xl bg-[#176B65] text-white hidden sm:flex items-center justify-center font-black shadow-xs shrink-0">
-                    <Receipt className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Cashier Billing Desk</h3>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full shrink-0">
-                        {groupReadyForBillingList(readyForBillingList).length} Pending
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {readyForBillingList.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (selectedBillingTokens.length === readyForBillingList.length) {
-                          setSelectedBillingTokens([]);
-                        } else {
-                          setSelectedBillingTokens([...readyForBillingList]);
-                        }
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-xs font-black text-[#176B65] border border-[#176B65]/20 transition-colors cursor-pointer"
-                    >
-                      {selectedBillingTokens.length === readyForBillingList.length ? 'Deselect All' : `Select All (${readyForBillingList.length})`}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setBillingDeskModalOpen(false)}
-                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-4">
-
-              {/* Multi-Customer Batch Billing Bar */}
-              {selectedBillingTokens.length > 0 && (() => {
-                const autoSum = selectedBillingTokens.reduce((sum, t) => {
-                  const parsed = parseCustomerAndServices(t.customerName, t.service);
-                  const cost = parsed.totalCost ? Number(parsed.totalCost.replace(/[^0-9]/g, '')) : 0;
-                  return sum + (cost || 0);
-                }, 0);
-
-                return (
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-between gap-3 shadow-xs flex-wrap animate-fadeIn">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-[#176B65] text-white flex items-center justify-center font-black shrink-0">
-                        ✓
-                      </div>
-                      <div>
-                        <p className="text-xs font-black text-[#283B3D]">
-                          {selectedBillingTokens.length} Customers Selected for Joint / Group Billing
-                        </p>
-                        <p className="text-[11px] text-slate-600 font-medium truncate max-w-xs sm:max-w-md">
-                          {selectedBillingTokens.map(t => formatTokenNum(t.tokenNumber)).join(', ')}
-                          {autoSum > 0 ? ` • Est. Total: ₹${autoSum}` : ''}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBillingTokens([])}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE9E3] text-[11px] font-bold text-slate-600 cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBatchCustomAmount(autoSum > 0 ? String(autoSum) : '');
-                          setBatchPaymentMode('CASH');
-                          setBatchBillingModalOpen(true);
-                        }}
-                        className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
-                      >
-                        <Receipt className="w-4 h-4" />
-                        <span>Bill {selectedBillingTokens.length} Customers Together {autoSum > 0 ? `(₹${autoSum})` : ''} ➔</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Customers / Groups List */}
-              <div className="space-y-3">
-                {readyForBillingList.length === 0 ? (
-                  <div className="bg-white rounded-3xl border border-[#DCE9E3] text-center py-14 px-6 space-y-2 shadow-xs">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                    <p className="font-black text-base text-[#283B3D]">All Bills Cleared!</p>
-                    <p className="text-xs text-slate-500 font-medium">No pending billing for completed customers.</p>
-                  </div>
-                ) : (
-                  (() => {
-                    const groupedList = groupReadyForBillingList(readyForBillingList);
-                    const pageSize = 5;
-                    const totalPages = Math.ceil(groupedList.length / pageSize) || 1;
-                    const safePage = Math.min(Math.max(1, billingPage), totalPages);
-                    const pagedGroups = groupedList.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-                    return pagedGroups.map((g, idx) => {
-                      const rb = g.primaryToken;
-                      const parsed = parseCustomerAndServices(rb.customerName, rb.service);
-                      const tNum = formatTokenNum(rb.tokenNumber);
-                      const chairName = rb.stationCompletedFrom || rb.assignedStation?.name || rb.assignedStation || 'Chair';
-                      const isSelected = g.members.every(m => selectedBillingTokens.some(t => isTokenMatch(t, m)));
-
-                      return (
-                        <div
-                          key={g.key || idx}
-                          className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-all shadow-xs ${isSelected
-                              ? 'bg-[#DCE9E3]/40 border-[#176B65] ring-1 ring-[#176B65]/30'
-                              : 'bg-white hover:border-[#176B65]/50 border-[#DCE9E3]'
-                            }`}
-                        >
-                          <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-                            {/* Checkbox for Multi-Select Batch Billing */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedBillingTokens(prev => {
-                                  if (isSelected) {
-                                    return prev.filter(t => !g.members.some(m => isTokenMatch(m, t)));
-                                  }
-                                  const next = [...prev];
-                                  g.members.forEach(m => {
-                                    if (!next.some(t => isTokenMatch(t, m))) next.push(m);
-                                  });
-                                  return next;
-                                });
-                              }}
-                              className={`w-6 h-6 mt-0.5 sm:mt-0 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${isSelected
-                                  ? 'bg-[#176B65] text-white'
-                                  : 'bg-[#F8FAF9] border border-[#DCE9E3] text-transparent hover:border-[#176B65]'
-                                }`}
-                              title={isSelected ? 'Unselect' : 'Select for joint/batch billing'}
-                            >
-                              ✓
-                            </button>
-
-                            <div className="min-w-[4rem] px-3 py-2 rounded-2xl bg-[#176B65]/10 border border-[#176B65]/25 flex flex-col items-center justify-center shrink-0 text-center">
-                              <span className="text-[9px] font-black uppercase text-[#176B65] leading-none">
-                                {g.status.isGroup ? 'Group' : 'Token'}
-                              </span>
-                              <span className="text-sm font-black text-[#283B3D] whitespace-nowrap mt-0.5">
-                                {tNum}
-                              </span>
-                              {g.members.length > 1 && (
-                                <span className="text-[10px] font-black text-[#176B65] leading-none mt-0.5">
-                                  +{g.members.length - 1} more
-                                </span>
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <p className="font-black text-sm text-[#283B3D] truncate max-w-full">{g.baseName}</p>
-                                {g.status.isGroup ? (
-                                  <>
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 shrink-0 border border-amber-200">
-                                      {g.status.readyMembers.length}/{g.status.totalGroupCount} Ready
-                                    </span>
-                                    {g.status.hasPendingMembers ? (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 shrink-0 border border-orange-200">
-                                        ⏳ {g.status.inProgressCount} On Chair/Queue
-                                      </span>
-                                    ) : (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 shrink-0 border border-emerald-200">
-                                        ✓ All Ready
-                                      </span>
-                                    )}
-                                  </>
-                                ) : (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#DCE9E3]/70 text-[#176B65] shrink-0">
-                                    Chair: {chairName}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-xs text-slate-600 font-medium break-words mt-1">
-                                {g.status.isGroup
-                                  ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • Est. ₹${g.totalEstAmount}` : ''}`
-                                  : `${parsed.servicesString || 'General Service'}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setBillingDeskModalOpen(false);
-                                setServingToken(rb);
-                                handleOpenBillingModal(rb);
-                              }}
-                              className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
-                            >
-                              <Receipt className="w-3.5 h-3.5 text-[#DCE9E3]" />
-                              <span>
-                                {g.status.canFullGroupBill
-                                  ? `Bill Full Group${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`
-                                  : g.status.isGroup
-                                    ? `Bill Ready (${g.status.readyMembers.length}/${g.status.totalGroupCount})`
-                                    : `Bill ${tNum} ₹`}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    });
-                  })()
-                )}
-              </div>
-
-              {/* Pagination Controls (5 per page) */}
-              {readyForBillingList.length > 0 && (() => {
-                const groupedCount = groupReadyForBillingList(readyForBillingList).length;
-                const pageSize = 5;
-                const totalPages = Math.ceil(groupedCount / pageSize) || 1;
-                const safePage = Math.min(Math.max(1, billingPage), totalPages);
-
-                return totalPages > 1 ? (
-                  <div className="pt-4 border-t border-[#DCE9E3] flex items-center justify-end gap-2 shrink-0 flex-wrap">
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => setBillingPage(p => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                      >
-                        ◀ Prev
-                      </button>
-
-                      {Array.from({ length: totalPages }).map((_, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setBillingPage(i + 1)}
-                          className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
-                              ? 'bg-[#176B65] text-white font-black shadow-xs'
-                              : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
-                            }`}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
-
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setBillingPage(p => Math.min(totalPages, p + 1))}
-                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                      >
-                        Next ▶
-                      </button>
-                    </div>
-                  </div>
-                ) : null;
-              })()}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 2.9: MULTI-CUSTOMER BATCH BILLING MODAL (COMBINED SETTLE) */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {batchBillingModalOpen && selectedBillingTokens.length > 0 && (() => {
-          const autoSum = selectedBillingTokens.reduce((sum, t) => {
-            const parsed = parseCustomerAndServices(t.customerName, t.service);
-            const cost = parsed.totalCost ? Number(parsed.totalCost.replace(/[^0-9]/g, '')) : 0;
-            return sum + (cost || 0);
-          }, 0);
-          const currentTotal = batchCustomAmount !== '' && !isNaN(Number(batchCustomAmount))
-            ? Number(batchCustomAmount)
-            : autoSum;
-
-          return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setBatchBillingModalOpen(false)}
-                className="fixed inset-0"
-              />
-
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0, y: 15 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.95, opacity: 0, y: 15 }}
-                className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-emerald-500/30 space-y-5 z-10 max-h-[92vh] overflow-y-auto"
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-black shadow-xs">
-                      <Receipt className="w-5 h-5 text-amber-600" />
-                    </div>
-                    <div>
-                      <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
-                        Multi-Customer Batch Settlement
-                      </span>
-                      <h3 className="font-black text-base text-[#283B3D] mt-0.5">
-                        Bill {selectedBillingTokens.length} Customers Together
-                      </h3>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBatchBillingModalOpen(false)}
-                    className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Selected Customers Chips List */}
-                <div className="space-y-2">
-                  <label className="text-xs font-black text-[#283B3D] block">
-                    Selected Customers ({selectedBillingTokens.length}):
-                  </label>
-                  <div className="max-h-36 overflow-y-auto space-y-1.5 p-2 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
-                    {selectedBillingTokens.map((t, idx) => {
-                      const parsed = parseCustomerAndServices(t.customerName, t.service);
-                      return (
-                        <div key={t.id || t.tokenNumber || idx} className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-white shadow-2xs">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-token font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded text-[11px]">
-                              {formatTokenNum(t.tokenNumber)}
-                            </span>
-                            <span className="font-bold text-[#283B3D] truncate">{parsed.cleanName}</span>
-                            <span className="text-[10px] text-slate-400 truncate">({parsed.servicesString})</span>
-                          </div>
-                          {parsed.totalCost && (
-                            <span className="font-bold text-emerald-700 text-xs shrink-0">{parsed.totalCost}</span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Total Combined Amount */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-black text-[#283B3D]">
-                      Total Combined Bill Amount (₹)
-                    </label>
-                    {autoSum > 0 && (
-                      <span className="text-[11px] font-bold text-emerald-700">
-                        Calculated Sum: ₹{autoSum}
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 font-bold text-sm">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={batchCustomAmount !== '' ? batchCustomAmount : (autoSum > 0 ? String(autoSum) : '')}
-                      onChange={(e) => setBatchCustomAmount(e.target.value)}
-                      placeholder={autoSum > 0 ? String(autoSum) : "Enter total amount for all customers"}
-                      className="w-full pl-8 pr-4 py-3 rounded-2xl border-2 border-[#DCE9E3] focus:border-[#176B65] focus:outline-none font-black text-lg text-[#283B3D] bg-white transition-all shadow-xs"
-                    />
-                  </div>
-                </div>
-
-                {/* Payment Mode Selector */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-[#283B3D] block">Payment Mode</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { mode: 'CASH', label: '💵 Cash', activeClass: 'bg-emerald-600 text-white' },
-                      { mode: 'UPI', label: '📱 Online / UPI', activeClass: 'bg-sky-600 text-white' },
-                      { mode: 'PENDING', label: '📒 Khata / Due', activeClass: 'bg-amber-600 text-white' }
-                    ].map(p => (
-                      <button
-                        key={p.mode}
-                        type="button"
-                        onClick={() => setBatchPaymentMode(p.mode)}
-                        className={`py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${batchPaymentMode === p.mode
-                            ? `${p.activeClass} shadow-md`
-                            : 'bg-[#F3F1E9] text-[#283B3D] hover:bg-slate-200'
-                          }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setBatchBillingModalOpen(false)}
-                    className="sm:w-1/3 py-3 rounded-2xl border border-[#DCE9E3] hover:bg-slate-50 text-[#283B3D] font-bold text-xs cursor-pointer transition-colors text-center"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFinalizeBatchService}
-                    className="sm:w-2/3 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-sm shadow-lg shadow-[#176B65]/30 flex items-center justify-center gap-2 cursor-pointer active:scale-98 transition-all"
-                  >
-                    <Receipt className="w-4 h-4 text-amber-300" />
-                    <span>Confirm & Settle All {selectedBillingTokens.length} Bills (₹{currentTotal})</span>
-                  </button>
-                </div>
-              </motion.div>
-            </div>
-          );
-        })()}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 3: SERVICE BILLING / HISAAB (OPTIONAL ON SERVICE DONE)*/}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {billingModalOpen && (activeBillingCustomer || (billingStationId ? stationsList.find(s => s.id === billingStationId)?.currentToken : servingToken)) && (() => {
-          const activeBillingToken = activeBillingCustomer || (billingStationId ? stationsList.find(s => s.id === billingStationId)?.currentToken : servingToken);
-
-          const groupStatus = getGroupBillingStatus(activeBillingToken, billingStationId);
-          const isGroupBooking = groupStatus.isGroup;
-          const totalGroupCount = groupStatus.totalGroupCount;
-          const partialSelectedCount = groupStatus.readyMembers.length > 1
-            ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m))).length
-            : Math.min(totalGroupCount, Math.max(1, customBillCount));
-
-          return (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              className="fixed inset-0 z-50 bg-[#F3F1E9] overflow-y-auto no-scrollbar"
-            >
-              {/* Full-Page Sticky Top Bar */}
-              <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] shadow-2xs">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBillingModalOpen(false);
-                      setActiveBillingCustomer(null);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-                  >
-                    <span>← Back</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Full-Page 2-Column Billing Workspace */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleFinalizeService({ skipBilling: false });
-                }}
-                className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8"
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                  {/* LEFT COLUMN: Customer, Group Mode & Services */}
-                  <div className="lg:col-span-7 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm">
-
-                    {/* Customer Pass Summary Banner */}
-                    {(() => {
-                      const cleanCustName = getCleanGroupBaseName(activeBillingToken.customerName);
-                      const tokenDisplay = formatTokenNum(activeBillingToken.tokenNumber);
-                      const billingCountNow = billingScope === 'GROUP'
-                        ? totalGroupCount
-                        : billingScope === 'PARTIAL'
-                          ? partialSelectedCount
-                          : 1;
-                      const countBadge = isGroupBooking ? `${billingCountNow}/${totalGroupCount}` : '1/1';
-                      return (
-                        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex items-center justify-between gap-3 flex-wrap">
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div className="min-w-[3rem] px-2 h-11 sm:h-12 rounded-xl bg-[#283B3D] text-[#F3F1E9] flex flex-col items-center justify-center font-token font-bold text-xs shadow-xs shrink-0">
-                              <span className="text-[8px] text-[#F2A15A] uppercase tracking-wider leading-none">Pass</span>
-                              <span className="whitespace-nowrap mt-0.5">{tokenDisplay}</span>
-                            </div>
-                            <div className="min-w-0">
-                              <span className="font-black text-sm text-[#283B3D] block truncate">
-                                {cleanCustName} {isGroupBooking ? `(${countBadge})` : ''}
-                              </span>
-                              <span className="text-xs text-slate-500 font-medium block truncate">
-                                {activeBillingToken.customerPhone && activeBillingToken.customerPhone !== 'Offline'
-                                  ? `+91 ${activeBillingToken.customerPhone}`
-                                  : 'Walk-in Guest'} • {isGroupBooking ? `Party of ${totalGroupCount}` : 'Single'}
-                              </span>
-                            </div>
-                          </div>
-
-                          <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3] px-2.5 py-1 rounded-xl shrink-0">
-                            Billing {countBadge}
-                          </span>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Group Billing & Checkout Mode Selector (When >1 Person) */}
-                    {isGroupBooking && (
-                      <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
-                            <Users className="w-4 h-4 text-amber-700" />
-                            <span>Group Booking ({totalGroupCount} Persons)</span>
-                          </span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${groupStatus.hasPendingMembers
-                              ? 'text-orange-900 bg-orange-200/70'
-                              : 'text-emerald-900 bg-emerald-200/70'
-                            }`}>
-                            {groupStatus.hasPendingMembers
-                              ? `⏳ ${groupStatus.readyMembers.length}/${totalGroupCount} Ready • ${groupStatus.inProgressCount} In Service`
-                              : `✓ All ${totalGroupCount} Ready`}
-                          </span>
-                        </div>
-
-                        {/* Mobile: Custom Responsive Dropdown for Billing Scope (Never overflows) */}
-                        <div className="sm:hidden relative w-full">
-                          <button
-                            type="button"
-                            onClick={() => setBillingScopeDropdownOpen(prev => !prev)}
-                            className="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs flex items-center justify-between gap-2 text-left"
-                          >
-                            <span className="truncate">
-                              {billingScope === 'SINGLE'
-                                ? `👤 Single Member (1/${totalGroupCount})`
-                                : billingScope === 'PARTIAL'
-                                  ? `🧩 Partial Group (${groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})`
-                                  : `👥 Full Group (${totalGroupCount})`}
-                            </span>
-                            <ChevronDown className={`w-4 h-4 text-[#176B65] shrink-0 transition-transform ${billingScopeDropdownOpen ? 'rotate-180' : ''}`} />
-                          </button>
-
-                          {billingScopeDropdownOpen && (
-                            <div className="mt-1.5 w-full bg-white rounded-xl border border-amber-300 shadow-lg overflow-hidden divide-y divide-amber-100">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setBillingScope('SINGLE');
-                                  setBillingScopeDropdownOpen(false);
-                                  applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                                }}
-                                className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${billingScope === 'SINGLE' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
-                                  }`}
+                          {/* ========================================================= */}
+                          {/* FULL-PAGE CASHIER BILLING DESK (5 PER PAGE PAGINATED)     */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {billingDeskModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
                               >
-                                <span className="truncate">👤 Single Member (1/{totalGroupCount})</span>
-                                {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
-                              </button>
-
-                              {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setBillingScope('PARTIAL');
-                                    setBillingScopeDropdownOpen(false);
-                                    applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                                  }}
-                                  className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${billingScope === 'PARTIAL' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
-                                    }`}
-                                >
-                                  <span className="truncate">
-                                    🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})
-                                  </span>
-                                  {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                disabled={!groupStatus.canFullGroupBill}
-                                onClick={() => {
-                                  if (!groupStatus.canFullGroupBill) return;
-                                  setBillingScope('GROUP');
-                                  setBillingScopeDropdownOpen(false);
-                                  applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                                }}
-                                className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold transition-colors ${!groupStatus.canFullGroupBill
-                                    ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
-                                    : billingScope === 'GROUP'
-                                      ? 'bg-emerald-50 text-[#176B65] cursor-pointer'
-                                      : 'text-[#283B3D] hover:bg-amber-50/50 cursor-pointer'
-                                  }`}
-                              >
-                                <span className="truncate">
-                                  {groupStatus.canFullGroupBill
-                                    ? `👥 Full Group (${totalGroupCount}) — All Ready`
-                                    : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
-                                </span>
-                                {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
-                                  <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>
-                                )}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Desktop / Laptop: Card Grid */}
-                        <div className={`hidden sm:grid ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBillingScope('SINGLE');
-                              applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                            }}
-                            className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'SINGLE'
-                              ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
-                              : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
-                              }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-black text-xs text-[#176B65]">👤 Single Member</span>
-                              {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
-                            </div>
-                            <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                              Bill only this 1 member. Remaining {Math.max(0, totalGroupCount - 1)} will stay separate.
-                            </p>
-                          </button>
-
-                          {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setBillingScope('PARTIAL');
-                                applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                              }}
-                              className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'PARTIAL'
-                                ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
-                                : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="font-black text-xs text-[#176B65]">🧩 Partial Group</span>
-                                {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
-                              </div>
-                              <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                                Bill only completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}).
-                              </p>
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={!groupStatus.canFullGroupBill}
-                            onClick={() => {
-                              if (!groupStatus.canFullGroupBill) return;
-                              setBillingScope('GROUP');
-                              applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
-                            }}
-                            className={`p-3 rounded-xl text-left border transition-all ${!groupStatus.canFullGroupBill
-                                ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-75'
-                                : billingScope === 'GROUP'
-                                  ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs cursor-pointer'
-                                  : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600 cursor-pointer'
-                              }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className={`font-black text-xs ${groupStatus.canFullGroupBill ? 'text-[#176B65]' : 'text-slate-500'}`}>
-                                {groupStatus.canFullGroupBill ? `👥 Full Group (${totalGroupCount})` : `🔒 Full Group (${totalGroupCount})`}
-                              </span>
-                              {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
-                                <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>
-                              )}
-                            </div>
-                            <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
-                              {groupStatus.canFullGroupBill
-                                ? `Finalize combined payment for all ${totalGroupCount} members together.`
-                                : `${groupStatus.inProgressCount} member(s) still in service. Unlocks once all finish.`}
-                            </p>
-                          </button>
-                        </div>
-
-                        {/* Partial Selection: Responsive Collapsible Dropdown (Only Completed Members) */}
-                        {billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1 && (
-                          <details className="group/partial bg-white rounded-xl border border-amber-300 shadow-2xs overflow-hidden">
-                            <summary className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-amber-50/50 transition-colors">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="text-xs font-black text-[#176B65] truncate">
-                                  Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
-                                  {groupStatus.readyMembers.length} Ready
-                                </span>
-                                <span className="text-xs font-black text-[#176B65] group-open/partial:rotate-180 transition-transform">▾</span>
-                              </div>
-                            </summary>
-
-                            <div className="px-3 pb-3 pt-2 border-t border-amber-200/70 space-y-2">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-slate-500">
-                                  Tap to include or exclude completed members:
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const allIds = groupStatus.readyMembers.map(getTokenUid);
-                                    const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
-                                    setSelectedPartialMemberIds(nextIds);
-                                    applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
-                                  }}
-                                  className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer shrink-0"
-                                >
-                                  {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
-                                </button>
-                              </div>
-
-                              <div className="space-y-1.5">
-                                {groupStatus.readyMembers.map((rm) => {
-                                  const uid = getTokenUid(rm);
-                                  const isChecked = selectedPartialMemberIds.includes(uid);
-                                  const sum = getTokenServiceSummary(rm);
-                                  return (
-                                    <label
-                                      key={uid}
-                                      className={`block p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${isChecked
-                                          ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
-                                          : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
-                                        }`}
-                                    >
-                                      <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2 min-w-0">
-                                          <input
-                                            type="checkbox"
-                                            checked={isChecked}
-                                            onChange={() => {
-                                              const nextIds = isChecked
-                                                ? selectedPartialMemberIds.filter(id => id !== uid)
-                                                : [...selectedPartialMemberIds, uid];
-                                              setSelectedPartialMemberIds(nextIds);
-                                              applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
-                                            }}
-                                            className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
-                                          />
-                                          <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
-                                          <span className="font-bold truncate">{sum.cleanName}</span>
-                                        </div>
-                                        {sum.estAmount > 0 && (
-                                          <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
-                                        )}
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setBillingDeskModalOpen(false)}
+                                        className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
+                                      >
+                                        <span>← Back</span>
+                                      </button>
+                                      <div className="w-9 h-9 rounded-2xl bg-[#176B65] text-white hidden sm:flex items-center justify-center font-black shadow-xs shrink-0">
+                                        <Receipt className="w-4 h-4" />
                                       </div>
-                                      {sum.servicesText && (
-                                        <p className="text-[10px] text-slate-500 font-medium mt-1 pl-6 break-words">
-                                          {sum.servicesText}
-                                        </p>
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Cashier Billing Desk</h3>
+                                          <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full shrink-0">
+                                            {groupReadyForBillingList(readyForBillingList).length} Pending
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                      {readyForBillingList.length > 0 && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            if (selectedBillingTokens.length === readyForBillingList.length) {
+                                              setSelectedBillingTokens([]);
+                                            } else {
+                                              setSelectedBillingTokens([...readyForBillingList]);
+                                            }
+                                          }}
+                                          className="px-3 py-1.5 rounded-xl bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-xs font-black text-[#176B65] border border-[#176B65]/20 transition-colors cursor-pointer"
+                                        >
+                                          {selectedBillingTokens.length === readyForBillingList.length ? 'Deselect All' : `Select All (${readyForBillingList.length})`}
+                                        </button>
                                       )}
-                                    </label>
-                                  );
-                                })}
-                              </div>
-
-                              {groupStatus.hasPendingMembers && (
-                                <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
-                                  ⏳ Currently in service (cannot be selected for billing yet):{' '}
-                                  {[
-                                    ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
-                                    ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
-                                  ].join(', ')}
+                                      <button
+                                        type="button"
+                                        onClick={() => setBillingDeskModalOpen(false)}
+                                        className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </div>
                                 </div>
-                              )}
-                            </div>
-                          </details>
-                        )}
 
-                        {/* Fallback counter only when group is a single merged token (groupSize > 1) */}
-                        {billingScope === 'PARTIAL' && groupStatus.readyMembers.length <= 1 && groupStatus.isMergedGroupToken && (
-                          <div className="p-3 bg-white rounded-xl border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
-                            <div>
-                              <span className="text-xs font-black text-[#176B65] block">How many members to bill now?</span>
-                              <span className="text-[10px] text-slate-500 font-medium">
-                                {customBillCount} member(s) will be billed now, remaining {Math.max(0, totalGroupCount - customBillCount)} will stay in queue.
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3]">
-                              <button
-                                type="button"
-                                onClick={() => setCustomBillCount(prev => Math.max(1, prev - 1))}
-                                className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
-                              >
-                                -
-                              </button>
-                              <span className="w-8 text-center font-black text-sm text-[#283B3D]">
-                                {customBillCount}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setCustomBillCount(prev => Math.min(totalGroupCount, prev + 1))}
-                                className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                                <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-4">
 
-                    {/* 1. Services Availed Dropdown (Pre-booked services locked; extra services toggleable) */}
-                    {(() => {
-                      const selectedScopeMembers = billingScope === 'GROUP'
-                        ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
-                        : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
-                          ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
-                          : [activeBillingToken];
+                                  {/* Multi-Customer Batch Billing Bar */}
+                                  {selectedBillingTokens.length > 0 && (() => {
+                                    const autoSum = selectedBillingTokens.reduce((sum, t) => {
+                                      const parsed = parseCustomerAndServices(t.customerName, t.service);
+                                      const cost = parsed.totalCost ? Number(parsed.totalCost.replace(/[^0-9]/g, '')) : 0;
+                                      return sum + (cost || 0);
+                                    }, 0);
 
-                      const initialBookedText = buildCombinedBillingFields(selectedScopeMembers).servicesText || '';
-                      const hasExtraAdded = extraSelectedServiceIds.length > 0 || (billServices.trim() !== initialBookedText.trim());
-
-                      const breakdownGroups = (billServices || '')
-                        .split('|')
-                        .map(s => s.trim())
-                        .filter(Boolean);
-                      const breakdownItems = breakdownGroups.flatMap(grp =>
-                        grp.split('+').map(p => p.trim()).filter(Boolean)
-                      );
-
-                      return (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="block text-xs font-bold text-[#283B3D]">
-                              Services Breakdown
-                            </label>
-                            {hasExtraAdded && (
-                              <button
-                                type="button"
-                                onClick={() => applyScopeToBillFields(billingScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds)}
-                                className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
-                              >
-                                Reset Extras
-                              </button>
-                            )}
-                          </div>
-
-                          <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
-                            <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
-                              <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-[#176B65] text-white shrink-0">
-                                {selectedScopeMembers.length > 1
-                                  ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
-                                  : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
-                              </span>
-                              <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
-                            </summary>
-
-                            <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
-                              {/* Per-member itemized breakdown + member subtotal */}
-                              {selectedScopeMembers.length > 0 && (
-                                <div className="space-y-1.5">
-                                  {selectedScopeMembers.map((mem, mIdx) => {
-                                    const uid = getTokenUid(mem);
-                                    const sum = getTokenServiceSummary(mem);
-                                    const baseItems = sum.items.filter(it => it && it.toLowerCase() !== 'general service');
-                                    const memberExtras = Array.isArray(memberExtrasMap[uid]) ? memberExtrasMap[uid] : [];
-                                    const displayItems = [
-                                      ...baseItems.map((it, idx) => ({ key: `base-${idx}`, label: it, isExtra: false })),
-                                      ...memberExtras.map((ex) => ({
-                                        key: ex.id,
-                                        label: `${ex.name}${Number(ex.price) > 0 ? ` (₹${ex.price})` : ''}`,
-                                        isExtra: true,
-                                        extraId: ex.id
-                                      }))
-                                    ];
-                                    const finalItems = displayItems.length > 0
-                                      ? displayItems
-                                      : [{ key: 'gen-0', label: 'General Service', isExtra: false }];
-                                    const memberTotal = (sum.estAmount || 0) + memberExtras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
-                                    const isTargetMember = (activeBillingMemberUid || (selectedScopeMembers[0] ? getTokenUid(selectedScopeMembers[0]) : '')) === uid;
-                                    const chairInfo = mem.stationCompletedFrom || mem.assignedStation?.name || mem.assignedStation;
                                     return (
-                                      <details key={uid || mIdx} open className={`group/member rounded-xl border overflow-hidden ${isTargetMember ? 'bg-[#DCE9E3]/30 border-[#176B65]/50' : 'bg-[#F3F1E9]/60 border-[#DCE9E3]/80'}`}>
-                                        <summary className="p-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
-                                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A] shrink-0">
-                                              {formatTokenNum(mem.tokenNumber)}
-                                            </span>
-                                            <span className="text-xs font-black text-[#283B3D] truncate">
-                                              {sum.cleanName}
-                                            </span>
-                                            <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.5 rounded shrink-0">
-                                              {finalItems.length} {finalItems.length === 1 ? 'item' : 'items'}
-                                            </span>
+                                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-between gap-3 shadow-xs flex-wrap animate-fadeIn">
+                                        <div className="flex items-center gap-2.5">
+                                          <div className="w-8 h-8 rounded-xl bg-[#176B65] text-white flex items-center justify-center font-black shrink-0">
+                                            ✓
                                           </div>
-                                          <div className="flex items-center gap-1.5 shrink-0">
-                                            <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                                              ₹{memberTotal}
-                                            </span>
-                                            <span className="text-xs font-black text-[#176B65] group-open/member:rotate-180 transition-transform">▾</span>
-                                          </div>
-                                        </summary>
-                                        <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1.5">
-                                          {chairInfo && (
-                                            <p className="text-[10px] font-bold text-slate-400">
-                                              Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
+                                          <div>
+                                            <p className="text-xs font-black text-[#283B3D]">
+                                              {selectedBillingTokens.length} Customers Selected for Joint / Group Billing
                                             </p>
-                                          )}
-                                          {finalItems.map((it) => (
-                                            <div key={it.key} className="text-[11px] font-bold text-[#283B3D] flex items-center justify-between gap-2">
-                                              <div className="flex items-center gap-1.5 min-w-0">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
-                                                <span className="truncate">{it.label}</span>
-                                              </div>
-                                              {it.isExtra && (
+                                            <p className="text-[11px] text-slate-600 font-medium truncate max-w-xs sm:max-w-md">
+                                              {selectedBillingTokens.map(t => formatTokenNum(t.tokenNumber)).join(', ')}
+                                              {autoSum > 0 ? ` • Est. Total: ₹${autoSum}` : ''}
+                                            </p>
+                                          </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => setSelectedBillingTokens([])}
+                                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-[#DCE9E3] text-[11px] font-bold text-slate-600 cursor-pointer"
+                                          >
+                                            Clear
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setBatchCustomAmount(autoSum > 0 ? String(autoSum) : '');
+                                              setBatchPaymentMode('CASH');
+                                              setBatchBillingModalOpen(true);
+                                            }}
+                                            className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
+                                          >
+                                            <Receipt className="w-4 h-4" />
+                                            <span>Bill {selectedBillingTokens.length} Customers Together {autoSum > 0 ? `(₹${autoSum})` : ''} ➔</span>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })()}
+
+                                  {/* Customers / Groups List */}
+                                  <div className="space-y-3">
+                                    {readyForBillingList.length === 0 ? (
+                                      <div className="bg-white rounded-3xl border border-[#DCE9E3] text-center py-14 px-6 space-y-2 shadow-xs">
+                                        <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                                        <p className="font-black text-base text-[#283B3D]">All Bills Cleared!</p>
+                                        <p className="text-xs text-slate-500 font-medium">No pending billing for completed customers.</p>
+                                      </div>
+                                    ) : (
+                                      (() => {
+                                        const groupedList = groupReadyForBillingList(readyForBillingList);
+                                        const pageSize = 5;
+                                        const totalPages = Math.ceil(groupedList.length / pageSize) || 1;
+                                        const safePage = Math.min(Math.max(1, billingPage), totalPages);
+                                        const pagedGroups = groupedList.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+                                        return pagedGroups.map((g, idx) => {
+                                          const rb = g.primaryToken;
+                                          const parsed = parseCustomerAndServices(rb.customerName, rb.service);
+                                          const tNum = formatTokenNum(rb.tokenNumber);
+                                          const chairName = rb.stationCompletedFrom || rb.assignedStation?.name || rb.assignedStation || 'Chair';
+                                          const isSelected = g.members.every(m => selectedBillingTokens.some(t => isTokenMatch(t, m)));
+
+                                          return (
+                                            <div
+                                              key={g.key || idx}
+                                              className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-all shadow-xs ${isSelected
+                                                ? 'bg-[#DCE9E3]/40 border-[#176B65] ring-1 ring-[#176B65]/30'
+                                                : 'bg-white hover:border-[#176B65]/50 border-[#DCE9E3]'
+                                                }`}
+                                            >
+                                              <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                                                {/* Checkbox for Multi-Select Batch Billing */}
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleRemoveMemberExtra(uid, it.extraId, selectedScopeMembers)}
-                                                  className="text-[10px] font-black text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
-                                                  title="Remove service"
+                                                  onClick={() => {
+                                                    setSelectedBillingTokens(prev => {
+                                                      if (isSelected) {
+                                                        return prev.filter(t => !g.members.some(m => isTokenMatch(m, t)));
+                                                      }
+                                                      const next = [...prev];
+                                                      g.members.forEach(m => {
+                                                        if (!next.some(t => isTokenMatch(t, m))) next.push(m);
+                                                      });
+                                                      return next;
+                                                    });
+                                                  }}
+                                                  className={`w-6 h-6 mt-0.5 sm:mt-0 rounded-lg flex items-center justify-center font-bold text-xs transition-all cursor-pointer shrink-0 ${isSelected
+                                                    ? 'bg-[#176B65] text-white'
+                                                    : 'bg-[#F8FAF9] border border-[#DCE9E3] text-transparent hover:border-[#176B65]'
+                                                    }`}
+                                                  title={isSelected ? 'Unselect' : 'Select for joint/batch billing'}
                                                 >
-                                                  ✕
+                                                  ✓
                                                 </button>
-                                              )}
+
+                                                <div className="min-w-[4rem] px-3 py-2 rounded-2xl bg-[#176B65]/10 border border-[#176B65]/25 flex flex-col items-center justify-center shrink-0 text-center">
+                                                  <span className="text-[9px] font-black uppercase text-[#176B65] leading-none">
+                                                    {g.status.isGroup ? 'Group' : 'Token'}
+                                                  </span>
+                                                  <span className="text-sm font-black text-[#283B3D] whitespace-nowrap mt-0.5">
+                                                    {tNum}
+                                                  </span>
+                                                  {g.members.length > 1 && (
+                                                    <span className="text-[10px] font-black text-[#176B65] leading-none mt-0.5">
+                                                      +{g.members.length - 1} more
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <p className="font-black text-sm text-[#283B3D] truncate max-w-full">{g.baseName}</p>
+                                                    {g.status.isGroup ? (
+                                                      <>
+                                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 shrink-0 border border-amber-200">
+                                                          {g.status.readyMembers.length}/{g.status.totalGroupCount} Ready
+                                                        </span>
+                                                        {g.status.hasPendingMembers ? (
+                                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 shrink-0 border border-orange-200">
+                                                            ⏳ {g.status.inProgressCount} On Chair/Queue
+                                                          </span>
+                                                        ) : (
+                                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 shrink-0 border border-emerald-200">
+                                                            ✓ All Ready
+                                                          </span>
+                                                        )}
+                                                      </>
+                                                    ) : (
+                                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#DCE9E3]/70 text-[#176B65] shrink-0">
+                                                        Chair: {chairName}
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                  <p className="text-xs text-slate-600 font-medium break-words mt-1">
+                                                    {g.status.isGroup
+                                                      ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • Est. ₹${g.totalEstAmount}` : ''}`
+                                                      : `${parsed.servicesString || 'General Service'}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`}
+                                                  </p>
+                                                </div>
+                                              </div>
+
+                                              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setBillingDeskModalOpen(false);
+                                                    setServingToken(rb);
+                                                    handleOpenBillingModal(rb);
+                                                  }}
+                                                  className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
+                                                >
+                                                  <Receipt className="w-3.5 h-3.5 text-[#DCE9E3]" />
+                                                  <span>
+                                                    {g.status.canFullGroupBill
+                                                      ? `Bill Full Group${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`
+                                                      : g.status.isGroup
+                                                        ? `Bill Ready (${g.status.readyMembers.length}/${g.status.totalGroupCount})`
+                                                        : `Bill ${tNum} ₹`}
+                                                  </span>
+                                                </button>
+                                              </div>
                                             </div>
-                                          ))}
-                                        </div>
-                                      </details>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          </details>
-
-                          {/* Member Target Selector when billing multiple members */}
-                          {selectedScopeMembers.length > 1 && (
-                            <div className="space-y-1 pt-1">
-                              <span className="block text-[10px] font-bold text-slate-500">
-                                Add Service / Custom Item For:
-                              </span>
-                              <div className="flex flex-wrap gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveBillingMemberUid('ALL')}
-                                  className={`px-2.5 py-1 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${
-                                    activeBillingMemberUid === 'ALL'
-                                      ? 'bg-[#176B65] text-white border-[#176B65]'
-                                      : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                  }`}
-                                >
-                                  All ({selectedScopeMembers.length})
-                                </button>
-                                {selectedScopeMembers.map((mem) => {
-                                  const uid = getTokenUid(mem);
-                                  const sum = getTokenServiceSummary(mem);
-                                  const memberExtras = Array.isArray(memberExtrasMap[uid]) ? memberExtrasMap[uid] : [];
-                                  const memberTotal = (sum.estAmount || 0) + memberExtras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
-                                  const isSelectedTarget = (activeBillingMemberUid || getTokenUid(selectedScopeMembers[0])) === uid;
-                                  return (
-                                    <button
-                                      key={uid}
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveBillingMemberUid(uid);
-                                        setExtraSelectedServiceIds(memberExtras.map(ex => ex.id));
-                                      }}
-                                      className={`px-2.5 py-1 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${
-                                        isSelectedTarget
-                                          ? 'bg-[#176B65] text-white border-[#176B65]'
-                                          : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
-                                      }`}
-                                    >
-                                      {formatTokenNum(mem.tokenNumber)} {sum.cleanName} (₹{memberTotal})
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
-                          <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] text-slate-500 font-bold">Services</span>
-                              <button
-                                type="button"
-                                onClick={() => setServicesModalOpen(true)}
-                                className="text-[10px] text-[#176B65] hover:underline font-bold cursor-pointer"
-                              >
-                                Edit Rate Card
-                              </button>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {(() => {
-                                const targetUid = activeBillingMemberUid || (selectedScopeMembers[0] ? getTokenUid(selectedScopeMembers[0]) : '');
-                                const targetMem = selectedScopeMembers.find(m => getTokenUid(m) === targetUid) || selectedScopeMembers[0];
-                                const targetBaseText = targetMem ? getTokenServiceSummary(targetMem).servicesText : initialBookedText;
-                                const targetExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
-                                return shopServicesList.filter(s => s.active).map((srv) => {
-                                  const isPrebooked = (targetBaseText || '').toLowerCase().includes(srv.name.toLowerCase());
-                                  const isExtraAdded = !isPrebooked && targetExtras.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
-                                  return (
-                                    <button
-                                      key={srv.id}
-                                      type="button"
-                                      disabled={isPrebooked}
-                                      onClick={() => handleAddRateCardService(srv, isPrebooked, selectedScopeMembers)}
-                                      title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
-                                      className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${isPrebooked
-                                          ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
-                                          : isExtraAdded
-                                            ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
-                                            : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
-                                        }`}
-                                    >
-                                      <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
-                                      {srv.price > 0 && (
-                                        <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
-                                          ₹{srv.price}
-                                        </span>
-                                      )}
-                                    </button>
-                                  );
-                                });
-                              })()}
-                            </div>
-                          </div>
-
-                          {/* Optional Custom / Extra Service Input */}
-                          <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
-                            <span className="block text-[10px] font-bold text-[#176B65]">
-                              Custom
-                            </span>
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                              <input
-                                type="text"
-                                placeholder="Service name (e.g. Face Pack / Serum)"
-                                value={customExtraService}
-                                onChange={(e) => setCustomExtraService(e.target.value)}
-                                className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                              />
-                              <div className="flex items-center gap-1.5">
-                                <div className="relative w-24">
-                                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    max={500000}
-                                    placeholder="Amount"
-                                    value={customExtraAmount}
-                                    onChange={(e) => setCustomExtraAmount(e.target.value)}
-                                    className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-1.5 text-xs font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                  />
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleAddCustomExtraService(selectedScopeMembers)}
-                                  disabled={!customExtraService.trim() && !(Number(customExtraAmount) > 0)}
-                                  className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#12544f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs cursor-pointer transition-all shrink-0"
-                                >
-                                  + Add
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                  </div>
-                  {/* END LEFT COLUMN */}
-
-                  {/* RIGHT COLUMN: Amount, Payment Mode & Finalize */}
-                  <div className="lg:col-span-5 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm lg:sticky lg:top-20">
-                    {/* 2. Total Amount (Auto-Calculated & Fixed) */}
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Total Bill Amount
-                      </label>
-
-                      <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center">
-                        <span className="text-xl font-token font-black text-[#283B3D]">
-                          ₹{Number(billAmount || 0).toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 3. Payment Mode Selector with Udhaar / Khata Support (BRD FR-712) */}
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Payment Mode
-                      </label>
-
-                      {/* Mobile: Compact Dropdown */}
-                      <div className="sm:hidden relative">
-                        <select
-                          value={billPaymentMode}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setBillPaymentMode(val);
-                            if (val === 'PENDING') setBillPaidAmount('0');
-                          }}
-                          className="w-full appearance-none bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-3 pr-9 text-xs font-black text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
-                        >
-                          <option value="CASH">💵 Cash — Direct cash handed</option>
-                          <option value="UPI">📱 UPI / QR — GPay / PhonePe / Paytm</option>
-                          <option value="PENDING">⏳ Credit / Pay Later — 100% Ledger Due</option>
-                          <option value="PARTIAL">⚖️ Partial + Credit — Paid part, rest due</option>
-                        </select>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
-                          <ChevronDown className="w-4 h-4" />
-                        </div>
-                      </div>
-
-                      {/* Laptop / Desktop: Card Grid */}
-                      <div className="hidden sm:grid sm:grid-cols-2 gap-2">
-                        {[
-                          { id: 'CASH', label: 'Cash', icon: '💵', desc: 'Direct cash handed' },
-                          { id: 'UPI', label: 'UPI / QR', icon: '📱', desc: 'GPay / PhonePe / Paytm' },
-                          { id: 'PENDING', label: 'Credit (Pay Later)', icon: '⏳', desc: '100% Ledger Due' },
-                          { id: 'PARTIAL', label: 'Partial + Credit', icon: '⚖️', desc: 'Paid part, rest due' }
-                        ].map((mode) => (
-                          <button
-                            key={mode.id}
-                            type="button"
-                            onClick={() => {
-                              setBillPaymentMode(mode.id);
-                              if (mode.id === 'PENDING') setBillPaidAmount('0');
-                            }}
-                            className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${billPaymentMode === mode.id
-                              ? 'bg-emerald-50/70 border-emerald-600 ring-1 ring-emerald-500 shadow-xs'
-                              : 'bg-white border-[#DCE9E3] hover:bg-slate-50'
-                              }`}
-                          >
-                            <span className="text-base block mb-0.5">{mode.icon}</span>
-                            <span className={`text-xs font-black block ${billPaymentMode === mode.id ? 'text-emerald-800' : 'text-[#283B3D]'}`}>
-                              {mode.label}
-                            </span>
-                            <span className="text-[10px] text-slate-400 block leading-tight mt-0.5">
-                              {mode.desc}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Partial Payment Calculation Breakdown */}
-                      {billPaymentMode === 'PARTIAL' && (
-                        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-black text-amber-900">Partial Payment Breakdown:</span>
-                            <span className="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
-                              Auto-adds to Khata Ledger
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                                Amount Paid Now (₹) *
-                              </label>
-                              <input
-                                type="number"
-                                min={0}
-                                max={Number(billAmount) || 0}
-                                placeholder="0"
-                                value={billPaidAmount}
-                                onChange={(e) => setBillPaidAmount(e.target.value)}
-                                className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                required
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                                Pending Balance (Khata Due)
-                              </label>
-                              <div className="w-full bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-black text-rose-700 flex items-center justify-between">
-                                <span>₹{Math.max(0, (Number(billAmount) || 0) - (Number(billPaidAmount) || 0)).toLocaleString('en-IN')}</span>
-                                <span className="text-[9px] uppercase font-bold text-rose-500">Khata Due</span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Full Udhaar Alert */}
-                      {billPaymentMode === 'PENDING' && (
-                        <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
-                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                          <span>
-                            Full bill amount of <strong>₹{Number(billAmount || 0).toLocaleString('en-IN')}</strong> will be added to <strong>{activeBillingToken.customerName}</strong>&apos;s Khata ledger.
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 4. Optional Remark / Bill Note */}
-                    <div className="space-y-1">
-                      <label className="block text-xs font-bold text-[#283B3D]">
-                        Customer / Billing Note (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Paid online, ₹50 balance remaining next time"
-                        value={billNotes}
-                        onChange={(e) => setBillNotes(e.target.value)}
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    {/* Actions: Save & Complete vs Skip (₹0) */}
-                    <div className="pt-2 space-y-2">
-                      <button
-                        type="submit"
-                        className="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 text-center"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
-                        <span className="leading-snug">
-                          {(() => {
-                            if (!isGroupBooking) return 'Save Billing & Mark Complete';
-                            if (billingScope === 'SINGLE') return 'Save Billing for 1 Member & Complete';
-                            if (billingScope === 'PARTIAL') return `Save Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
-                            return `Save Billing for Full Group (${totalGroupCount}) & Complete`;
-                          })()}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleFinalizeService({ skipBilling: true })}
-                        className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
-                      >
-                        {(() => {
-                          if (!isGroupBooking) return "Skip Billing (Complete without Bill / ₹0)";
-                          if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (${Math.max(0, totalGroupCount - 1)} Remaining)`;
-                          if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (${Math.max(0, totalGroupCount - partialSelectedCount)} Remaining)`;
-                          return `Skip Billing for Full Group (${totalGroupCount} Persons)`;
-                        })()}
-                      </button>
-                    </div>
-                  </div>
-                  {/* END RIGHT COLUMN */}
-                </div>
-              </form>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* FULL-PAGE: SMART BREAK / PAUSE TIMER (BRD FR-707)         */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {breakModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-amber-800 shrink-0">
-                    <Coffee className="w-4 h-4" />
-                  </div>
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Counter Break &amp; Pause</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
-                      Live Pause
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBreakModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  title="Close"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl p-4 sm:p-6 space-y-5 shadow-xs border border-[#DCE9E3]">
-
-              {/* If currently on break */}
-              {shopStatus === 'PAUSED' && (
-                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-black text-amber-900">Current Break Status</span>
-                    {breakRemainingSeconds > 0 && (
-                      <span className="text-xs font-mono font-black text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-md">
-                        {formatTimer(breakRemainingSeconds)} remaining
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-amber-800">
-                    Reason: <strong>{breakReason || 'Counter on break'}</strong>
-                    {breakResumeTimeDisplay ? ` • Auto-resumes ~${breakResumeTimeDisplay}` : ''}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleEndBreak();
-                      setBreakModalOpen(false);
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
-                  >
-                    <PlayCircle className="w-4 h-4" />
-                    <span>End Break & Resume Counter Now</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Quick Preset Buttons (3-Column Responsive Grid) */}
-              <div className="space-y-1.5">
-                <label className="block text-[11px] font-bold text-[#283B3D] uppercase tracking-wider">
-                  Quick Break Presets
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleStartBreak('TEA', 15, 'Tea / Refreshment Break')}
-                    className="p-2.5 sm:p-3 rounded-2xl border-2 border-amber-200 bg-amber-50/50 hover:bg-amber-100/70 hover:border-amber-400 text-left transition-all cursor-pointer group active:scale-98"
-                  >
-                    <div className="flex items-center gap-1 text-amber-800 font-black text-xs sm:text-sm">
-                      <Coffee className="w-3.5 h-3.5 group-hover:scale-110 transition-transform shrink-0" />
-                      <span>15 Min</span>
-                    </div>
-                    <span className="text-[11px] font-bold text-[#283B3D] block mt-0.5 truncate">Tea Break</span>
-                    <span className="text-[9px] text-[#283B3D]/60 block truncate">Refreshment</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleStartBreak('LUNCH', 30, 'Lunch / Meal Break')}
-                    className="p-2.5 sm:p-3 rounded-2xl border-2 border-orange-200 bg-orange-50/50 hover:bg-orange-100/70 hover:border-orange-400 text-left transition-all cursor-pointer group active:scale-98"
-                  >
-                    <div className="flex items-center gap-1 text-orange-800 font-black text-xs sm:text-sm">
-                      <Utensils className="w-3.5 h-3.5 group-hover:scale-110 transition-transform shrink-0" />
-                      <span>30 Min</span>
-                    </div>
-                    <span className="text-[11px] font-bold text-[#283B3D] block mt-0.5 truncate">Lunch</span>
-                    <span className="text-[9px] text-[#283B3D]/60 block truncate">Meal time</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleStartBreak('EXTENDED', 45, 'Extended Rest / Errand')}
-                    className="p-2.5 sm:p-3 rounded-2xl border-2 border-teal-200 bg-teal-50/50 hover:bg-teal-100/70 hover:border-teal-400 text-left transition-all cursor-pointer group active:scale-98"
-                  >
-                    <div className="flex items-center gap-1 text-[#176B65] font-black text-xs sm:text-sm">
-                      <Timer className="w-3.5 h-3.5 group-hover:scale-110 transition-transform shrink-0" />
-                      <span>45 Min</span>
-                    </div>
-                    <span className="text-[11px] font-bold text-[#283B3D] block mt-0.5 truncate">Rest</span>
-                    <span className="text-[9px] text-[#283B3D]/60 block truncate">Stock run</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Custom Minutes & Reason Section (Responsive Stacked Inputs) */}
-              <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-2.5">
-                <label className="block text-[11px] font-bold text-[#283B3D] uppercase tracking-wider">
-                  Custom Break Duration & Note
-                </label>
-
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="flex items-center justify-between sm:justify-start bg-white rounded-xl border border-[#DCE9E3] p-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setCustomBreakMinutes(Math.max(5, customBreakMinutes - 5))}
-                      className="w-8 h-8 rounded-lg hover:bg-[#F3F1E9] text-base font-black text-[#283B3D] flex items-center justify-center cursor-pointer"
-                    >
-                      -
-                    </button>
-                    <span className="w-14 text-center text-sm font-black text-[#176B65]">
-                      {customBreakMinutes}m
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCustomBreakMinutes(Math.min(180, customBreakMinutes + 5))}
-                      className="w-8 h-8 rounded-lg hover:bg-[#F3F1E9] text-base font-black text-[#283B3D] flex items-center justify-center cursor-pointer"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder="Break reason (e.g. Lunch, Prayers, Restock)"
-                    value={breakReason}
-                    onChange={(e) => setBreakReason(e.target.value)}
-                    className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleStartBreak('CUSTOM', customBreakMinutes, breakReason || `Quick break (${customBreakMinutes}m)`)}
-                  className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
-                >
-                  <Timer className="w-4 h-4" />
-                  <span>Start Custom {customBreakMinutes}-Minute Break</span>
-                </button>
-              </div>
-
-              {/* Indefinite Pause */}
-              <div className="pt-2 border-t border-[#DCE9E3]">
-                <button
-                  type="button"
-                  onClick={() => handleStartBreak('INDEFINITE', 0, breakReason || 'Counter paused indefinitely')}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <PauseCircle className="w-4 h-4 text-amber-700 shrink-0" />
-                  <span>Pause Indefinitely (No Timer)</span>
-                </button>
-              </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 5: DAILY TOKEN CAP LIMIT MODAL (BRD FR-314)         */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {capModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-6 shadow-2xl border border-[#DCE9E3] relative"
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-[#176B65]">
-                    <Gauge className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-black text-[#283B3D]">Daily Token Cap Limit</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-[#176B65]">
-                        FR-314
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#283B3D]/70 font-semibold">
-                      Control maximum token capacity to prevent crowd congestion.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setCapModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Cap Toggle Switch */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3]">
-                <div>
-                  <span className="text-xs font-black text-[#283B3D] block">Enable Daily Token Limit</span>
-                  <span className="text-[11px] text-[#283B3D]/60 font-semibold">
-                    {isCapEnabled ? 'Limit is enforced on online token generation' : 'Unlimited tokens allowed per day'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsCapEnabled(!isCapEnabled)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isCapEnabled ? 'bg-[#176B65]' : 'bg-slate-300'
-                    }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isCapEnabled ? 'translate-x-5' : 'translate-x-0'
-                      }`}
-                  />
-                </button>
-              </div>
-
-              {/* Stepper + Number */}
-              {isCapEnabled && (
-                <div className="space-y-3">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    Maximum Tokens Allowed Per Day
-                  </label>
-                  <div className="flex items-center justify-center gap-4 bg-[#F3F1E9]/50 p-3 rounded-2xl border border-[#DCE9E3]">
-                    <button
-                      type="button"
-                      onClick={() => setTempCapInput(Math.max(5, tempCapInput - 5))}
-                      className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-lg font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
-                    >
-                      -5
-                    </button>
-                    <div className="text-center">
-                      <span className="text-3xl font-token font-bold text-[#176B65]">
-                        {tempCapInput}
-                      </span>
-                      <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block">tokens / day</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setTempCapInput(Math.min(500, tempCapInput + 5))}
-                      className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-lg font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
-                    >
-                      +5
-                    </button>
-                  </div>
-
-                  {/* Presets */}
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-[#283B3D]/60">Quick Presets</span>
-                    <div className="grid grid-cols-5 gap-1.5">
-                      {[25, 40, 50, 75, 100].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setTempCapInput(preset)}
-                          className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${tempCapInput === preset
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Real-time Math Preview */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-between">
-                    <span>Tokens Issued Today: <strong>{todayIssuedCount}</strong></span>
-                    <span>Remaining Slots: <strong className="text-emerald-700">{Math.max(0, tempCapInput - todayIssuedCount)}</strong></span>
-                  </div>
-                </div>
-              )}
-
-              {/* Save & Cancel */}
-              <div className="space-y-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => handleSaveCap(tempCapInput, isCapEnabled)}
-                  className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                  <span>Save Capacity Settings</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCapModalOpen(false)}
-                  className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
-                >
-                  Cancel
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 6: SHOP PROFILE & TIMINGS POPUP MODAL (BRD FR-602)  */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {profileModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative max-h-[90vh] overflow-y-auto no-scrollbar"
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3 gap-3">
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                    <Settings className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
-                      Edit Shop Profile & Timings
-                    </h3>
-                    <p className="text-[11px] sm:text-xs text-[#283B3D]/70 font-semibold line-clamp-1 mt-0.5">
-                      Update operating schedule, weekly off, and customer wait pace.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setProfileModalOpen(false)}
-                  className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95"
-                  title="Close"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4 stroke-[2.5]" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSaveShopProfile} className="space-y-4">
-                {/* 1. Shop Name & Owner */}
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    Shop Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editShopName}
-                    onChange={(e) => setEditShopName(e.target.value)}
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Category
-                    </label>
-                    <select
-                      value={editCategory}
-                      onChange={(e) => setEditCategory(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    >
-                      <option value="Barber & Men's Salon">✂️ Barber & Men's Salon</option>
-                      <option value="Beauty Parlour & Women's Spa">💇‍♀️ Beauty Parlour & Spa</option>
-                      <option value="Doctor Clinic & Healthcare">🩺 Doctor Clinic & Healthcare</option>
-                      <option value="Food Stall & Chaat Corner">🍲 Food Stall & Chaat Corner</option>
-                      <option value="Mobile & Electronics Repair">📱 Mobile & Electronics Repair</option>
-                      <option value="Kirana & Daily Grocery">🛒 Kirana & Daily Grocery</option>
-                      <option value="Boutique & Custom Tailoring">🧵 Boutique & Custom Tailoring</option>
-                      <option value="CSC & Jan Seva Kendra">🏛️ CSC & Jan Seva Kendra</option>
-                      <option value="General Store">🏪 General Retail Store</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      WhatsApp / Phone
-                    </label>
-                    <input
-                      type="tel"
-                      maxLength={10}
-                      value={editPhone}
-                      onChange={(e) => setEditPhone(e.target.value.replace(/\D/g, ''))}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-                </div>
-
-                {/* 2. Opening & Closing Hours */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Daily Opening Time
-                    </label>
-                    <select
-                      value={editOpenTime}
-                      onChange={(e) => setEditOpenTime(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    >
-                      <option value="08:00 AM">08:00 AM</option>
-                      <option value="08:30 AM">08:30 AM</option>
-                      <option value="09:00 AM">09:00 AM</option>
-                      <option value="09:30 AM">09:30 AM</option>
-                      <option value="10:00 AM">10:00 AM</option>
-                      <option value="10:30 AM">10:30 AM</option>
-                      <option value="11:00 AM">11:00 AM</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Daily Closing Time
-                    </label>
-                    <select
-                      value={editCloseTime}
-                      onChange={(e) => setEditCloseTime(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    >
-                      <option value="06:00 PM">06:00 PM</option>
-                      <option value="07:00 PM">07:00 PM</option>
-                      <option value="08:00 PM">08:00 PM</option>
-                      <option value="08:30 PM">08:30 PM</option>
-                      <option value="09:00 PM">09:00 PM</option>
-                      <option value="09:30 PM">09:30 PM</option>
-                      <option value="10:00 PM">10:00 PM</option>
-                      <option value="11:00 PM">11:00 PM</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* 3. Weekly Off Day */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    Weekly Off Day
-                  </label>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {['None', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day) => (
-                      <button
-                        key={day}
-                        type="button"
-                        onClick={() => setEditWeeklyOff(day)}
-                        className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border text-center ${editWeeklyOff === day
-                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                          : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
-                          }`}
-                      >
-                        {day === 'None' ? '7 Days' : day.slice(0, 3)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 4. Service Pace per client with Custom Input & Stepper */}
-                <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#283B3D]">Service Pace Per Customer</span>
-                    <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-xl border border-[#DCE9E3]">
-                      <span className="text-[11px] font-bold text-slate-500">Custom:</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={300}
-                        value={editAvgWaitMin}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value, 10);
-                          setEditAvgWaitMin(isNaN(val) || val < 1 ? 1 : Math.min(300, val));
-                        }}
-                        className="w-12 text-xs font-black text-[#176B65] text-center bg-transparent focus:outline-none"
-                      />
-                      <span className="text-xs font-bold text-[#176B65]">min</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center bg-white rounded-xl border border-[#DCE9E3] p-0.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditAvgWaitMin(Math.max(1, editAvgWaitMin - 1))}
-                        className="w-8 h-8 rounded-lg hover:bg-slate-100 text-sm font-black text-[#283B3D] flex items-center justify-center cursor-pointer active:scale-95"
-                      >
-                        -
-                      </button>
-                      <span className="w-12 text-center font-bold text-xs text-[#176B65]">{editAvgWaitMin}m</span>
-                      <button
-                        type="button"
-                        onClick={() => setEditAvgWaitMin(Math.min(300, editAvgWaitMin + 1))}
-                        className="w-8 h-8 rounded-lg hover:bg-slate-100 text-sm font-black text-[#283B3D] flex items-center justify-center cursor-pointer active:scale-95"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 flex-1">
-                      {[10, 15, 30].map((num) => (
-                        <button
-                          key={num}
-                          type="button"
-                          onClick={() => setEditAvgWaitMin(num)}
-                          className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${editAvgWaitMin === num
-                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                            : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          {num}m
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Submit button */}
-                <div className="space-y-2 pt-1">
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                  >
-                    <Save className="w-4 h-4 text-emerald-300" />
-                    <span>Save Shop Profile & Timings</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setProfileModalOpen(false)}
-                    className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 7: DAY-END QUEUE CLOSE & RESET MODAL (BRD FR-708)   */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {resetModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#283B3D] text-[#F2A15A] flex items-center justify-center shadow-xs shrink-0">
-                    <Moon className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">
-                    Day-End Close &amp; Queue Reset
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setResetModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  title="Close"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl p-5 sm:p-7 space-y-5 shadow-xs border border-[#DCE9E3]">
-
-              {/* Today's Closing Numbers Summary */}
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F3F1E9] to-[#DCE9E3]/50 border border-[#DCE9E3] space-y-3">
-                <div className="flex items-center justify-between text-xs font-black text-[#283B3D]">
-                  <span>Today&apos;s Final Performance</span>
-                  <span className="text-[10px] text-slate-500 font-bold">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 block">Served</span>
-                    <span className="text-xl font-token font-bold text-emerald-700">
-                      {todayCompletedCount}
-                    </span>
-                    <span className="text-[9px] text-slate-400 block font-medium">completed visits</span>
-                  </div>
-
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 block">Collection</span>
-                    <span className="text-xl font-token font-bold text-[#176B65]">
-                      ₹{(
-                        completedList.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) +
-                        shopRecords.filter(r => (r.date === new Date().toISOString().slice(0, 10)) && r.status === 'COMPLETED').reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
-                      ).toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-[9px] text-slate-400 block font-medium">today&apos;s ledger</span>
-                  </div>
-
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 block">In Line</span>
-                    <span className={`text-xl font-token font-bold ${waitingQueue.length > 0 ? 'text-amber-600' : 'text-slate-400'}`}>
-                      {waitingQueue.length}
-                    </span>
-                    <span className="text-[9px] text-slate-400 block font-medium">unserved queue</span>
-                  </div>
-
-                  <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 block">At Counter</span>
-                    <span className="text-sm font-token font-bold text-[#283B3D] truncate block mt-1">
-                      {servingToken ? servingToken.tokenNumber : 'None'}
-                    </span>
-                    <span className="text-[9px] text-slate-400 block font-medium">serving desk</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Unserved Queue Handling Resolution */}
-              {waitingQueue.length > 0 ? (
-                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-xs font-black text-amber-900">
-                        {waitingQueue.length} Customer(s) Still In Waiting Queue
-                      </h4>
-                      <p className="text-[11px] text-amber-800 font-medium mt-0.5">
-                        Closing now will automatically expire active waiting passes so customers aren&apos;t left hanging.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 pt-1">
-                    <label className="text-[11px] font-bold text-[#283B3D] block">
-                      Choose How Unserved Passes are Marked:
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => setUnservedResolution('EXPIRE')}
-                      className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${unservedResolution === 'EXPIRE'
-                        ? 'bg-white border-[#176B65] shadow-2xs'
-                        : 'bg-white/60 border-amber-200 hover:bg-white'
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        checked={unservedResolution === 'EXPIRE'}
-                        onChange={() => setUnservedResolution('EXPIRE')}
-                        className="mt-1"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-[#283B3D] block">
-                          Gracefully Expire With Day-End Notice (Recommended)
-                        </span>
-                        <span className="text-[10px] text-slate-500 block">
-                          Pass screen will display: &ldquo;Counter closed for the day. Opens tomorrow at {activeShop?.openingHours?.split('-')[0] || '10:00 AM'}&rdquo;.
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setUnservedResolution('NO_SHOW')}
-                      className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${unservedResolution === 'NO_SHOW'
-                        ? 'bg-white border-[#176B65] shadow-2xs'
-                        : 'bg-white/60 border-amber-200 hover:bg-white'
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        checked={unservedResolution === 'NO_SHOW'}
-                        onChange={() => setUnservedResolution('NO_SHOW')}
-                        className="mt-1"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-[#283B3D] block">
-                          Mark as No-Show / Absent
-                        </span>
-                        <span className="text-[10px] text-slate-500 block">
-                          Recorded as unserved no-show in your daily footfall analytics report.
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2.5">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span className="text-xs font-bold">
-                    Queue is completely empty! No customers waiting. Perfect time to close the counter.
-                  </span>
-                </div>
-              )}
-
-              {/* Tomorrow Morning Reset Details */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs text-slate-700">
-                <div className="flex items-center justify-between">
-                  <span>Tomorrow Morning Starting Token:</span>
-                  <strong className="text-[#176B65] font-token text-sm font-bold">
-                    {activeShop?.tokenPrefix || 'AK'}-001
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Counter Status After Reset:</span>
-                  <span className="font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded text-[10px]">
-                    CLOSED
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Today&apos;s Ledger Saved To:</span>
-                  <span className="font-semibold text-slate-700">Historical Analytics</span>
-                </div>
-              </div>
-
-              {/* Actions: Download CSV, Confirm Reset, Cancel */}
-              <div className="space-y-2 pt-2 border-t border-[#DCE9E3]">
-                <button
-                  type="button"
-                  onClick={handleDownloadCsv}
-                  className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-                >
-                  <Download className="w-4 h-4 text-[#176B65]" />
-                  <span>Download Today&apos;s Final Ledger (Excel / CSV)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleConfirmDayEndReset}
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-slate-900 via-[#283B3D] to-slate-900 hover:from-black hover:to-slate-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                >
-                  <Moon className="w-4 h-4 text-[#F2A15A]" />
-                  <span>Confirm Day Close & Reset Queue for Tomorrow</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setResetModalOpen(false)}
-                  className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
-                >
-                  Keep Counter Open (Cancel)
-                </button>
-              </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 8: MERCHANT PUBLIC REPLY TO REVIEW (BRD FR-1106)    */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {replyModalOpen && replyingToReview && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative"
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                    <Reply className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">Reply to Customer Review</h3>
-                    <p className="text-xs text-[#283B3D]/70 font-semibold">
-                      Your response will be publicly displayed on the customer&apos;s review card.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setReplyModalOpen(false);
-                    setReplyingToReview(null);
-                  }}
-                  className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Customer Review Snippet */}
-              <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-[#283B3D]">
-                  <span className="flex items-center gap-1.5">
-                    <strong>{replyingToReview.customerName}</strong>
-                    <span className="text-slate-400 font-mono">({replyingToReview.tokenNumber})</span>
-                  </span>
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-3 h-3 ${s <= replyingToReview.rating
-                          ? 'fill-amber-400 text-amber-500'
-                          : 'fill-slate-200 text-slate-300'
-                          }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <p className="text-xs text-slate-600 italic">
-                  &ldquo;{replyingToReview.comment}&rdquo;
-                </p>
-              </div>
-
-              {/* Reply Form */}
-              <form onSubmit={handleSubmitMerchantReply} className="space-y-3">
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    Your Response (as {activeShop?.name || 'Owner'}):
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Write a polite response to your customer..."
-                    className="w-full bg-[#F3F1E9]/50 border border-[#DCE9E3] rounded-2xl p-3.5 text-xs font-medium text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                {/* Quick Templates */}
-                <div className="space-y-1.5">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                    Quick Response Templates:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      'Thank you for your visit and kind feedback! We look forward to serving you again.',
-                      'Thank you for your feedback! We have noted this and improved our pace.',
-                      'Thank you! Saving your time and providing great service is our priority.'
-                    ].map((template) => (
-                      <button
-                        key={template}
-                        type="button"
-                        onClick={() => setReplyText(template)}
-                        className="text-[11px] font-semibold text-left px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-[#DCE9E3] text-[#283B3D] transition-colors border border-slate-200 cursor-pointer"
-                      >
-                        + &ldquo;{template.slice(0, 36)}...&rdquo;
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2 space-y-2">
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                  >
-                    <Reply className="w-4 h-4 text-emerald-300" />
-                    <span>Post Public Response</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReplyModalOpen(false);
-                      setReplyingToReview(null);
-                    }}
-                    className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 9: REPORT / FLAG FAKE REVIEW (BRD FR-1106)          */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {flagModalOpen && flaggingReview && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#DCE9E3] relative"
-            >
-              <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
-                    <Flag className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-[#283B3D]">Report Suspicious Review</h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">Flag for platform admin review</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setFlagModalOpen(false);
-                    setFlaggingReview(null);
-                  }}
-                  className="w-7 h-7 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="p-3 bg-rose-50/60 rounded-xl border border-rose-200 text-xs text-rose-900">
-                Reporting review by <strong>{flaggingReview.customerName}</strong> ({flaggingReview.tokenNumber}).
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#283B3D]">Select Reason:</label>
-                <select
-                  value={flagReason}
-                  onChange={(e) => setFlagReason(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                >
-                  <option value="Not a real customer visit">Not a real customer visit / Fake token</option>
-                  <option value="Abusive or inappropriate language">Abusive or offensive language</option>
-                  <option value="Competitor defamation / Spam">Competitor defamation / Spam</option>
-                  <option value="Mistaken shop identity">Mistaken shop identity</option>
-                </select>
-              </div>
-
-              <div className="pt-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={handleConfirmFlagReview}
-                  className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-                >
-                  <Flag className="w-4 h-4" />
-                  <span>Confirm Report to Admin</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFlagModalOpen(false);
-                    setFlaggingReview(null);
-                  }}
-                  className="w-full py-2 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
-                >
-                  Cancel
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* FULL-PAGE: EMERGENCY FLASH QUEUE BROADCAST (BRD FR-708)   */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {broadcastModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ${broadcastSeverity === 'CRITICAL' ? 'bg-rose-600' : broadcastSeverity === 'INFO' ? 'bg-teal-600' : 'bg-amber-600'
-                    }`}>
-                    <Radio className="w-4 h-4 animate-pulse" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Flash Queue Broadcast</h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBroadcastModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
-                {/* Quick Template Presets */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold text-[#283B3D] block">
-                    ⚡ 1-Tap Quick Templates:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {[
-                      {
-                        label: '⚡ Power Outage',
-                        reason: 'Power Outage / Generator Delay',
-                        delay: 15,
-                        sev: 'WARNING',
-                        msg: 'Market power cut in progress. Generator running, counter queue moving with ~15 min delay.'
-                      },
-                      {
-                        label: '🚨 Doctor Emergency',
-                        reason: 'Emergency Patient Inflow',
-                        delay: 20,
-                        sev: 'CRITICAL',
-                        msg: 'Doctor attending to an urgent priority medical emergency. Waiting tokens delayed ~20 mins.'
-                      },
-                      {
-                        label: '🧼 Sanitization Break',
-                        reason: 'Equipment Sanitization',
-                        delay: 10,
-                        sev: 'INFO',
-                        msg: 'Brief 10-minute counter & tool sanitization cycle in progress for customer hygiene.'
-                      },
-                      {
-                        label: '🌧️ Heavy Rain / Weather',
-                        reason: 'Heavy Rain / Traffic Delay',
-                        delay: 15,
-                        sev: 'WARNING',
-                        msg: 'Severe weather causing slow traffic turnover. Expect ~15 min additional queue wait.'
-                      }
-                    ].map((tpl, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => {
-                          setBroadcastReason(tpl.reason);
-                          setBroadcastDelayMinutes(tpl.delay);
-                          setBroadcastSeverity(tpl.sev);
-                          setBroadcastMessage(tpl.msg);
-                        }}
-                        className="p-3 rounded-2xl border border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/20 text-left transition-all cursor-pointer text-xs font-bold text-[#283B3D]"
-                      >
-                        <div>{tpl.label}</div>
-                        <div className="text-[10px] text-slate-500 font-semibold mt-0.5">+{tpl.delay}m • {tpl.sev}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <form onSubmit={handlePublishBroadcast} className="space-y-4">
-                  {/* Broadcast Reason & Severity */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-[#283B3D]">Broadcast Reason:</label>
-                      <input
-                        type="text"
-                        value={broadcastReason}
-                        onChange={(e) => setBroadcastReason(e.target.value)}
-                        placeholder="Power Outage, Urgent Sanitization"
-                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-[#283B3D]">Alert Severity:</label>
-                      <div className="grid grid-cols-3 gap-1">
-                        {[
-                          { id: 'WARNING', label: 'Warning', bg: 'bg-amber-500 text-white', border: 'border-amber-300' },
-                          { id: 'CRITICAL', label: 'Critical', bg: 'bg-rose-600 text-white', border: 'border-rose-300' },
-                          { id: 'INFO', label: 'Info', bg: 'bg-teal-600 text-white', border: 'border-teal-300' }
-                        ].map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setBroadcastSeverity(item.id)}
-                            className={`py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${broadcastSeverity === item.id ? `${item.bg} shadow-xs font-black` : 'bg-white text-slate-600 border-[#DCE9E3]'
-                              }`}
-                          >
-                            {item.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Delay Adder Stepper */}
-                  <div className="space-y-1.5 p-3.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-xs font-bold text-[#283B3D]">Queue Delay Offset:</span>
-                        <p className="text-[10px] text-slate-500 font-semibold">
-                          Added dynamically to customer wait times on pass screens
-                        </p>
-                      </div>
-                      <span className="text-sm font-black font-mono text-[#176B65] bg-white px-3 py-1 rounded-lg border border-[#DCE9E3]">
-                        +{broadcastDelayMinutes} min
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 pt-1">
-                      {[0, 10, 15, 20, 30].map((mins) => (
-                        <button
-                          key={mins}
-                          type="button"
-                          onClick={() => setBroadcastDelayMinutes(mins)}
-                          className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${broadcastDelayMinutes === mins
-                            ? 'bg-[#176B65] text-white border-[#176B65]'
-                            : 'bg-white hover:bg-slate-100 text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          {mins === 0 ? '0m' : `+${mins}m`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Broadcast Message Textarea */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#283B3D]">Custom Notice Message:</label>
-                      <span className="text-[10px] text-slate-400 font-semibold">{broadcastMessage.length}/180 chars</span>
-                    </div>
-                    <textarea
-                      rows={3}
-                      maxLength={180}
-                      value={broadcastMessage}
-                      onChange={(e) => setBroadcastMessage(e.target.value)}
-                      placeholder="Write a clear, reassuring message for waiting customers..."
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl p-3 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65] leading-relaxed"
-                      required
-                    />
-                  </div>
-
-                  {/* Live Customer Preview */}
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                      📱 Live Customer Pass Preview:
-                    </span>
-                    <div className={`p-3.5 rounded-2xl border text-xs shadow-xs ${broadcastSeverity === 'CRITICAL'
-                      ? 'bg-rose-50 border-rose-300 text-rose-950'
-                      : broadcastSeverity === 'INFO'
-                        ? 'bg-teal-50 border-teal-300 text-teal-950'
-                        : 'bg-amber-50 border-amber-300 text-amber-950'
-                      }`}>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Radio className="w-3.5 h-3.5 animate-pulse text-amber-600" />
-                        <span className="font-black text-[10px] uppercase tracking-wider bg-black/10 px-1.5 py-0.5 rounded">
-                          Emergency Notice • {broadcastReason || 'Flash Delay'}
-                        </span>
-                        {broadcastDelayMinutes > 0 && (
-                          <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded ml-auto">
-                            +{broadcastDelayMinutes}m delay
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-semibold text-xs leading-relaxed">
-                        {broadcastMessage || 'Emergency delay notice message...'}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="pt-2 space-y-2">
-                    <button
-                      type="submit"
-                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                    >
-                      <Send className="w-4 h-4" />
-                      <span>Broadcast Flash Alert (Push to All Passes)</span>
-                    </button>
-
-                    {activeBroadcast && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleClearBroadcast();
-                          setBroadcastModalOpen(false);
-                        }}
-                        className="w-full py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer border border-rose-200 text-center"
-                      >
-                        Clear Existing Broadcast Alert
-                      </button>
-                    )}
-                  </div>
-                </form>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 11: UNIVERSAL SERVICE MENU & RATE CARD (BRD FR-604) */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {servicesModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
-                    <Receipt className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Service Menu & Rate Card</h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setServicesModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
-              {/* Feedback Toast Banner */}
-              {serviceFeedbackMsg && (
-                <div className="px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 flex items-center justify-between">
-                  <span>{serviceFeedbackMsg}</span>
-                  <button onClick={() => setServiceFeedbackMsg('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-
-              <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
-
-                {/* Add New Custom Service Form */}
-                <form onSubmit={handleAddService} className="p-4 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
-                  <span className="text-xs font-black text-[#283B3D] uppercase tracking-wide block">
-                    ➕ Add New Service / Item
-                  </span>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                    <div className="sm:col-span-6">
-                      <input
-                        type="text"
-                        value={newServiceName}
-                        onChange={(e) => setNewServiceName(e.target.value)}
-                        placeholder="Service / Item Name"
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                        required
-                      />
-                    </div>
-
-                    <div className="sm:col-span-3">
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">Price (₹):</label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">₹</span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={newServicePrice}
-                          onChange={(e) => setNewServicePrice(e.target.value)}
-                          placeholder="250"
-                          className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-7 pr-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="sm:col-span-3">
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">Duration (Min):</label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="240"
-                        value={newServiceDuration}
-                        onChange={(e) => setNewServiceDuration(e.target.value)}
-                        placeholder="15"
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Save Service to Rate Card</span>
-                  </button>
-                </form>
-
-                {/* Services List Table (5 per page) */}
-                {(() => {
-                  const pageSize = 5;
-                  const totalPages = Math.ceil(shopServicesList.length / pageSize) || 1;
-                  const safePage = Math.min(Math.max(1, servicesPage), totalPages);
-                  const startIdx = (safePage - 1) * pageSize;
-                  const pagedServices = shopServicesList.slice(startIdx, startIdx + pageSize);
-
-                  return (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-xs font-bold text-[#283B3D] px-1">
-                        <span>Active Services & Items ({shopServicesList.length})</span>
-                      </div>
-
-                      <div className="space-y-2">
-                        {pagedServices.map((srv, idx) => (
-                          <div
-                            key={srv.id || idx}
-                            className={`p-3 sm:p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${srv.active
-                              ? 'bg-white border-[#DCE9E3] hover:border-[#176B65]'
-                              : 'bg-slate-50/70 border-slate-200 opacity-60'
-                              }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <span className="w-6 h-6 rounded-lg bg-[#F3F1E9] text-[10px] font-mono font-bold text-slate-500 flex items-center justify-center shrink-0">
-                                {startIdx + idx + 1}
-                              </span>
-                              <div>
-                                <span className="font-bold text-xs text-[#283B3D] block">
-                                  {srv.name}
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-semibold">
-                                  ⏱️ ~{srv.duration || 15} mins duration
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-2 shrink-0 justify-end flex-wrap">
-                              {/* Editable Duration Tag */}
-                              <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
-                                <Clock className="w-3 h-3 text-[#176B65] mr-1 shrink-0" />
-                                <input
-                                  type="number"
-                                  min="1"
-                                  max="240"
-                                  value={srv.duration || 15}
-                                  onChange={(e) => handleUpdateServiceDuration(srv.id, e.target.value)}
-                                  className="w-10 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none text-center"
-                                  title="Click to edit duration (mins)"
-                                />
-                                <span className="text-[10px] font-bold text-slate-500">m</span>
-                              </div>
-
-                              {/* Editable Price Tag */}
-                              <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
-                                <span className="text-xs font-black text-[#176B65] mr-1">₹</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  value={srv.price}
-                                  onChange={(e) => handleUpdateServicePrice(srv.id, e.target.value)}
-                                  className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
-                                  title="Click to edit price"
-                                />
-                              </div>
-
-                              {/* Toggle Active Switch */}
-                              <button
-                                type="button"
-                                onClick={() => handleToggleService(srv.id)}
-                                className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-colors cursor-pointer ${srv.active
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200'
-                                  }`}
-                              >
-                                {srv.active ? 'Active' : 'Disabled'}
-                              </button>
-
-                              {/* Delete Action */}
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteService(srv.id)}
-                                className="w-7 h-7 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                                title="Delete this service"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      {totalPages > 1 && (
-                        <div className="pt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] font-semibold text-slate-500">
-                            Showing {startIdx + 1}–{Math.min(startIdx + pageSize, shopServicesList.length)} of {shopServicesList.length} (Page {safePage} of {totalPages})
-                          </span>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={safePage <= 1}
-                              onClick={() => setServicesPage(p => Math.max(1, p - 1))}
-                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                            >
-                              ◀ Prev
-                            </button>
-                            {Array.from({ length: totalPages }).map((_, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                onClick={() => setServicesPage(i + 1)}
-                                className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
-                                  ? 'bg-[#176B65] text-white font-black shadow-xs'
-                                  : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
-                                  }`}
-                              >
-                                {i + 1}
-                              </button>
-                            ))}
-                            <button
-                              type="button"
-                              disabled={safePage >= totalPages}
-                              onClick={() => setServicesPage(p => Math.min(totalPages, p + 1))}
-                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                            >
-                              Next ▶
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* FULL-PAGE CHAIR WORK TIMELINE & TODAY'S DETAILS           */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {selectedChairDetailId && (() => {
-          const chairObj = stationsList.find(s => s.id === selectedChairDetailId);
-          if (!chairObj) return null;
-
-          const todayStr = new Date().toISOString().slice(0, 10);
-          const chairNameLower = (chairObj.name || '').trim().toLowerCase();
-          const matchesChair = (rec) => {
-            const sName = String(rec?.stationName || rec?.assignedStation?.name || rec?.assignedStation || rec?.stationCompletedFrom || '').trim().toLowerCase();
-            return sName && sName === chairNameLower;
-          };
-
-          const todayCompleted = [];
-          const seenKeys = new Set();
-          const pushCompleted = (rec) => {
-            if (!rec || !matchesChair(rec)) return;
-            if (rec.date && rec.date !== todayStr) return;
-            if (rec.status && rec.status !== 'COMPLETED') return;
-            const k = String(rec.id || rec.tokenNumber || '') + '|' + String(rec.completedAt || '');
-            if (seenKeys.has(k)) return;
-            seenKeys.add(k);
-            todayCompleted.push(rec);
-          };
-          (shopRecords || []).forEach(pushCompleted);
-          (completedList || []).forEach(pushCompleted);
-
-          const pendingAtChair = (readyForBillingList || []).filter(matchesChair);
-
-          const completedMins = todayCompleted.reduce((sum, r) => {
-            const m = Number(r.durationMin) || parseInt(String(r.duration || '').replace(/\D/g, ''), 10) || 0;
-            return sum + m;
-          }, 0);
-          const pendingMins = pendingAtChair.reduce((sum, r) => sum + (Number(r.serviceDurationMins) || 0), 0);
-          const activeMins = chairObj.currentToken ? Math.floor((chairObj.timerSeconds || 0) / 60) : 0;
-          const totalWorkMins = completedMins + pendingMins + activeMins;
-          const workHours = Math.floor(totalWorkMins / 60);
-          const workRemMins = totalWorkMins % 60;
-          const totalWorkFormatted = workHours > 0 ? `${workHours}h ${workRemMins}m` : `${totalWorkMins} mins`;
-
-          const completedAmount = todayCompleted.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-          const pendingEstAmount = pendingAtChair.reduce((sum, r) => sum + (getTokenServiceSummary(r).estAmount || 0), 0);
-          const totalEarnedAmount = completedAmount + pendingEstAmount;
-          const totalCustomersCount = todayCompleted.length + pendingAtChair.length;
-
-          const activeParsed = chairObj.currentToken
-            ? parseCustomerAndServices(chairObj.currentToken.customerName, chairObj.currentToken.service)
-            : null;
-          const activeStartStr = chairObj.currentToken
-            ? new Date(Date.now() - (chairObj.timerSeconds || 0) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : '';
-
-          return (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-            >
-              {/* Sticky Header */}
-              <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">{chairObj.name}</h3>
-                        {chairObj.currentToken ? (
-                          <span className="text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
-                            Serving {formatTokenNum(chairObj.currentToken.tokenNumber)} • {formatTimer(chairObj.timerSeconds || 0)}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                            🟢 Free Now
-                          </span>
-                        )}
-                      </div>
-                      {chairObj.staffName && (
-                        <p className="text-[11px] text-slate-500 font-semibold truncate">
-                          Staff: {chairObj.staffName}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedChairDetailId(null)}
-                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
-                {/* Summary KPI Cards */}
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-                  <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Today&apos;s Work Time</span>
-                    <span className="text-lg sm:text-2xl font-black text-[#176B65] block mt-1">{totalWorkFormatted}</span>
-                    <span className="text-[10px] text-slate-500 font-medium">Total active service time</span>
-                  </div>
-                  <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Customers Served</span>
-                    <span className="text-lg sm:text-2xl font-black text-[#283B3D] block mt-1">{totalCustomersCount}</span>
-                    <span className="text-[10px] text-slate-500 font-medium">
-                      {chairObj.currentToken ? '+ 1 serving now' : 'Completed today'}
-                    </span>
-                  </div>
-                  <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Work Amount</span>
-                    <span className="text-lg sm:text-2xl font-token font-black text-emerald-700 block mt-1">
-                      ₹{totalEarnedAmount.toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-medium">Billed + Pending Est.</span>
-                  </div>
-                </div>
-
-                {/* Currently Serving Customer Card */}
-                {chairObj.currentToken && (
-                  <div className="bg-white rounded-3xl p-4 sm:p-5 border border-rose-200 shadow-xs space-y-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                        Live Service In Progress
-                      </span>
-                      <span className="text-xs font-token font-black text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg">
-                        ⏱ {formatTimer(chairObj.timerSeconds || 0)} • Started {activeStartStr}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div>
-                        <p className="text-base font-black text-[#283B3D]">
-                          {formatTokenNum(chairObj.currentToken.tokenNumber)} • {activeParsed?.cleanName || chairObj.currentToken.customerName || 'Customer'}
-                        </p>
-                        <p className="text-xs text-slate-500 font-semibold mt-0.5">
-                          {activeParsed?.servicesString || chairObj.currentToken.service || 'General Service'}
-                        </p>
-                      </div>
-                      {activeParsed?.totalCost && (
-                        <span className="text-sm font-black text-[#176B65] bg-[#DCE9E3]/60 px-3 py-1 rounded-xl">
-                          Est. {activeParsed.totalCost}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Today's Complete Customer & Service Timeline */}
-                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-black text-[#283B3D]">
-                      Today&apos;s Served Customers & Services ({totalCustomersCount})
-                    </h4>
-                  </div>
-
-                  {totalCustomersCount === 0 ? (
-                    <div className="text-center py-8 text-slate-400 space-y-1">
-                      <Clock className="w-8 h-8 mx-auto text-slate-300" />
-                      <p className="text-xs font-bold text-slate-500">No completed services on {chairObj.name} yet today.</p>
-                    </div>
-                  ) : (() => {
-                    const allChairEntries = [
-                      ...pendingAtChair.map((tok, idx) => ({ kind: 'pending', tok, idx })),
-                      ...todayCompleted.map((rec, idx) => ({ kind: 'done', rec, idx }))
-                    ];
-                    const pageSize = 5;
-                    const totalPages = Math.ceil(allChairEntries.length / pageSize) || 1;
-                    const safePage = Math.min(Math.max(1, chairDetailPage), totalPages);
-                    const startIdx = (safePage - 1) * pageSize;
-                    const pagedEntries = allChairEntries.slice(startIdx, startIdx + pageSize);
-
-                    return (
-                      <>
-                        <div className="space-y-2.5">
-                          {pagedEntries.map((entry) => {
-                            if (entry.kind === 'pending') {
-                              const { tok, idx } = entry;
-                              const sum = getTokenServiceSummary(tok);
-                              return (
-                                <div key={`pend-${tok.id || idx}`} className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                  <div className="space-y-0.5 min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
-                                        {formatTokenNum(tok.tokenNumber)}
-                                      </span>
-                                      <span className="text-xs font-black text-[#283B3D]">{sum.cleanName}</span>
-                                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                                        Pending Bill
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-slate-600 font-medium">
-                                      {sum.servicesText || tok.service || 'General Service'}
-                                    </p>
-                                    <p className="text-[10px] text-slate-400 font-semibold">
-                                      Finished at {tok.completedAtTime || 'Just now'} • {tok.serviceDurationMins || 1} mins
-                                    </p>
-                                  </div>
-                                  <span className="text-sm font-token font-black text-amber-800 shrink-0">
-                                    {sum.estAmount > 0 ? `Est. ₹${sum.estAmount}` : 'Pending'}
-                                  </span>
-                                </div>
-                              );
-                            }
-                            const { rec, idx } = entry;
-                            const durVal = Number(rec.durationMin) || parseInt(String(rec.duration || '').replace(/\D/g, ''), 10) || 0;
-                            return (
-                              <div key={`done-${rec.id || idx}`} className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div className="space-y-0.5 min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#176B65] text-white">
-                                      {formatTokenNum(rec.tokenNumber || rec.displayToken)}
-                                    </span>
-                                    <span className="text-xs font-black text-[#283B3D]">{rec.customerName || 'Customer'}</span>
-                                    {rec.customerPhone && rec.customerPhone !== 'Offline' && (
-                                      <span className="text-[10px] text-slate-500 font-semibold">{rec.customerPhone}</span>
+                                          );
+                                        });
+                                      })()
                                     )}
                                   </div>
-                                  <p className="text-xs text-[#283B3D]/80 font-semibold">
-                                    {rec.serviceBreakdown || rec.service || 'General Service'}
-                                  </p>
-                                  <p className="text-[10px] text-slate-400 font-semibold">
-                                    {rec.completedAt || 'Today'} • {durVal > 0 ? `${durVal} mins` : (rec.duration || 'Completed')} • {rec.paymentMode || 'CASH'}
-                                  </p>
+
+                                  {/* Pagination Controls (5 per page) */}
+                                  {readyForBillingList.length > 0 && (() => {
+                                    const groupedCount = groupReadyForBillingList(readyForBillingList).length;
+                                    const pageSize = 5;
+                                    const totalPages = Math.ceil(groupedCount / pageSize) || 1;
+                                    const safePage = Math.min(Math.max(1, billingPage), totalPages);
+
+                                    return totalPages > 1 ? (
+                                      <div className="pt-4 border-t border-[#DCE9E3] flex items-center justify-end gap-2 shrink-0 flex-wrap">
+
+                                        <div className="flex items-center gap-1.5">
+                                          <button
+                                            type="button"
+                                            disabled={safePage <= 1}
+                                            onClick={() => setBillingPage(p => Math.max(1, p - 1))}
+                                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                          >
+                                            ◀ Prev
+                                          </button>
+
+                                          {Array.from({ length: totalPages }).map((_, i) => (
+                                            <button
+                                              key={i}
+                                              type="button"
+                                              onClick={() => setBillingPage(i + 1)}
+                                              className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                                ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                                : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                                }`}
+                                            >
+                                              {i + 1}
+                                            </button>
+                                          ))}
+
+                                          <button
+                                            type="button"
+                                            disabled={safePage >= totalPages}
+                                            onClick={() => setBillingPage(p => Math.min(totalPages, p + 1))}
+                                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                          >
+                                            Next ▶
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : null;
+                                  })()}
                                 </div>
-                                <span className="text-sm font-token font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl shrink-0">
-                                  ₹{Number(rec.amount || 0).toLocaleString('en-IN')}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 2.9: MULTI-CUSTOMER BATCH BILLING MODAL (COMBINED SETTLE) */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {batchBillingModalOpen && selectedBillingTokens.length > 0 && (() => {
+                              const autoSum = selectedBillingTokens.reduce((sum, t) => {
+                                const parsed = parseCustomerAndServices(t.customerName, t.service);
+                                const cost = parsed.totalCost ? Number(parsed.totalCost.replace(/[^0-9]/g, '')) : 0;
+                                return sum + (cost || 0);
+                              }, 0);
+                              const currentTotal = batchCustomAmount !== '' && !isNaN(Number(batchCustomAmount))
+                                ? Number(batchCustomAmount)
+                                : autoSum;
 
-                        {totalPages > 1 && (
-                          <div className="pt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              Showing {startIdx + 1}–{Math.min(startIdx + pageSize, allChairEntries.length)} of {allChairEntries.length} (Page {safePage} of {totalPages})
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={safePage <= 1}
-                                onClick={() => setChairDetailPage(p => Math.max(1, p - 1))}
-                                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                              >
-                                ◀ Prev
-                              </button>
-                              {Array.from({ length: totalPages }).map((_, i) => (
-                                <button
-                                  key={i}
-                                  type="button"
-                                  onClick={() => setChairDetailPage(i + 1)}
-                                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
-                                    ? 'bg-[#176B65] text-white font-black shadow-xs'
-                                    : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
-                                    }`}
-                                >
-                                  {i + 1}
-                                </button>
-                              ))}
-                              <button
-                                type="button"
-                                disabled={safePage >= totalPages}
-                                onClick={() => setChairDetailPage(p => Math.min(totalPages, p + 1))}
-                                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
-                              >
-                                Next ▶
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL: SHOP & WORK PHOTOS SHOWCASE GALLERY               */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {photosModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
-                    <ImageIcon className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Shop &amp; Work Showcase Photos</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPhotosModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl shadow-xs border border-[#DCE9E3] overflow-hidden flex flex-col">
-
-              {/* Feedback Alert */}
-              {photoFeedbackMsg && (
-                <div className={`mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${photoFeedbackMsg.startsWith('⚠️')
-                    ? 'bg-amber-50 border-amber-200 text-amber-900'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  }`}>
-                  <span>{photoFeedbackMsg}</span>
-                  <button
-                    type="button"
-                    onClick={() => setPhotoFeedbackMsg('')}
-                    className={photoFeedbackMsg.startsWith('⚠️') ? 'text-amber-700 hover:text-amber-950 text-xs shrink-0' : 'text-emerald-600 hover:text-emerald-900 text-xs shrink-0'}
-                  >
-                    ✕
-                  </button>
-                </div>
-              )}
-
-              {/* Modal Content */}
-              {(() => {
-                const profilePhoto = shopPhotosList.find(p => p.type === 'PROFILE') || null;
-                const workPhotos = shopPhotosList.filter(p => p.type !== 'PROFILE');
-
-                return (
-                  <div className="p-6 overflow-y-auto space-y-6">
-
-                    {/* SECTION 1: SHOP PROFILE / COVER PHOTO */}
-                    <div className="p-4 sm:p-5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex flex-col sm:flex-row items-center gap-4">
-                      <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white border-2 border-[#DCE9E3] shrink-0 flex items-center justify-center relative shadow-xs">
-                        {profilePhoto ? (
-                          <img
-                            src={profilePhoto.url || profilePhoto.dataUrl}
-                            alt="Shop Profile"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Store className="w-8 h-8 text-[#176B65]/50" />
-                        )}
-                      </div>
-
-                      <div className="flex-1 text-center sm:text-left space-y-2">
-                        <div>
-                          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#DCE9E3] text-[#176B65]">
-                            Shop Profile / Cover Photo
-                          </span>
-                          <p className="text-xs text-slate-500 mt-1">
-                            This photo will be displayed to customers on your shop card and main cover banner.
-                          </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                          <button
-                            type="button"
-                            disabled={photoUploading}
-                            onClick={() => profilePhotoInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
-                          >
-                            <ImageIcon className="w-3.5 h-3.5" />
-                            <span>
-                              {photoUploading
-                                ? 'Uploading...'
-                                : (profilePhoto ? 'Change Profile Photo' : 'Upload Profile Photo')}
-                            </span>
-                          </button>
-                          <input
-                            ref={profilePhotoInputRef}
-                            id="shop-profile-photo-input"
-                            type="file"
-                            accept="image/*"
-                            onClick={(e) => { e.target.value = ''; }}
-                            onChange={handleUploadProfilePhoto}
-                            className="hidden"
-                          />
-                          {profilePhoto && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePhoto(profilePhoto.id)}
-                              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-all"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Remove</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* SECTION 2: WORK SHOWCASE PHOTOS (MULTIPLE) */}
-                    <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAF9] border-2 border-dashed border-[#176B65]/30 space-y-4">
-                      <div className="text-center sm:text-left">
-                        <h4 className="text-xs font-black uppercase tracking-wider text-[#176B65]">Upload Work Showcase Photos (Multiple)</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Add multiple photos of your work, haircuts, chairs, and services to the gallery (these won&apos;t replace your profile photo).
-                        </p>
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row items-center gap-3">
-                        <button
-                          type="button"
-                          disabled={photoUploading}
-                          onClick={() => workPhotosInputRef.current?.click()}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
-                        >
-                          <ImageIcon className="w-4 h-4" />
-                          <span>{photoUploading ? 'Uploading Photos...' : '📸 Choose Work Photos / Camera'}</span>
-                        </button>
-                        <input
-                          ref={workPhotosInputRef}
-                          id="shop-multi-photo-input"
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          onClick={(e) => { e.target.value = ''; }}
-                          onChange={handleUploadPhotoFiles}
-                          className="hidden"
-                        />
-                        <span className="text-[11px] text-slate-400 font-medium">Supports JPG, PNG, WEBP (multiple files at once)</span>
-                      </div>
-                    </div>
-
-                    {/* Work Photos Grid */}
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-xs font-black uppercase tracking-wider text-[#283B3D]">
-                          Work Showcase Gallery ({workPhotos.length})
-                        </h4>
-                        <span className="text-[11px] text-slate-500">Live for all customers & guests</span>
-                      </div>
-
-                      {workPhotos.length === 0 ? (
-                        <div className="text-center py-8 px-4 rounded-2xl bg-white border border-slate-200">
-                          <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-2 text-slate-400">
-                            <ImageIcon className="w-5 h-5" />
-                          </div>
-                          <p className="text-xs font-bold text-slate-600">No work photos uploaded yet</p>
-                          <p className="text-[11px] text-slate-400 mt-1">Upload multiple photos of your work, salon chairs, and counter.</p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                          {workPhotos.map((photo, idx) => (
-                            <div
-                              key={photo.id || idx}
-                              className="group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs flex flex-col"
-                            >
-                              <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
-                                <img
-                                  src={photo.url || photo.dataUrl}
-                                  alt={photo.caption || 'Work Showcase'}
-                                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeletePhoto(photo.id)}
-                                  className="absolute top-2 right-2 p-1.5 rounded-full bg-rose-600 text-white hover:bg-rose-700 shadow-md transition-all cursor-pointer"
-                                  title="Delete Photo"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                              <div className="p-2 bg-white flex-1 flex flex-col justify-between">
-                                <p className="text-[11px] font-bold text-[#283B3D] truncate" title={photo.caption}>
-                                  {photo.caption || 'Shop Work'}
-                                </p>
-                                <span className="text-[9px] text-slate-400">Work Photo #{idx + 1}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Footer */}
-              <div className="border-t border-[#DCE9E3] px-6 py-3.5 bg-[#F3F1E9]/40 flex items-center justify-between shrink-0">
-                <span className="text-[11px] text-slate-500 font-semibold">
-                  {shopPhotosList.length} photo(s) uploaded
-                </span>
-              </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 12: WHATSAPP CUSTOMER TURN REMINDER (BRD FR-704)    */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {whatsappModalOpen && whatsappTargetCustomer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative max-h-[90vh] overflow-y-auto"
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-xs">
-                    <MessageCircle className="w-5 h-5 fill-current" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-[#283B3D]">WhatsApp Turn Alert</h3>
-                    <p className="text-xs text-slate-500 font-semibold">
-                      Notify {whatsappTargetCustomer.customerName} (+91 {whatsappTargetCustomer.customerPhone})
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWhatsappModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Customer Token Card Summary */}
-              <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#176B65] text-white font-token font-bold text-sm flex items-center justify-center shadow-xs">
-                    {whatsappTargetCustomer.tokenNumber}
-                  </div>
-                  <div>
-                    <span className="font-black text-sm text-[#283B3D] block">{whatsappTargetCustomer.customerName}</span>
-                    <span className="text-[11px] text-slate-500 font-semibold block">
-                      {whatsappTargetCustomer.service} • {whatsappTargetCustomer.waitAhead ?? 0} Ahead (~{whatsappTargetCustomer.estWaitMin ?? 10}m)
-                    </span>
-                  </div>
-                </div>
-
-                <a
-                  href={`tel:${whatsappTargetCustomer.customerPhone}`}
-                  className="px-3 py-1.5 rounded-xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-xs font-bold text-[#283B3D] flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                >
-                  <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Call Phone</span>
-                </a>
-              </div>
-
-              {/* Template Presets */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#283B3D] block">
-                  ⚡ Choose Notification Template:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'CALLING_SOON', label: '🔔 Calling Soon', desc: 'Next in line alert' },
-                    { id: 'SERVING_NOW', label: '🟢 Serving Now', desc: 'Step up to desk' },
-                    { id: 'ABSENT_RECALL', label: '⚠️ Grace Hold', desc: 'Turn missed notice' },
-                    { id: 'DELAY_NOTICE', label: '⏳ Delay Notice', desc: '+10m extra wait' }
-                  ].map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => {
-                        setWhatsappMessagePreset(tpl.id);
-                        setWhatsappCustomText(getWhatsAppMessageText(whatsappTargetCustomer, tpl.id));
-                      }}
-                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${whatsappMessagePreset === tpl.id
-                        ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                        : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
-                        }`}
-                    >
-                      <div className="text-xs font-black">{tpl.label}</div>
-                      <div className={`text-[10px] font-semibold ${whatsappMessagePreset === tpl.id ? 'text-white/80' : 'text-slate-400'}`}>
-                        {tpl.desc}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Message Textarea */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-[#283B3D]">Message Content (Editable):</label>
-                  <span className="text-[10px] text-slate-400 font-semibold">{whatsappCustomText.length} chars</span>
-                </div>
-                <textarea
-                  rows={5}
-                  value={whatsappCustomText}
-                  onChange={(e) => setWhatsappCustomText(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl p-3 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65] leading-relaxed"
-                  required
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-2 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleDirectWhatsAppSend(whatsappTargetCustomer, whatsappMessagePreset, whatsappCustomText);
-                    setWhatsappModalOpen(false);
-                  }}
-                  className="w-full py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                >
-                  <MessageCircle className="w-4 h-4 fill-current" />
-                  <span>Open WhatsApp & Send Message (1-Tap)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setWhatsappModalOpen(false)}
-                  className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
-                >
-                  Cancel
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 13: MULTI-STATION & COUNTER STUDIO (BRD FR-709)       */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {stationModalOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
-          >
-            {/* Sticky Full-Page Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0 shadow-xs">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Stations &amp; Counters Management</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStationModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-              <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
-
-              {/* Feedback Alert */}
-              {stationFeedbackMsg && (
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
-                  <span>{stationFeedbackMsg}</span>
-                </div>
-              )}
-
-              {/* Add New Station Form */}
-              <form onSubmit={handleAddStation} className="p-4 rounded-2xl bg-[#F3F1E9]/50 border border-[#DCE9E3] space-y-3">
-                <span className="text-xs font-black text-[#283B3D] block">
-                  Add New Station / Chair / Chamber
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="block text-[10px] font-bold text-[#283B3D]/70 mb-1">
-                      Station Name *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Chair 4 / Bay 3"
-                      value={newStationName}
-                      onChange={(e) => setNewStationName(e.target.value)}
-                      className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-[#283B3D]/70 mb-1">
-                      Staff / Operator Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Wasim (Stylist)"
-                      value={newStationStaff}
-                      onChange={(e) => setNewStationStaff(e.target.value)}
-                      className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-[#283B3D]/70 mb-1">
-                      Role / Department
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Grooming / OPD"
-                      value={newStationRole}
-                      onChange={(e) => setNewStationRole(e.target.value)}
-                      className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Station</span>
-                </button>
-              </form>
-
-              {/* Existing Stations List */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-[#283B3D]">
-                  <span>Configured Stations ({stationsList.length})</span>
-                  <span className="text-slate-400 font-semibold text-[11px]">Toggle Active/On-leave status below</span>
-                </div>
-
-                <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
-                  {stationsList.map((st) => (
-                    <div
-                      key={st.id}
-                      className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${st.active ? 'bg-white border-[#DCE9E3]' : 'bg-slate-50 border-slate-200 opacity-60'
-                        }`}
-                    >
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${st.active ? 'bg-[#DCE9E3] text-[#176B65]' : 'bg-rose-100 text-rose-600'
-                          }`}>
-                          <Users className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-black text-[#283B3D]">{st.name}</span>
-                            <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${st.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'
-                              }`}>
-                              {st.active ? 'Present' : '🔒 Absent / Locked'}
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={st.staffName || ''}
-                            onChange={(e) => handleUpdateStationStaff(st.id, e.target.value)}
-                            placeholder="Worker name (optional)..."
-                            className="w-full max-w-[220px] bg-[#F3F1E9]/70 border border-[#DCE9E3] focus:border-[#176B65] rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#283B3D] focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                        <span className="text-[10px] font-bold text-slate-400 mr-1">
-                          {st.totalServedToday || 0} served
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStationActive(st.id)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${st.active
-                            ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
-                            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
-                            }`}
-                        >
-                          {st.active ? '🔒 Absent / Lock' : '🔓 Unlock'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStation(st.id)}
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          title="Delete Station"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Close Button */}
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStationModalOpen(false)}
-                  className="w-full py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all cursor-pointer text-center"
-                >
-                  Done &amp; Save Stations
-                </button>
-              </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 14: QUICK KHATA SETTLEMENT / CREDIT (BRD FR-712)     */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {khataModalOpen && selectedKhataCustomer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full border border-[#DCE9E3] shadow-2xl space-y-5 my-auto"
-            >
-              {/* Modal Header */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${khataEntryType === 'PAYMENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                    }`}>
-                    {khataEntryType === 'PAYMENT' ? <CheckCircle2 className="w-5 h-5" /> : <BookOpen className="w-5 h-5" />}
-                  </div>
-                  <div>
-                    <h3 className="font-black text-base text-[#283B3D]">
-                      {khataEntryType === 'PAYMENT' ? 'Receive Payment (Jama)' : 'Add Udhaar (Credit)'}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
-                      {selectedKhataCustomer.customerName} • {selectedKhataCustomer.customerPhone ? `+91 ${selectedKhataCustomer.customerPhone}` : 'Offline'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setKhataModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Current Outstanding Banner */}
-              <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#283B3D]/70">Current Outstanding Balance:</span>
-                <span className="font-token font-bold text-base text-rose-700">
-                  ₹{(selectedKhataCustomer.totalPending || 0).toLocaleString('en-IN')}
-                </span>
-              </div>
-
-              {/* Type Switcher */}
-              <div className="grid grid-cols-2 gap-2 bg-[#F3F1E9] p-1 rounded-2xl border border-[#DCE9E3]">
-                <button
-                  type="button"
-                  onClick={() => setKhataEntryType('PAYMENT')}
-                  className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${khataEntryType === 'PAYMENT'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  🟢 Payment Received
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setKhataEntryType('CREDIT')}
-                  className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${khataEntryType === 'CREDIT'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  🔴 Credit / Due Added
-                </button>
-              </div>
-
-              {/* Form */}
-              <form onSubmit={handleSaveKhataTransaction} className="space-y-4">
-                {/* Amount Input */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    {khataEntryType === 'PAYMENT' ? 'Amount Received *' : 'Credit / Outstanding Amount *'}
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={500000}
-                      placeholder="0"
-                      value={khataEntryAmount}
-                      onChange={(e) => setKhataEntryAmount(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl pl-8 pr-4 py-2.5 text-base font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      required
-                    />
-                  </div>
-
-                  {/* Preset Pills */}
-                  {khataEntryType === 'PAYMENT' && (selectedKhataCustomer.totalPending || 0) > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      <span className="text-[10px] text-slate-400 font-bold mr-1">Quick:</span>
-                      <button
-                        type="button"
-                        onClick={() => setKhataEntryAmount(String(selectedKhataCustomer.totalPending))}
-                        className="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-bold cursor-pointer"
-                      >
-                        Full Clearance (₹{selectedKhataCustomer.totalPending})
-                      </button>
-                      {[50, 100, 200, 500].map(amt => (
-                        amt < (selectedKhataCustomer.totalPending || 0) && (
-                          <button
-                            key={amt}
-                            type="button"
-                            onClick={() => setKhataEntryAmount(String(amt))}
-                            className="px-2 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[10px] font-bold text-[#283B3D] hover:bg-slate-50 cursor-pointer"
-                          >
-                            ₹{amt}
-                          </button>
-                        )
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Mode Selector for Payment */}
-                {khataEntryType === 'PAYMENT' && (
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-[#283B3D]">
-                      Payment Mode
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { id: 'CASH', label: 'Cash', icon: '💵' },
-                        { id: 'UPI', label: 'UPI (GPay/PhonePe)', icon: '📱' }
-                      ].map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setKhataEntryMode(m.id)}
-                          className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${khataEntryMode === m.id
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-1 ring-emerald-500'
-                            : 'bg-white border-[#DCE9E3] text-[#283B3D]'
-                            }`}
-                        >
-                          <span>{m.icon}</span>
-                          <span>{m.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Notes Input */}
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-[#283B3D]">
-                    Remark / Service Note (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={khataEntryType === 'PAYMENT' ? "e.g. Paid in cash at counter" : "e.g. Medicine purchase / Shaving bill"}
-                    value={khataEntryNotes}
-                    onChange={(e) => setKhataEntryNotes(e.target.value)}
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                {/* Submit CTA */}
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    className={`w-full py-3.5 rounded-2xl text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 ${khataEntryType === 'PAYMENT' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800'
-                      }`}
-                  >
-                    <span>{khataEntryType === 'PAYMENT' ? 'Confirm & Record Jama' : 'Confirm & Add Udhaar'}</span>
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 15: CUSTOMER KHATA STATEMENT / PASSBOOK (BRD FR-712) */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {statementModalOpen && statementCustomer && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full border border-[#DCE9E3] shadow-2xl space-y-5 my-auto max-h-[90vh] overflow-y-auto"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                    <History className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-base text-[#283B3D]">
-                      Khata Passbook Statement
-                    </h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
-                      {statementCustomer.customerName} • {statementCustomer.customerPhone ? `+91 ${statementCustomer.customerPhone}` : 'Walk-in'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStatementModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Net Balance Pill */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-[#DCE9E3]/70 to-[#F3F1E9] border border-[#176B65]/30 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
-                    Current Net Balance Due
-                  </span>
-                  <span className="font-token font-bold text-2xl text-rose-700">
-                    ₹{(statementCustomer.totalPending || 0).toLocaleString('en-IN')}
-                  </span>
-                </div>
-                {statementCustomer.customerPhone && statementCustomer.customerPhone !== 'Offline' && (
-                  <button
-                    type="button"
-                    onClick={() => handleSendWhatsAppKhataReminder(statementCustomer)}
-                    className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4 fill-current" />
-                    <span>Send Reminder</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Transaction Passbook List */}
-              <div className="space-y-2">
-                <span className="text-xs font-black text-[#283B3D] block">
-                  Complete Transaction History ({statementCustomer.transactions?.length || 0})
-                </span>
-
-                <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
-                  {statementCustomer.transactions && statementCustomer.transactions.length > 0 ? (
-                    statementCustomer.transactions.map((tx) => (
-                      <div
-                        key={tx.id}
-                        className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${tx.type === 'PAYMENT' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'
-                          }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${tx.type === 'PAYMENT' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
-                            }`}>
-                            {tx.type === 'PAYMENT' ? '↓' : '↑'}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className={`text-xs font-black ${tx.type === 'PAYMENT' ? 'text-emerald-800' : 'text-rose-800'}`}>
-                                {tx.type === 'PAYMENT' ? '🟢 Jama (Payment)' : '🔴 Udhaar (Credit)'}
-                              </span>
-                              <span className="text-[10px] font-bold text-slate-400">
-                                {tx.date ? new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent'}
-                              </span>
-                              {tx.paymentMode && (
-                                <span className="text-[9px] uppercase font-bold bg-white/80 px-1.5 py-0.2 rounded border border-slate-200 text-slate-600">
-                                  {tx.paymentMode}
-                                </span>
-                              )}
-                              {tx.tokenNumber && tx.tokenNumber !== '-' && (
-                                <span className="text-[9px] font-token font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded">
-                                  Pass #{tx.tokenNumber}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-600 font-semibold block line-clamp-1 mt-0.5">
-                              {tx.serviceOrReason || (tx.type === 'PAYMENT' ? 'Cash/UPI Payment' : 'Service Udhaar')}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <span className={`font-token font-bold text-sm block ${tx.type === 'PAYMENT' ? 'text-emerald-700' : 'text-rose-700'}`}>
-                            {tx.type === 'PAYMENT' ? `-₹${tx.amount}` : `+₹${tx.amount}`}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-bold block">
-                            Bal: ₹{tx.balanceAfter !== undefined ? tx.balanceAfter : statementCustomer.totalPending}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="py-6 text-center text-xs text-slate-400">
-                      No past transactions found for this customer.
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Action Buttons: WhatsApp Statement + Done */}
-              <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                {statementCustomer.customerPhone && statementCustomer.customerPhone !== 'Offline' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cleanPhone = statementCustomer.customerPhone.replace(/\D/g, '').slice(-10);
-                      const shopName = activeShop?.name || 'Our Store';
-                      const txLines = (statementCustomer.transactions || []).slice(0, 5).map(tx =>
-                        `• ${tx.date ? new Date(tx.date).toLocaleDateString('en-IN') : 'Recent'}: ${tx.type === 'PAYMENT' ? '🟢 Paid' : '🔴 Due'} ₹${tx.amount} (${tx.serviceOrReason || ''})`
-                      ).join('\n');
-                      const msg = `Hello ${statementCustomer.customerName}! 🙏\n\n${shopName} Customer Passbook Ledger:\n\n${txLines}\n\n👉 Total Outstanding Due: ₹${(statementCustomer.totalPending || 0).toLocaleString('en-IN')}\n\nThank you! ✨\n— ${shopName}`;
-                      window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-                    }}
-                    className="flex-1 py-3 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
-                  >
-                    <MessageCircle className="w-4 h-4 fill-current" />
-                    <span>Send Statement on WhatsApp</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setStatementModalOpen(false)}
-                  className="flex-1 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all cursor-pointer text-center"
-                >
-                  Done & Close
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 16: ADD NEW CUSTOMER KHATA ACCOUNT (BRD FR-712)       */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {newCustomerKhataModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full border border-[#DCE9E3] shadow-2xl space-y-5 my-auto"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                    <UserPlus className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-base text-[#283B3D]">
-                      Register Customer Khata
-                    </h3>
-                    <p className="text-[11px] text-slate-500 font-semibold">
-                      Add a customer to your digital Udhaar ledger (FR-712)
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setNewCustomerKhataModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Form */}
-              <form onSubmit={handleCreateNewKhataCustomer} className="space-y-3.5">
-                <div>
-                  <label className="block text-xs font-bold text-[#283B3D] mb-1">
-                    Customer Name *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Ramesh Verma, Gupta Ji"
-                    value={newKhataName}
-                    onChange={(e) => setNewKhataName(e.target.value)}
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#283B3D] mb-1">
-                    Mobile Number (10 Digits) *
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
-                      +91
-                    </span>
-                    <input
-                      type="tel"
-                      maxLength={10}
-                      placeholder="9876543210"
-                      value={newKhataPhone}
-                      onChange={(e) => setNewKhataPhone(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-12 pr-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-                  <span className="text-[10px] text-slate-400 font-medium block mt-1">
-                    Used to send WhatsApp payment reminders.
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#283B3D] mb-1">
-                    Initial Udhaar / Opening Due (Optional)
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      value={newKhataInitialDue}
-                      onChange={(e) => setNewKhataInitialDue(e.target.value)}
-                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-8 pr-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#283B3D] mb-1">
-                    Opening Note (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Previous balance outstanding"
-                    value={newKhataNotes}
-                    onChange={(e) => setNewKhataNotes(e.target.value)}
-                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  />
-                </div>
-
-                <div className="pt-2 space-y-2">
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Create Khata Account</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setNewCustomerKhataModalOpen(false)}
-                    className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 17: STAFF OPERATOR PIN NUMPAD & ATTENDANCE PUNCH (BRD FR-711) */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {staffPinModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setStaffPinModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-sm bg-white rounded-3xl p-4 sm:p-5 shadow-2xl border border-[#DCE9E3] space-y-2.5 sm:space-y-3.5 z-10 text-center my-auto max-h-[96dvh] overflow-y-auto no-scrollbar"
-            >
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-2.5 sm:pb-3">
-                <div className="flex items-center gap-2 text-left min-w-0">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-teal-50 border border-teal-200 text-[#176B65] flex items-center justify-center shrink-0">
-                    <KeyRound className="w-4 h-4 sm:w-5 sm:h-5 text-[#176B65]" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-black text-xs sm:text-sm text-[#283B3D] truncate">
-                      {pinTargetStaff === 'OWNER' ? 'Owner Master PIN' : (pinTargetStaff?.name || 'Staff Login')}
-                    </h3>
-                    <span className="text-[9px] sm:text-[10px] font-bold text-teal-800 bg-teal-100/70 px-2 py-0.5 rounded-md inline-block truncate max-w-[200px]">
-                      {pinAction === 'SWITCH' ? 'Switch Active Terminal' : pinAction === 'CLOCK_IN' ? 'Punch Clock In (Start Duty)' : pinAction === 'CLOCK_OUT' ? 'Punch Clock Out (End Duty)' : pinAction === 'BREAK' ? 'Punch Break / Resume' : 'Owner Master Authentication'}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setStaffPinModalOpen(false)}
-                  className="p-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
-              </div>
-
-              {/* Staff Member Selection Pills */}
-              <div className="space-y-1.5 text-left">
-                <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block">
-                  Select Staff Member:
-                </span>
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full max-w-full">
-                  {staffList.map((st) => {
-                    const isSelected = pinTargetStaff?.id === st.id;
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => {
-                          setPinTargetStaff(st);
-                          setPinInput('');
-                          setPinError('');
-                        }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border shrink-0 ${isSelected
-                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                          : 'bg-slate-50 text-[#283B3D] border-slate-200 hover:bg-slate-100'
-                          }`}
-                      >
-                        <span className={`w-2 h-2 rounded-full ${st.status === 'ON_DUTY' ? 'bg-emerald-400 animate-pulse' : st.status === 'ON_BREAK' ? 'bg-amber-400' : 'bg-slate-300'}`} />
-                        <span>{st.name.split(' ')[0]}</span>
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPinTargetStaff('OWNER');
-                      setPinAction('OWNER_SETTINGS');
-                      setPinInput('');
-                      setPinError('');
-                    }}
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border shrink-0 ${pinTargetStaff === 'OWNER'
-                      ? 'bg-[#283B3D] text-white border-[#283B3D] shadow-xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                      }`}
-                  >
-                    👑 Owner
-                  </button>
-                </div>
-              </div>
-
-              {/* Action Selector */}
-              {pinTargetStaff !== 'OWNER' && (
-                <div className="grid grid-cols-4 gap-1 bg-[#F3F1E9] p-1 rounded-xl text-[10px] sm:text-xs font-bold text-[#283B3D]">
-                  <button
-                    type="button"
-                    onClick={() => setPinAction('CLOCK_IN')}
-                    className={`py-1 rounded-lg transition-all ${pinAction === 'CLOCK_IN' ? 'bg-white text-emerald-700 shadow-2xs font-black' : 'text-slate-500'}`}
-                  >
-                    Clock In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPinAction('BREAK')}
-                    className={`py-1 rounded-lg transition-all ${pinAction === 'BREAK' ? 'bg-white text-amber-700 shadow-2xs font-black' : 'text-slate-500'}`}
-                  >
-                    Break
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPinAction('CLOCK_OUT')}
-                    className={`py-1 rounded-lg transition-all ${pinAction === 'CLOCK_OUT' ? 'bg-white text-rose-700 shadow-2xs font-black' : 'text-slate-500'}`}
-                  >
-                    Clock Out
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPinAction('SWITCH')}
-                    className={`py-1 rounded-lg transition-all ${pinAction === 'SWITCH' ? 'bg-white text-[#176B65] shadow-2xs font-black' : 'text-slate-500'}`}
-                  >
-                    Desk
-                  </button>
-                </div>
-              )}
-
-              {/* Action Description */}
-              <p className="text-[11px] sm:text-xs text-[#283B3D]/70 font-semibold leading-tight">
-                {pinTargetStaff === 'OWNER'
-                  ? 'Enter 4-digit Master Owner PIN to unlock staff manager & PIN editor'
-                  : `Enter 4-digit quick PIN for ${pinTargetStaff?.name || 'operator'}`
-                }
-              </p>
-
-              {/* 4-Digit Display Circles */}
-              <div className="py-1">
-                <div className="flex items-center justify-center gap-2.5 sm:gap-3">
-                  {[0, 1, 2, 3].map((idx) => {
-                    const isFilled = pinInput.length > idx;
-                    return (
-                      <div
-                        key={idx}
-                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black font-mono transition-all border-2 ${isFilled
-                          ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs scale-105'
-                          : 'bg-[#F3F1E9]/70 text-slate-300 border-[#DCE9E3]'
-                          }`}
-                      >
-                        {isFilled ? '●' : '○'}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Keyboard input field for desktop physical typing */}
-                <input
-                  type="password"
-                  maxLength={4}
-                  value={pinInput}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/\D/g, '').slice(0, 4);
-                    setPinInput(clean);
-                    setPinError('');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && pinInput.length === 4) {
-                      handleVerifyAndExecutePin();
-                    }
-                  }}
-                  autoFocus
-                  placeholder="Enter 4-digit PIN"
-                  className="w-full mt-1.5 text-center bg-transparent text-xs font-mono font-bold text-transparent caret-[#176B65] focus:outline-none"
-                />
-              </div>
-
-              {/* Error Message */}
-              {pinError && (
-                <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold animate-shake">
-                  {pinError}
-                </div>
-              )}
-
-              {/* Touch Numpad Grid */}
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-0.5">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => {
-                      if (pinInput.length < 4) {
-                        setPinInput(prev => prev + num);
-                        setPinError('');
-                      }
-                    }}
-                    className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-base sm:text-lg font-black transition-colors cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    {num}
-                  </button>
-                ))}
-
-                {/* Clear */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPinInput('');
-                    setPinError('');
-                  }}
-                  className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer active:scale-95"
-                >
-                  Clear
-                </button>
-
-                {/* 0 */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (pinInput.length < 4) {
-                      setPinInput(prev => prev + '0');
-                      setPinError('');
-                    }
-                  }}
-                  className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-base sm:text-lg font-black transition-colors cursor-pointer active:scale-95 shadow-2xs"
-                >
-                  0
-                </button>
-
-                {/* Backspace */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPinInput(prev => prev.slice(0, -1));
-                    setPinError('');
-                  }}
-                  className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer active:scale-95"
-                >
-                  ⌫
-                </button>
-              </div>
-
-              {/* Hint for demo testing */}
-              <div className="text-[10px] text-slate-400 font-semibold pt-0.5">
-                Demo Quick PIN: <span className="font-bold text-[#176B65]">{pinTargetStaff === 'OWNER' ? ownerMasterPin : (pinTargetStaff?.pin || '1111')}</span>
-              </div>
-
-              {/* Verify CTA */}
-              <div className="pt-1 sm:pt-2 space-y-1.5">
-                <button
-                  type="button"
-                  disabled={pinInput.length !== 4}
-                  onClick={handleVerifyAndExecutePin}
-                  className={`w-full py-2.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 ${pinInput.length === 4
-                    ? 'bg-[#176B65] hover:bg-[#125550] text-white shadow-teal-900/20'
-                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    }`}
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Confirm PIN & Execute</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setStaffPinModalOpen(false)}
-                  className="w-full py-1 rounded-xl text-slate-400 hover:text-slate-600 text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 18: ADD / MANAGE STAFF OPERATOR STUDIO (BRD FR-711) */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {staffManageModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setStaffManageModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl p-6 shadow-2xl border border-[#DCE9E3] space-y-5 z-10"
-            >
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-[#176B65] flex items-center justify-center">
-                    <BadgeCheck className="w-5 h-5 text-[#176B65]" />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-base text-[#283B3D]">Staff Operators & PIN Credentials</h3>
-                    <p className="text-xs text-[#283B3D]/70 font-semibold">
-                      Manage operator roster, assign custom 4-digit PINs, and configure store Master PIN
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setStaffManageModalOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Form to Register New Staff Operator */}
-              <div className="p-4 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
-                <h4 className="text-xs font-black uppercase text-[#176B65] tracking-wider flex items-center gap-1.5">
-                  <UserPlus className="w-4 h-4" />
-                  <span>Register New Staff Operator</span>
-                </h4>
-
-                <form onSubmit={handleAddStaffMember} className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-bold text-[#283B3D]">Operator Name *</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Rahul Sharma"
-                        value={newStaffName}
-                        onChange={(e) => setNewStaffName(e.target.value)}
-                        required
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-bold text-[#283B3D]">Role / Station *</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Senior Stylist / Cashier / Doctor"
-                        value={newStaffRole}
-                        onChange={(e) => setNewStaffRole(e.target.value)}
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-bold text-[#283B3D]">Contact Phone (Optional)</label>
-                      <input
-                        type="tel"
-                        maxLength={10}
-                        placeholder="e.g. 9876543210"
-                        value={newStaffPhone}
-                        onChange={(e) => setNewStaffPhone(e.target.value.replace(/\D/g, ''))}
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-bold text-[#283B3D]">4-Digit Quick Login PIN *</label>
-                      <input
-                        type="password"
-                        maxLength={4}
-                        placeholder="e.g. 1234"
-                        value={newStaffPin}
-                        onChange={(e) => setNewStaffPin(e.target.value.replace(/\D/g, ''))}
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                      />
-                    </div>
-
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="block text-[11px] font-bold text-[#283B3D]">Assign Chair / Station</label>
-                      <select
-                        value={newStaffStationId}
-                        onChange={(e) => setNewStaffStationId(e.target.value)}
-                        className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
-                      >
-                        <option value="AUTO">Auto-Assign Free Chair (or Create Chair {stationsList.length + 1})</option>
-                        {stationsList.map(st => (
-                          <option key={st.id} value={st.id}>
-                            {st.name}{st.staffName ? ` (Current: ${st.staffName})` : ' (Available)'}
-                          </option>
-                        ))}
-                        <option value="NEW">+ Create New Chair (Chair {stationsList.length + 1})</option>
-                        <option value="NONE">Do Not Assign Chair Yet</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Operator to Roster</span>
-                  </button>
-                </form>
-              </div>
-
-              {/* Owner Master PIN Settings */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                <div>
-                  <span className="font-bold text-[#283B3D] block">Store Owner Master PIN</span>
-                  <span className="text-[11px] text-slate-500">Overrides all terminals and unlocks manager mode</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    maxLength={4}
-                    value={ownerMasterPin}
-                    onChange={(e) => {
-                      const clean = e.target.value.replace(/\D/g, '').slice(0, 4);
-                      saveOwnerPin(clean);
-                    }}
-                    className="w-20 bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-center text-[#283B3D]"
-                  />
-                  <span className="text-[11px] text-emerald-700 font-bold bg-emerald-100 px-2 py-1 rounded-md">Saved</span>
-                </div>
-              </div>
-
-              {/* Current Staff Operators Table */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-black uppercase text-[#283B3D] tracking-wider">
-                  Active Staff Directory ({staffList.length})
-                </h4>
-
-                <div className="border border-[#DCE9E3] rounded-2xl overflow-hidden divide-y divide-[#DCE9E3]">
-                  {staffList.map((st) => (
-                    <div key={st.id} className="p-3.5 flex items-center justify-between gap-3 hover:bg-[#F3F1E9]/40 transition-colors">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-teal-100 text-[#176B65] font-black text-xs flex items-center justify-center">
-                          {st.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-black text-xs text-[#283B3D]">{st.name}</span>
-                            <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
-                              {st.role}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-400 mt-0.5">
-                            Phone: {st.phone || 'Offline'} • PIN: <span className="font-mono font-bold text-[#176B65]">{st.pin}</span> • Served: {st.servedCountToday || 0}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteStaffMember(st.id)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                          title="Remove operator"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStaffManageModalOpen(false)}
-                  className="w-full py-3 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-xs font-black transition-colors cursor-pointer text-center"
-                >
-                  Done
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* ========================================================= */}
-      {/* MODAL 19: CUSTOMER REVIEW & FEEDBACK DETAILS MODAL         */}
-      {/* ========================================================= */}
-      <AnimatePresence>
-        {customerReviewModalOpen && selectedCustomerForReview && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setCustomerReviewModalOpen(false)}
-              className="fixed inset-0"
-            />
-
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#DCE9E3] space-y-5 z-10 max-h-[90vh] overflow-y-auto"
-            >
-              {/* Modal Header */}
-              <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                    {selectedCustomerForReview.customerName?.charAt(0) || 'C'}
-                  </div>
-                  <div>
-                    <h3 className="font-black text-lg text-[#283B3D] flex items-center gap-2">
-                      <span>{selectedCustomerForReview.customerName}</span>
-                      <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3]">
-                        {selectedCustomerForReview.tokenNumber || selectedCustomerForReview.displayToken}
-                      </span>
-                    </h3>
-                    <p className="text-xs text-slate-500 font-medium">
-                      {selectedCustomerForReview.customerPhone && selectedCustomerForReview.customerPhone !== 'Offline'
-                        ? (selectedCustomerForReview.customerPhone.startsWith('+') ? selectedCustomerForReview.customerPhone : `+91 ${selectedCustomerForReview.customerPhone}`)
-                        : 'Walk-in / In-Store Customer'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCustomerReviewModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Service & Visit Info Summary */}
-              <div className="grid grid-cols-3 gap-2 bg-[#F3F1E9]/70 p-3.5 rounded-2xl border border-[#DCE9E3] text-center text-xs">
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Service</span>
-                  <span className="font-bold text-[#283B3D] truncate block mt-0.5" title={selectedCustomerForReview.serviceBreakdown || selectedCustomerForReview.service}>
-                    {selectedCustomerForReview.serviceBreakdown || selectedCustomerForReview.service || 'General'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Bill Paid</span>
-                  <span className="font-bold text-emerald-700 block mt-0.5">
-                    ₹{selectedCustomerForReview.amount || 0}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Status</span>
-                  <span className="font-bold text-[#176B65] block mt-0.5">
-                    {selectedCustomerForReview.status || 'VISITED'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Review Card Section */}
-              {(() => {
-                const review = selectedCustomerForReview.review || findCustomerReview(selectedCustomerForReview);
-                if (review) {
-                  return (
-                    <div className="space-y-4">
-                      {/* Rating Box */}
-                      <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-200 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5">
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <Star
-                                key={s}
-                                className={`w-5 h-5 ${s <= review.rating
-                                  ? 'fill-amber-400 text-amber-500'
-                                  : 'fill-slate-200 text-slate-300'
-                                  }`}
-                              />
-                            ))}
-                            <span className="text-base font-black text-amber-900 ml-1.5">
-                              {Number(review.rating || 0).toFixed(1)} / 5
-                            </span>
-                          </div>
-                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            Verified Review
-                          </span>
-                        </div>
-
-                        {/* Customer Comment */}
-                        <div className="p-3 bg-white rounded-xl border border-amber-200/60 text-xs sm:text-sm text-[#283B3D] font-medium leading-relaxed italic">
-                          &ldquo;{review.comment || review.text}&rdquo;
-                        </div>
-
-                        {/* Tags */}
-                        {review.tags && review.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {review.tags.map((tag, idx) => (
-                              <span
-                                key={idx}
-                                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-amber-200"
-                              >
-                                ✓ {tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="text-[11px] text-slate-400 font-medium">
-                          Submitted: {review.date || 'Recently'}
-                        </div>
-                      </div>
-
-                      {/* Official Merchant Reply Section */}
-                      <div className="p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#176B65] flex items-center gap-1.5">
-                            <MessageSquare className="w-3.5 h-3.5" />
-                            <span>Shopkeeper Official Reply</span>
-                          </span>
-                          {review.merchantReply && (
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
-                              Replied
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Thread Replies List */}
-                        {Array.isArray(review.replies) && review.replies.length > 0 ? (
-                          <div className="space-y-1.5">
-                            {review.replies.map((rep, rIdx) => {
-                              const isMerch = rep.role === 'MERCHANT';
                               return (
-                                <div
-                                  key={rep.id || rIdx}
-                                  className={`p-2.5 rounded-xl text-xs space-y-0.5 border ${isMerch
-                                    ? 'bg-white border-[#DCE9E3] text-[#283B3D]'
-                                    : 'bg-amber-50/80 border-amber-200 text-amber-950'
-                                    }`}
-                                >
-                                  <div className="flex items-center justify-between text-[10px]">
-                                    <span className="font-bold flex items-center gap-1">
-                                      {isMerch ? '🏪 ' + (rep.authorName || 'Shopkeeper') : '👤 ' + (rep.authorName || 'Customer')}
-                                      <span className="text-[9px] font-normal opacity-70">
-                                        ({isMerch ? 'Shopkeeper' : 'Customer'})
-                                      </span>
-                                    </span>
-                                    <span className="text-[9px] text-slate-400 font-medium">
-                                      {rep.date || (rep.createdAt ? new Date(rep.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '')}
-                                    </span>
-                                  </div>
-                                  <p className="font-semibold text-[11px] leading-relaxed">{rep.text}</p>
+                                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+                                  <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    onClick={() => setBatchBillingModalOpen(false)}
+                                    className="fixed inset-0"
+                                  />
+
+                                  <motion.div
+                                    initial={{ scale: 0.95, opacity: 0, y: 15 }}
+                                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                                    exit={{ scale: 0.95, opacity: 0, y: 15 }}
+                                    className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-emerald-500/30 space-y-5 z-10 max-h-[92vh] overflow-y-auto"
+                                  >
+                                    {/* Header */}
+                                    <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
+                                      <div className="flex items-center gap-2.5">
+                                        <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-black shadow-xs">
+                                          <Receipt className="w-5 h-5 text-amber-600" />
+                                        </div>
+                                        <div>
+                                          <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+                                            Multi-Customer Batch Settlement
+                                          </span>
+                                          <h3 className="font-black text-base text-[#283B3D] mt-0.5">
+                                            Bill {selectedBillingTokens.length} Customers Together
+                                          </h3>
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setBatchBillingModalOpen(false)}
+                                        className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer transition-colors"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </button>
+                                    </div>
+
+                                    {/* Selected Customers Chips List */}
+                                    <div className="space-y-2">
+                                      <label className="text-xs font-black text-[#283B3D] block">
+                                        Selected Customers ({selectedBillingTokens.length}):
+                                      </label>
+                                      <div className="max-h-36 overflow-y-auto space-y-1.5 p-2 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
+                                        {selectedBillingTokens.map((t, idx) => {
+                                          const parsed = parseCustomerAndServices(t.customerName, t.service);
+                                          return (
+                                            <div key={t.id || t.tokenNumber || idx} className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-white shadow-2xs">
+                                              <div className="flex items-center gap-2 min-w-0">
+                                                <span className="font-token font-bold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded text-[11px]">
+                                                  {formatTokenNum(t.tokenNumber)}
+                                                </span>
+                                                <span className="font-bold text-[#283B3D] truncate">{parsed.cleanName}</span>
+                                                <span className="text-[10px] text-slate-400 truncate">({parsed.servicesString})</span>
+                                              </div>
+                                              {parsed.totalCost && (
+                                                <span className="font-bold text-emerald-700 text-xs shrink-0">{parsed.totalCost}</span>
+                                              )}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+
+                                    {/* Total Combined Amount */}
+                                    <div className="space-y-1.5">
+                                      <div className="flex items-center justify-between">
+                                        <label className="text-xs font-black text-[#283B3D]">
+                                          Total Combined Bill Amount (₹)
+                                        </label>
+                                        {autoSum > 0 && (
+                                          <span className="text-[11px] font-bold text-emerald-700">
+                                            Calculated Sum: ₹{autoSum}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="relative">
+                                        <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 font-bold text-sm">
+                                          ₹
+                                        </span>
+                                        <input
+                                          type="number"
+                                          min="0"
+                                          value={batchCustomAmount !== '' ? batchCustomAmount : (autoSum > 0 ? String(autoSum) : '')}
+                                          onChange={(e) => setBatchCustomAmount(e.target.value)}
+                                          placeholder={autoSum > 0 ? String(autoSum) : "Enter total amount for all customers"}
+                                          className="w-full pl-8 pr-4 py-3 rounded-2xl border-2 border-[#DCE9E3] focus:border-[#176B65] focus:outline-none font-black text-lg text-[#283B3D] bg-white transition-all shadow-xs"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    {/* Payment Mode Selector */}
+                                    <div className="space-y-1.5">
+                                      <label className="text-xs font-black text-[#283B3D] block">Payment Mode</label>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        {[
+                                          { mode: 'CASH', label: '💵 Cash', activeClass: 'bg-emerald-600 text-white' },
+                                          { mode: 'UPI', label: '📱 Online / UPI', activeClass: 'bg-sky-600 text-white' },
+                                          { mode: 'PENDING', label: '📒 Khata / Due', activeClass: 'bg-amber-600 text-white' }
+                                        ].map(p => (
+                                          <button
+                                            key={p.mode}
+                                            type="button"
+                                            onClick={() => setBatchPaymentMode(p.mode)}
+                                            className={`py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${batchPaymentMode === p.mode
+                                              ? `${p.activeClass} shadow-md`
+                                              : 'bg-[#F3F1E9] text-[#283B3D] hover:bg-slate-200'
+                                              }`}
+                                          >
+                                            {p.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setBatchBillingModalOpen(false)}
+                                        className="sm:w-1/3 py-3 rounded-2xl border border-[#DCE9E3] hover:bg-slate-50 text-[#283B3D] font-bold text-xs cursor-pointer transition-colors text-center"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={handleFinalizeBatchService}
+                                        className="sm:w-2/3 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-sm shadow-lg shadow-[#176B65]/30 flex items-center justify-center gap-2 cursor-pointer active:scale-98 transition-all"
+                                      >
+                                        <Receipt className="w-4 h-4 text-amber-300" />
+                                        <span>Confirm & Settle All {selectedBillingTokens.length} Bills (₹{currentTotal})</span>
+                                      </button>
+                                    </div>
+                                  </motion.div>
                                 </div>
                               );
-                            })}
-                          </div>
-                        ) : review.merchantReply ? (
-                          <div className="p-3 bg-white rounded-xl border border-[#DCE9E3] text-xs text-[#283B3D] space-y-1">
-                            <p className="font-semibold">{review.merchantReply}</p>
-                            <span className="text-[10px] text-slate-400 block">{review.replyDate || review.merchantReplyDate || 'Posted'}</span>
-                          </div>
-                        ) : null}
+                            })()}
+                          </AnimatePresence>
 
-                        {/* Reply Form */}
-                        <form onSubmit={handleSubmitReplyFromModal} className="space-y-2">
-                          <textarea
-                            value={customerReviewReplyText}
-                            onChange={(e) => setCustomerReviewReplyText(e.target.value)}
-                            placeholder={review.merchantReply ? "Update your reply..." : "Write an official response to the customer's review (e.g. Thank you for visiting us!)..."}
-                            rows={2}
-                            className="w-full p-2.5 bg-white border border-[#DCE9E3] rounded-xl text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                          />
-                          <button
-                            type="submit"
-                            disabled={customerReviewReplySubmitting || !customerReviewReplyText.trim()}
-                            className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
-                          >
-                            <Reply className="w-3.5 h-3.5" />
-                            <span>{customerReviewReplySubmitting ? 'Posting Reply...' : (review.merchantReply ? 'Update Official Reply' : 'Post Official Reply')}</span>
-                          </button>
-                        </form>
-                      </div>
-                    </div>
-                  );
-                } else {
-                  return (
-                    <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-4">
-                      <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
-                        ⭐
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-sm text-[#283B3D]">Customer Has Not Submitted a Review Yet</h4>
-                        <p className="text-xs text-slate-500 font-medium">
-                          This customer has not submitted a rating or feedback after completing their visit yet.
-                        </p>
-                      </div>
+                          {/* ========================================================= */}
+                          {/* MODAL 3: SERVICE BILLING / HISAAB (OPTIONAL ON SERVICE DONE)*/}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {billingModalOpen && (activeBillingCustomer || (billingStationId ? stationsList.find(s => s.id === billingStationId)?.currentToken : servingToken)) && (() => {
+                              const activeBillingToken = activeBillingCustomer || (billingStationId ? stationsList.find(s => s.id === billingStationId)?.currentToken : servingToken);
 
-                      {/* WhatsApp Feedback Reminder Option */}
-                      {selectedCustomerForReview.customerPhone && selectedCustomerForReview.customerPhone !== 'Offline' && (
-                        <a
-                          href={`https://wa.me/91${selectedCustomerForReview.customerPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
-                            `Hello ${selectedCustomerForReview.customerName}! Thank you for visiting ${activeShop?.name || 'our store'}. Please take 1 minute to share your review and rating: ${typeof window !== 'undefined' ? window.location.origin : ''}/tokens`
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Request Rating via WhatsApp</span>
-                        </a>
-                      )}
-                    </div>
-                  );
-                }
-              })()}
+                              const groupStatus = getGroupBillingStatus(activeBillingToken, billingStationId);
+                              const isGroupBooking = groupStatus.isGroup;
+                              const totalGroupCount = groupStatus.totalGroupCount;
+                              const partialSelectedCount = groupStatus.readyMembers.length > 1
+                                ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m))).length
+                                : Math.min(totalGroupCount, Math.max(1, customBillCount));
 
-              <div className="pt-2 border-t border-[#DCE9E3] flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setCustomerReviewModalOpen(false)}
-                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                              return (
+                                <motion.div
+                                  initial={{ opacity: 0, y: 12 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: 12 }}
+                                  className="fixed inset-0 z-50 bg-[#F3F1E9] overflow-y-auto no-scrollbar"
+                                >
+                                  {/* Full-Page Sticky Top Bar */}
+                                  <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] shadow-2xs">
+                                    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setBillingModalOpen(false);
+                                          setActiveBillingCustomer(null);
+                                        }}
+                                        className="px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                                      >
+                                        <span>← Back</span>
+                                      </button>
+                                    </div>
+                                  </div>
 
-    </div>
-  );
+                                  {/* Full-Page 2-Column Billing Workspace */}
+                                  <form
+                                    onSubmit={(e) => {
+                                      e.preventDefault();
+                                      handleFinalizeService({ skipBilling: false });
+                                    }}
+                                    className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8"
+                                  >
+                                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                                      {/* LEFT COLUMN: Customer, Group Mode & Services */}
+                                      <div className="lg:col-span-7 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm">
+
+                                        {/* Customer Pass Summary Banner */}
+                                        {(() => {
+                                          const cleanCustName = getCleanGroupBaseName(activeBillingToken.customerName);
+                                          const tokenDisplay = formatTokenNum(activeBillingToken.tokenNumber);
+                                          const billingCountNow = billingScope === 'GROUP'
+                                            ? totalGroupCount
+                                            : billingScope === 'PARTIAL'
+                                              ? partialSelectedCount
+                                              : 1;
+                                          const countBadge = isGroupBooking ? `${billingCountNow}/${totalGroupCount}` : '1/1';
+                                          return (
+                                            <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] flex items-center justify-between gap-3 flex-wrap">
+                                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                <div className="min-w-[3rem] px-2 h-11 sm:h-12 rounded-xl bg-[#283B3D] text-[#F3F1E9] flex flex-col items-center justify-center font-token font-bold text-xs shadow-xs shrink-0">
+                                                  <span className="text-[8px] text-[#F2A15A] uppercase tracking-wider leading-none">Pass</span>
+                                                  <span className="whitespace-nowrap mt-0.5">{tokenDisplay}</span>
+                                                </div>
+                                                <div className="min-w-0">
+                                                  <span className="font-black text-sm text-[#283B3D] block truncate">
+                                                    {cleanCustName} {isGroupBooking ? `(${countBadge})` : ''}
+                                                  </span>
+                                                  <span className="text-xs text-slate-500 font-medium block truncate">
+                                                    {activeBillingToken.customerPhone && activeBillingToken.customerPhone !== 'Offline'
+                                                      ? `+91 ${activeBillingToken.customerPhone}`
+                                                      : 'Walk-in Guest'} • {isGroupBooking ? `Party of ${totalGroupCount}` : 'Single'}
+                                                  </span>
+                                                </div>
+                                              </div>
+
+                                              <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3] px-2.5 py-1 rounded-xl shrink-0">
+                                                Billing {countBadge}
+                                              </span>
+                                            </div>
+                                          );
+                                        })()}
+
+                                        {/* Group Billing & Checkout Mode Selector (When >1 Person) */}
+                                        {isGroupBooking && (
+                                          <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2.5">
+                                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                              <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
+                                                <Users className="w-4 h-4 text-amber-700" />
+                                                <span>Group Booking ({totalGroupCount} Persons)</span>
+                                              </span>
+                                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${groupStatus.hasPendingMembers
+                                                ? 'text-orange-900 bg-orange-200/70'
+                                                : 'text-emerald-900 bg-emerald-200/70'
+                                                }`}>
+                                                {groupStatus.hasPendingMembers
+                                                  ? `⏳ ${groupStatus.readyMembers.length}/${totalGroupCount} Ready • ${groupStatus.inProgressCount} In Service`
+                                                  : `✓ All ${totalGroupCount} Ready`}
+                                              </span>
+                                            </div>
+
+                                            {/* Mobile: Custom Responsive Dropdown for Billing Scope (Never overflows) */}
+                                            <div className="sm:hidden relative w-full">
+                                              <button
+                                                type="button"
+                                                onClick={() => setBillingScopeDropdownOpen(prev => !prev)}
+                                                className="w-full bg-white border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#176B65] focus:outline-none focus:border-[#176B65] cursor-pointer shadow-2xs flex items-center justify-between gap-2 text-left"
+                                              >
+                                                <span className="truncate">
+                                                  {billingScope === 'SINGLE'
+                                                    ? `👤 Single Member (1/${totalGroupCount})`
+                                                    : billingScope === 'PARTIAL'
+                                                      ? `🧩 Partial Group (${groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})`
+                                                      : `👥 Full Group (${totalGroupCount})`}
+                                                </span>
+                                                <ChevronDown className={`w-4 h-4 text-[#176B65] shrink-0 transition-transform ${billingScopeDropdownOpen ? 'rotate-180' : ''}`} />
+                                              </button>
+
+                                              {billingScopeDropdownOpen && (
+                                                <div className="mt-1.5 w-full bg-white rounded-xl border border-amber-300 shadow-lg overflow-hidden divide-y divide-amber-100">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                      setBillingScope('SINGLE');
+                                                      setBillingScopeDropdownOpen(false);
+                                                      applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                                    }}
+                                                    className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${billingScope === 'SINGLE' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
+                                                      }`}
+                                                  >
+                                                    <span className="truncate">👤 Single Member (1/{totalGroupCount})</span>
+                                                    {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                                                  </button>
+
+                                                  {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        setBillingScope('PARTIAL');
+                                                        setBillingScopeDropdownOpen(false);
+                                                        applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                                      }}
+                                                      className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${billingScope === 'PARTIAL' ? 'bg-emerald-50 text-[#176B65]' : 'text-[#283B3D] hover:bg-amber-50/50'
+                                                        }`}
+                                                    >
+                                                      <span className="truncate">
+                                                        🧩 Partial Group ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount}/${totalGroupCount}`})
+                                                      </span>
+                                                      {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>}
+                                                    </button>
+                                                  )}
+
+                                                  <button
+                                                    type="button"
+                                                    disabled={!groupStatus.canFullGroupBill}
+                                                    onClick={() => {
+                                                      if (!groupStatus.canFullGroupBill) return;
+                                                      setBillingScope('GROUP');
+                                                      setBillingScopeDropdownOpen(false);
+                                                      applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                                    }}
+                                                    className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-bold transition-colors ${!groupStatus.canFullGroupBill
+                                                      ? 'bg-slate-50 text-slate-400 cursor-not-allowed'
+                                                      : billingScope === 'GROUP'
+                                                        ? 'bg-emerald-50 text-[#176B65] cursor-pointer'
+                                                        : 'text-[#283B3D] hover:bg-amber-50/50 cursor-pointer'
+                                                      }`}
+                                                  >
+                                                    <span className="truncate">
+                                                      {groupStatus.canFullGroupBill
+                                                        ? `👥 Full Group (${totalGroupCount}) — All Ready`
+                                                        : `🔒 Full Group (${totalGroupCount}) — ${groupStatus.inProgressCount} In Service`}
+                                                    </span>
+                                                    {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
+                                                      <span className="text-[10px] font-black text-[#176B65] shrink-0">✓</span>
+                                                    )}
+                                                  </button>
+                                                </div>
+                                              )}
+                                            </div>
+
+                                            {/* Desktop / Laptop: Card Grid */}
+                                            <div className={`hidden sm:grid ${(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setBillingScope('SINGLE');
+                                                  applyScopeToBillFields('SINGLE', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                                }}
+                                                className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'SINGLE'
+                                                  ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
+                                                  : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
+                                                  }`}
+                                              >
+                                                <div className="flex items-center justify-between">
+                                                  <span className="font-black text-xs text-[#176B65]">👤 Single Member</span>
+                                                  {billingScope === 'SINGLE' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
+                                                </div>
+                                                <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                                                  Bill only this 1 member. Remaining {Math.max(0, totalGroupCount - 1)} will stay separate.
+                                                </p>
+                                              </button>
+
+                                              {(groupStatus.readyMembers.length > 1 || groupStatus.isMergedGroupToken) && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setBillingScope('PARTIAL');
+                                                    applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                                  }}
+                                                  className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${billingScope === 'PARTIAL'
+                                                    ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs'
+                                                    : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600'
+                                                    }`}
+                                                >
+                                                  <div className="flex items-center justify-between">
+                                                    <span className="font-black text-xs text-[#176B65]">🧩 Partial Group</span>
+                                                    {billingScope === 'PARTIAL' && <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>}
+                                                  </div>
+                                                  <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                                                    Bill only completed members ({groupStatus.readyMembers.length > 1 ? `${partialSelectedCount}/${groupStatus.readyMembers.length} ready` : `${customBillCount} of ${totalGroupCount}`}).
+                                                  </p>
+                                                </button>
+                                              )}
+
+                                              <button
+                                                type="button"
+                                                disabled={!groupStatus.canFullGroupBill}
+                                                onClick={() => {
+                                                  if (!groupStatus.canFullGroupBill) return;
+                                                  setBillingScope('GROUP');
+                                                  applyScopeToBillFields('GROUP', activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds);
+                                                }}
+                                                className={`p-3 rounded-xl text-left border transition-all ${!groupStatus.canFullGroupBill
+                                                  ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-75'
+                                                  : billingScope === 'GROUP'
+                                                    ? 'bg-white border-[#176B65] ring-2 ring-[#176B65]/20 shadow-xs cursor-pointer'
+                                                    : 'bg-white/60 border-amber-200 hover:bg-white text-slate-600 cursor-pointer'
+                                                  }`}
+                                              >
+                                                <div className="flex items-center justify-between">
+                                                  <span className={`font-black text-xs ${groupStatus.canFullGroupBill ? 'text-[#176B65]' : 'text-slate-500'}`}>
+                                                    {groupStatus.canFullGroupBill ? `👥 Full Group (${totalGroupCount})` : `🔒 Full Group (${totalGroupCount})`}
+                                                  </span>
+                                                  {billingScope === 'GROUP' && groupStatus.canFullGroupBill && (
+                                                    <span className="text-[10px] font-black text-[#176B65]">✓ Selected</span>
+                                                  )}
+                                                </div>
+                                                <p className="text-[10px] text-slate-500 font-medium leading-tight mt-1">
+                                                  {groupStatus.canFullGroupBill
+                                                    ? `Finalize combined payment for all ${totalGroupCount} members together.`
+                                                    : `${groupStatus.inProgressCount} member(s) still in service. Unlocks once all finish.`}
+                                                </p>
+                                              </button>
+                                            </div>
+
+                                            {/* Partial Selection: Responsive Collapsible Dropdown (Only Completed Members) */}
+                                            {billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1 && (
+                                              <details className="group/partial bg-white rounded-xl border border-amber-300 shadow-2xs overflow-hidden">
+                                                <summary className="px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-amber-50/50 transition-colors">
+                                                  <div className="flex items-center gap-2 min-w-0">
+                                                    <span className="text-xs font-black text-[#176B65] truncate">
+                                                      Select Completed Members ({partialSelectedCount}/{groupStatus.readyMembers.length} Selected)
+                                                    </span>
+                                                  </div>
+                                                  <div className="flex items-center gap-2 shrink-0">
+                                                    <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md">
+                                                      {groupStatus.readyMembers.length} Ready
+                                                    </span>
+                                                    <span className="text-xs font-black text-[#176B65] group-open/partial:rotate-180 transition-transform">▾</span>
+                                                  </div>
+                                                </summary>
+
+                                                <div className="px-3 pb-3 pt-2 border-t border-amber-200/70 space-y-2">
+                                                  <div className="flex items-center justify-between">
+                                                    <span className="text-[10px] font-bold text-slate-500">
+                                                      Tap to include or exclude completed members:
+                                                    </span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        const allIds = groupStatus.readyMembers.map(getTokenUid);
+                                                        const nextIds = selectedPartialMemberIds.length === allIds.length ? [getTokenUid(activeBillingToken)] : allIds;
+                                                        setSelectedPartialMemberIds(nextIds);
+                                                        applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                                                      }}
+                                                      className="text-[10px] font-bold text-[#176B65] hover:underline cursor-pointer shrink-0"
+                                                    >
+                                                      {selectedPartialMemberIds.length === groupStatus.readyMembers.length ? 'Keep Only 1' : 'Select All Ready'}
+                                                    </button>
+                                                  </div>
+
+                                                  <div className="space-y-1.5">
+                                                    {groupStatus.readyMembers.map((rm) => {
+                                                      const uid = getTokenUid(rm);
+                                                      const isChecked = selectedPartialMemberIds.includes(uid);
+                                                      const sum = getTokenServiceSummary(rm);
+                                                      return (
+                                                        <label
+                                                          key={uid}
+                                                          className={`block p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${isChecked
+                                                            ? 'bg-emerald-50/70 border-emerald-300 text-[#283B3D]'
+                                                            : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-white'
+                                                            }`}
+                                                        >
+                                                          <div className="flex items-center justify-between gap-2">
+                                                            <div className="flex items-center gap-2 min-w-0">
+                                                              <input
+                                                                type="checkbox"
+                                                                checked={isChecked}
+                                                                onChange={() => {
+                                                                  const nextIds = isChecked
+                                                                    ? selectedPartialMemberIds.filter(id => id !== uid)
+                                                                    : [...selectedPartialMemberIds, uid];
+                                                                  setSelectedPartialMemberIds(nextIds);
+                                                                  applyScopeToBillFields('PARTIAL', activeBillingToken, groupStatus.readyMembers, nextIds);
+                                                                }}
+                                                                className="w-4 h-4 accent-[#176B65] rounded cursor-pointer shrink-0"
+                                                              />
+                                                              <span className="font-black text-[#176B65] shrink-0">{formatTokenNum(rm.tokenNumber)}</span>
+                                                              <span className="font-bold truncate">{sum.cleanName}</span>
+                                                            </div>
+                                                            {sum.estAmount > 0 && (
+                                                              <span className="font-black text-emerald-700 shrink-0">₹{sum.estAmount}</span>
+                                                            )}
+                                                          </div>
+                                                          {sum.servicesText && (
+                                                            <p className="text-[10px] text-slate-500 font-medium mt-1 pl-6 break-words">
+                                                              {sum.servicesText}
+                                                            </p>
+                                                          )}
+                                                        </label>
+                                                      );
+                                                    })}
+                                                  </div>
+
+                                                  {groupStatus.hasPendingMembers && (
+                                                    <div className="pt-1.5 border-t border-amber-100 text-[10px] text-amber-800 font-medium">
+                                                      ⏳ Currently in service (cannot be selected for billing yet):{' '}
+                                                      {[
+                                                        ...groupStatus.chairMembers.map(cm => `${formatTokenNum(cm.token.tokenNumber)} (${cm.stationName})`),
+                                                        ...groupStatus.waitingMembers.map(wm => `${formatTokenNum(wm.tokenNumber)} (Queue)`)
+                                                      ].join(', ')}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              </details>
+                                            )}
+
+                                            {/* Fallback counter only when group is a single merged token (groupSize > 1) */}
+                                            {billingScope === 'PARTIAL' && groupStatus.readyMembers.length <= 1 && groupStatus.isMergedGroupToken && (
+                                              <div className="p-3 bg-white rounded-xl border border-amber-300 flex items-center justify-between gap-3 shadow-2xs">
+                                                <div>
+                                                  <span className="text-xs font-black text-[#176B65] block">How many members to bill now?</span>
+                                                  <span className="text-[10px] text-slate-500 font-medium">
+                                                    {customBillCount} member(s) will be billed now, remaining {Math.max(0, totalGroupCount - customBillCount)} will stay in queue.
+                                                  </span>
+                                                </div>
+                                                <div className="flex items-center gap-2 bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3]">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setCustomBillCount(prev => Math.max(1, prev - 1))}
+                                                    className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
+                                                  >
+                                                    -
+                                                  </button>
+                                                  <span className="w-8 text-center font-black text-sm text-[#283B3D]">
+                                                    {customBillCount}
+                                                  </span>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setCustomBillCount(prev => Math.min(totalGroupCount, prev + 1))}
+                                                    className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-[#176B65] font-black flex items-center justify-center text-sm shadow-2xs cursor-pointer active:scale-95"
+                                                  >
+                                                    +
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            )}
+                                          </div>
+                                        )}
+
+                                        {/* 1. Services Availed Dropdown (Pre-booked services locked; extra services toggleable) */}
+                                        {(() => {
+                                          const selectedScopeMembers = billingScope === 'GROUP'
+                                            ? (groupStatus.readyMembers.length > 0 ? groupStatus.readyMembers : [activeBillingToken])
+                                            : (billingScope === 'PARTIAL' && groupStatus.readyMembers.length > 1)
+                                              ? groupStatus.readyMembers.filter(m => selectedPartialMemberIds.includes(getTokenUid(m)))
+                                              : [activeBillingToken];
+
+                                          const initialBookedText = buildCombinedBillingFields(selectedScopeMembers).servicesText || '';
+                                          const hasExtraAdded = extraSelectedServiceIds.length > 0 || (billServices.trim() !== initialBookedText.trim());
+
+                                          const breakdownGroups = (billServices || '')
+                                            .split('|')
+                                            .map(s => s.trim())
+                                            .filter(Boolean);
+                                          const breakdownItems = breakdownGroups.flatMap(grp =>
+                                            grp.split('+').map(p => p.trim()).filter(Boolean)
+                                          );
+
+                                          return (
+                                            <div className="space-y-2">
+                                              <div className="flex items-center justify-between">
+                                                <label className="block text-xs font-bold text-[#283B3D]">
+                                                  Services Breakdown
+                                                </label>
+                                                {hasExtraAdded && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => applyScopeToBillFields(billingScope, activeBillingToken, groupStatus.readyMembers, selectedPartialMemberIds)}
+                                                    className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                                  >
+                                                    Reset Extras
+                                                  </button>
+                                                )}
+                                              </div>
+
+                                              <details className="group rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] overflow-hidden" open={selectedScopeMembers.length > 1 || (breakdownItems.length > 0 && breakdownItems.length <= 3)}>
+                                                <summary className="px-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
+                                                  <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-[#176B65] text-white shrink-0">
+                                                    {selectedScopeMembers.length > 1
+                                                      ? `${selectedScopeMembers.length} Members • ${breakdownItems.length} Services`
+                                                      : `${breakdownItems.length} ${breakdownItems.length === 1 ? 'Service' : 'Services'}`}
+                                                  </span>
+                                                  <span className="text-xs font-black text-[#176B65] group-open:rotate-180 transition-transform shrink-0">▾</span>
+                                                </summary>
+
+                                                <div className="px-3.5 pb-3 pt-2.5 border-t border-[#DCE9E3] bg-white space-y-2">
+                                                  {/* Per-member itemized breakdown + member subtotal */}
+                                                  {selectedScopeMembers.length > 0 && (
+                                                    <div className="space-y-1.5">
+                                                      {selectedScopeMembers.map((mem, mIdx) => {
+                                                        const uid = getTokenUid(mem);
+                                                        const sum = getTokenServiceSummary(mem);
+                                                        const baseItems = sum.items.filter(it => it && it.toLowerCase() !== 'general service');
+                                                        const memberExtras = Array.isArray(memberExtrasMap[uid]) ? memberExtrasMap[uid] : [];
+                                                        const displayItems = [
+                                                          ...baseItems.map((it, idx) => ({ key: `base-${idx}`, label: it, isExtra: false })),
+                                                          ...memberExtras.map((ex) => ({
+                                                            key: ex.id,
+                                                            label: `${ex.name}${Number(ex.price) > 0 ? ` (₹${ex.price})` : ''}`,
+                                                            isExtra: true,
+                                                            extraId: ex.id
+                                                          }))
+                                                        ];
+                                                        const finalItems = displayItems.length > 0
+                                                          ? displayItems
+                                                          : [{ key: 'gen-0', label: 'General Service', isExtra: false }];
+                                                        const memberTotal = (sum.estAmount || 0) + memberExtras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
+                                                        const isTargetMember = (activeBillingMemberUid || (selectedScopeMembers[0] ? getTokenUid(selectedScopeMembers[0]) : '')) === uid;
+                                                        const chairInfo = mem.stationCompletedFrom || mem.assignedStation?.name || mem.assignedStation;
+                                                        return (
+                                                          <details key={uid || mIdx} open className={`group/member rounded-xl border overflow-hidden ${isTargetMember ? 'bg-[#DCE9E3]/30 border-[#176B65]/50' : 'bg-[#F3F1E9]/60 border-[#DCE9E3]/80'}`}>
+                                                            <summary className="p-2.5 flex items-center justify-between gap-2 cursor-pointer list-none hover:bg-[#DCE9E3]/40 transition-colors">
+                                                              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                                                <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-[#283B3D] text-[#F2A15A] shrink-0">
+                                                                  {formatTokenNum(mem.tokenNumber)}
+                                                                </span>
+                                                                <span className="text-xs font-black text-[#283B3D] truncate">
+                                                                  {sum.cleanName}
+                                                                </span>
+                                                                <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.5 rounded shrink-0">
+                                                                  {finalItems.length} {finalItems.length === 1 ? 'item' : 'items'}
+                                                                </span>
+                                                              </div>
+                                                              <div className="flex items-center gap-1.5 shrink-0">
+                                                                <span className="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
+                                                                  ₹{memberTotal}
+                                                                </span>
+                                                                <span className="text-xs font-black text-[#176B65] group-open/member:rotate-180 transition-transform">▾</span>
+                                                              </div>
+                                                            </summary>
+                                                            <div className="px-3 pb-2.5 pt-2 border-t border-[#DCE9E3]/70 bg-white/80 space-y-1.5">
+                                                              {chairInfo && (
+                                                                <p className="text-[10px] font-bold text-slate-400">
+                                                                  Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
+                                                                </p>
+                                                              )}
+                                                              {finalItems.map((it) => (
+                                                                <div key={it.key} className="text-[11px] font-bold text-[#283B3D] flex items-center justify-between gap-2">
+                                                                  <div className="flex items-center gap-1.5 min-w-0">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
+                                                                    <span className="truncate">{it.label}</span>
+                                                                  </div>
+                                                                  {it.isExtra && (
+                                                                    <button
+                                                                      type="button"
+                                                                      onClick={() => handleRemoveMemberExtra(uid, it.extraId, selectedScopeMembers)}
+                                                                      className="text-[10px] font-black text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                                                                      title="Remove service"
+                                                                    >
+                                                                      ✕
+                                                                    </button>
+                                                                  )}
+                                                                </div>
+                                                              ))}
+                                                            </div>
+                                                          </details>
+                                                        );
+                                                      })}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              </details>
+
+                                              {/* Member Target Selector when billing multiple members */}
+                                              {selectedScopeMembers.length > 1 && (
+                                                <div className="space-y-1 pt-1">
+                                                  <span className="block text-[10px] font-bold text-slate-500">
+                                                    Add Service / Custom Item For:
+                                                  </span>
+                                                  <div className="flex flex-wrap gap-1.5">
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => setActiveBillingMemberUid('ALL')}
+                                                      className={`px-2.5 py-1 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${activeBillingMemberUid === 'ALL'
+                                                          ? 'bg-[#176B65] text-white border-[#176B65]'
+                                                          : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                                        }`}
+                                                    >
+                                                      All ({selectedScopeMembers.length})
+                                                    </button>
+                                                    {selectedScopeMembers.map((mem) => {
+                                                      const uid = getTokenUid(mem);
+                                                      const sum = getTokenServiceSummary(mem);
+                                                      const memberExtras = Array.isArray(memberExtrasMap[uid]) ? memberExtrasMap[uid] : [];
+                                                      const memberTotal = (sum.estAmount || 0) + memberExtras.reduce((acc, ex) => acc + (Number(ex.price) || 0), 0);
+                                                      const isSelectedTarget = (activeBillingMemberUid || getTokenUid(selectedScopeMembers[0])) === uid;
+                                                      return (
+                                                        <button
+                                                          key={uid}
+                                                          type="button"
+                                                          onClick={() => {
+                                                            setActiveBillingMemberUid(uid);
+                                                            setExtraSelectedServiceIds(memberExtras.map(ex => ex.id));
+                                                          }}
+                                                          className={`px-2.5 py-1 rounded-xl text-[11px] font-black border cursor-pointer transition-all ${isSelectedTarget
+                                                              ? 'bg-[#176B65] text-white border-[#176B65]'
+                                                              : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                                            }`}
+                                                        >
+                                                          {formatTokenNum(mem.tokenNumber)} {sum.cleanName} (₹{memberTotal})
+                                                        </button>
+                                                      );
+                                                    })}
+                                                  </div>
+                                                </div>
+                                              )}
+
+                                              {/* Dynamic Rate Card Service Chips (Booked = Locked, Extra = Single Add / Unadd Toggle) */}
+                                              <div className="space-y-1.5 pt-1">
+                                                <div className="flex items-center justify-between">
+                                                  <span className="text-[10px] text-slate-500 font-bold">Services</span>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setServicesModalOpen(true)}
+                                                    className="text-[10px] text-[#176B65] hover:underline font-bold cursor-pointer"
+                                                  >
+                                                    Edit Rate Card
+                                                  </button>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                  {(() => {
+                                                    const targetUid = activeBillingMemberUid || (selectedScopeMembers[0] ? getTokenUid(selectedScopeMembers[0]) : '');
+                                                    const targetMem = selectedScopeMembers.find(m => getTokenUid(m) === targetUid) || selectedScopeMembers[0];
+                                                    const targetBaseText = targetMem ? getTokenServiceSummary(targetMem).servicesText : initialBookedText;
+                                                    const targetExtras = Array.isArray(memberExtrasMap[targetUid]) ? memberExtrasMap[targetUid] : [];
+                                                    return shopServicesList.filter(s => s.active).map((srv) => {
+                                                      const isPrebooked = (targetBaseText || '').toLowerCase().includes(srv.name.toLowerCase());
+                                                      const isExtraAdded = !isPrebooked && targetExtras.some(ex => ex.id === srv.id || ex.name.toLowerCase() === srv.name.toLowerCase());
+                                                      return (
+                                                        <button
+                                                          key={srv.id}
+                                                          type="button"
+                                                          disabled={isPrebooked}
+                                                          onClick={() => handleAddRateCardService(srv, isPrebooked, selectedScopeMembers)}
+                                                          title={isPrebooked ? 'Pre-booked by customer (Fixed)' : isExtraAdded ? 'Click to remove extra service' : 'Click to add once'}
+                                                          className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs ${isPrebooked
+                                                            ? 'bg-emerald-50/80 border-emerald-300 text-emerald-800 cursor-not-allowed opacity-90'
+                                                            : isExtraAdded
+                                                              ? 'bg-[#176B65]/10 border-[#176B65] text-[#176B65] cursor-pointer active:scale-95'
+                                                              : 'bg-white border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/40 text-[#283B3D] cursor-pointer active:scale-95'
+                                                            }`}
+                                                        >
+                                                          <span>{isPrebooked ? '🔒' : isExtraAdded ? '✓' : '+'} {srv.name}</span>
+                                                          {srv.price > 0 && (
+                                                            <span className="text-[10px] font-black text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded-md">
+                                                              ₹{srv.price}
+                                                            </span>
+                                                          )}
+                                                        </button>
+                                                      );
+                                                    });
+                                                  })()}
+                                                </div>
+                                              </div>
+
+                                              {/* Optional Custom / Extra Service Input */}
+                                              <div className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-dashed border-[#176B65]/35 space-y-1.5 mt-2">
+                                                <span className="block text-[10px] font-bold text-[#176B65]">
+                                                  Custom
+                                                </span>
+                                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                                  <input
+                                                    type="text"
+                                                    placeholder="Service name (e.g. Face Pack / Serum)"
+                                                    value={customExtraService}
+                                                    onChange={(e) => setCustomExtraService(e.target.value)}
+                                                    className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                                  />
+                                                  <div className="flex items-center gap-1.5">
+                                                    <div className="relative w-24">
+                                                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                                                      <input
+                                                        type="number"
+                                                        min={0}
+                                                        max={500000}
+                                                        placeholder="Amount"
+                                                        value={customExtraAmount}
+                                                        onChange={(e) => setCustomExtraAmount(e.target.value)}
+                                                        className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-1.5 text-xs font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                                      />
+                                                    </div>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleAddCustomExtraService(selectedScopeMembers)}
+                                                      disabled={!customExtraService.trim() && !(Number(customExtraAmount) > 0)}
+                                                      className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#12544f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs cursor-pointer transition-all shrink-0"
+                                                    >
+                                                      + Add
+                                                    </button>
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          );
+                                        })()}
+
+                                      </div>
+                                      {/* END LEFT COLUMN */}
+
+                                      {/* RIGHT COLUMN: Amount, Payment Mode & Finalize */}
+                                      <div className="lg:col-span-5 space-y-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-sm lg:sticky lg:top-20">
+                                        {/* 2. Total Amount (Auto-Calculated & Fixed) */}
+                                        <div className="space-y-1.5">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Total Bill Amount
+                                          </label>
+
+                                          <div className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl px-4 py-3 flex items-center">
+                                            <span className="text-xl font-token font-black text-[#283B3D]">
+                                              ₹{Number(billAmount || 0).toLocaleString('en-IN')}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        {/* 3. Payment Mode Selector with Udhaar / Khata Support (BRD FR-712) */}
+                                        <div className="space-y-1.5">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Payment Mode
+                                          </label>
+
+                                          {/* Mobile: Compact Dropdown */}
+                                          <div className="sm:hidden relative">
+                                            <select
+                                              value={billPaymentMode}
+                                              onChange={(e) => {
+                                                const val = e.target.value;
+                                                setBillPaymentMode(val);
+                                                if (val === 'PENDING') setBillPaidAmount('0');
+                                              }}
+                                              className="w-full appearance-none bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-3 pr-9 text-xs font-black text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                                            >
+                                              <option value="CASH">💵 Cash — Direct cash handed</option>
+                                              <option value="UPI">📱 UPI / QR — GPay / PhonePe / Paytm</option>
+                                              <option value="PENDING">⏳ Credit / Pay Later — 100% Ledger Due</option>
+                                              <option value="PARTIAL">⚖️ Partial + Credit — Paid part, rest due</option>
+                                            </select>
+                                            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-[#176B65]">
+                                              <ChevronDown className="w-4 h-4" />
+                                            </div>
+                                          </div>
+
+                                          {/* Laptop / Desktop: Card Grid */}
+                                          <div className="hidden sm:grid sm:grid-cols-2 gap-2">
+                                            {[
+                                              { id: 'CASH', label: 'Cash', icon: '💵', desc: 'Direct cash handed' },
+                                              { id: 'UPI', label: 'UPI / QR', icon: '📱', desc: 'GPay / PhonePe / Paytm' },
+                                              { id: 'PENDING', label: 'Credit (Pay Later)', icon: '⏳', desc: '100% Ledger Due' },
+                                              { id: 'PARTIAL', label: 'Partial + Credit', icon: '⚖️', desc: 'Paid part, rest due' }
+                                            ].map((mode) => (
+                                              <button
+                                                key={mode.id}
+                                                type="button"
+                                                onClick={() => {
+                                                  setBillPaymentMode(mode.id);
+                                                  if (mode.id === 'PENDING') setBillPaidAmount('0');
+                                                }}
+                                                className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${billPaymentMode === mode.id
+                                                  ? 'bg-emerald-50/70 border-emerald-600 ring-1 ring-emerald-500 shadow-xs'
+                                                  : 'bg-white border-[#DCE9E3] hover:bg-slate-50'
+                                                  }`}
+                                              >
+                                                <span className="text-base block mb-0.5">{mode.icon}</span>
+                                                <span className={`text-xs font-black block ${billPaymentMode === mode.id ? 'text-emerald-800' : 'text-[#283B3D]'}`}>
+                                                  {mode.label}
+                                                </span>
+                                                <span className="text-[10px] text-slate-400 block leading-tight mt-0.5">
+                                                  {mode.desc}
+                                                </span>
+                                              </button>
+                                            ))}
+                                          </div>
+
+                                          {/* Partial Payment Calculation Breakdown */}
+                                          {billPaymentMode === 'PARTIAL' && (
+                                            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                                              <div className="flex items-center justify-between">
+                                                <span className="text-xs font-black text-amber-900">Partial Payment Breakdown:</span>
+                                                <span className="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
+                                                  Auto-adds to Khata Ledger
+                                                </span>
+                                              </div>
+                                              <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                                                    Amount Paid Now (₹) *
+                                                  </label>
+                                                  <input
+                                                    type="number"
+                                                    min={0}
+                                                    max={Number(billAmount) || 0}
+                                                    placeholder="0"
+                                                    value={billPaidAmount}
+                                                    onChange={(e) => setBillPaidAmount(e.target.value)}
+                                                    className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                                    required
+                                                  />
+                                                </div>
+                                                <div>
+                                                  <label className="block text-[10px] font-bold text-slate-600 mb-1">
+                                                    Pending Balance (Khata Due)
+                                                  </label>
+                                                  <div className="w-full bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-xs font-black text-rose-700 flex items-center justify-between">
+                                                    <span>₹{Math.max(0, (Number(billAmount) || 0) - (Number(billPaidAmount) || 0)).toLocaleString('en-IN')}</span>
+                                                    <span className="text-[9px] uppercase font-bold text-rose-500">Khata Due</span>
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          )}
+
+                                          {/* Full Udhaar Alert */}
+                                          {billPaymentMode === 'PENDING' && (
+                                            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
+                                              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                                              <span>
+                                                Full bill amount of <strong>₹{Number(billAmount || 0).toLocaleString('en-IN')}</strong> will be added to <strong>{activeBillingToken.customerName}</strong>&apos;s Khata ledger.
+                                              </span>
+                                            </div>
+                                          )}
+                                        </div>
+
+                                        {/* 4. Optional Remark / Bill Note */}
+                                        <div className="space-y-1">
+                                          <label className="block text-xs font-bold text-[#283B3D]">
+                                            Customer / Billing Note (Optional)
+                                          </label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Paid online, ₹50 balance remaining next time"
+                                            value={billNotes}
+                                            onChange={(e) => setBillNotes(e.target.value)}
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+
+                                        {/* Actions: Save & Complete vs Skip (₹0) */}
+                                        <div className="pt-2 space-y-2">
+                                          <button
+                                            type="submit"
+                                            className="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 text-center"
+                                          >
+                                            <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
+                                            <span className="leading-snug">
+                                              {(() => {
+                                                if (!isGroupBooking) return 'Save Billing & Mark Complete';
+                                                if (billingScope === 'SINGLE') return 'Save Billing for 1 Member & Complete';
+                                                if (billingScope === 'PARTIAL') return `Save Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} & Complete`;
+                                                return `Save Billing for Full Group (${totalGroupCount}) & Complete`;
+                                              })()}
+                                            </span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => handleFinalizeService({ skipBilling: true })}
+                                            className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
+                                          >
+                                            {(() => {
+                                              if (!isGroupBooking) return "Skip Billing (Complete without Bill / ₹0)";
+                                              if (billingScope === 'SINGLE') return `Skip Billing for 1 Member (${Math.max(0, totalGroupCount - 1)} Remaining)`;
+                                              if (billingScope === 'PARTIAL') return `Skip Billing for ${partialSelectedCount} Member${partialSelectedCount === 1 ? '' : 's'} (${Math.max(0, totalGroupCount - partialSelectedCount)} Remaining)`;
+                                              return `Skip Billing for Full Group (${totalGroupCount} Persons)`;
+                                            })()}
+                                          </button>
+                                        </div>
+                                      </div>
+                                      {/* END RIGHT COLUMN */}
+                                    </div>
+                                  </form>
+                                </motion.div>
+                              );
+                            })()}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* FULL-PAGE: SMART BREAK / PAUSE TIMER (BRD FR-707)         */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {breakModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-amber-800 shrink-0">
+                                        <Coffee className="w-4 h-4" />
+                                      </div>
+                                      <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                                        <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Counter Break &amp; Pause</h3>
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
+                                          Live Pause
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setBreakModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                      title="Close"
+                                      aria-label="Close"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl p-4 sm:p-6 space-y-5 shadow-xs border border-[#DCE9E3]">
+
+                                    {/* If currently on break */}
+                                    {shopStatus === 'PAUSED' && (
+                                      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-xs font-black text-amber-900">Current Break Status</span>
+                                          {breakRemainingSeconds > 0 && (
+                                            <span className="text-xs font-mono font-black text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-md">
+                                              {formatTimer(breakRemainingSeconds)} remaining
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="text-xs text-amber-800">
+                                          Reason: <strong>{breakReason || 'Counter on break'}</strong>
+                                          {breakResumeTimeDisplay ? ` • Auto-resumes ~${breakResumeTimeDisplay}` : ''}
+                                        </p>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            handleEndBreak();
+                                            setBreakModalOpen(false);
+                                          }}
+                                          className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-98"
+                                        >
+                                          <PlayCircle className="w-4 h-4" />
+                                          <span>End Break & Resume Counter Now</span>
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {/* Quick Preset Buttons (3-Column Responsive Grid) */}
+                                    <div className="space-y-1.5">
+                                      <label className="block text-[11px] font-bold text-[#283B3D] uppercase tracking-wider">
+                                        Quick Break Presets
+                                      </label>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleStartBreak('TEA', 15, 'Tea / Refreshment Break')}
+                                          className="p-2.5 sm:p-3 rounded-2xl border-2 border-amber-200 bg-amber-50/50 hover:bg-amber-100/70 hover:border-amber-400 text-left transition-all cursor-pointer group active:scale-98"
+                                        >
+                                          <div className="flex items-center gap-1 text-amber-800 font-black text-xs sm:text-sm">
+                                            <Coffee className="w-3.5 h-3.5 group-hover:scale-110 transition-transform shrink-0" />
+                                            <span>15 Min</span>
+                                          </div>
+                                          <span className="text-[11px] font-bold text-[#283B3D] block mt-0.5 truncate">Tea Break</span>
+                                          <span className="text-[9px] text-[#283B3D]/60 block truncate">Refreshment</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => handleStartBreak('LUNCH', 30, 'Lunch / Meal Break')}
+                                          className="p-2.5 sm:p-3 rounded-2xl border-2 border-orange-200 bg-orange-50/50 hover:bg-orange-100/70 hover:border-orange-400 text-left transition-all cursor-pointer group active:scale-98"
+                                        >
+                                          <div className="flex items-center gap-1 text-orange-800 font-black text-xs sm:text-sm">
+                                            <Utensils className="w-3.5 h-3.5 group-hover:scale-110 transition-transform shrink-0" />
+                                            <span>30 Min</span>
+                                          </div>
+                                          <span className="text-[11px] font-bold text-[#283B3D] block mt-0.5 truncate">Lunch</span>
+                                          <span className="text-[9px] text-[#283B3D]/60 block truncate">Meal time</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => handleStartBreak('EXTENDED', 45, 'Extended Rest / Errand')}
+                                          className="p-2.5 sm:p-3 rounded-2xl border-2 border-teal-200 bg-teal-50/50 hover:bg-teal-100/70 hover:border-teal-400 text-left transition-all cursor-pointer group active:scale-98"
+                                        >
+                                          <div className="flex items-center gap-1 text-[#176B65] font-black text-xs sm:text-sm">
+                                            <Timer className="w-3.5 h-3.5 group-hover:scale-110 transition-transform shrink-0" />
+                                            <span>45 Min</span>
+                                          </div>
+                                          <span className="text-[11px] font-bold text-[#283B3D] block mt-0.5 truncate">Rest</span>
+                                          <span className="text-[9px] text-[#283B3D]/60 block truncate">Stock run</span>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    {/* Custom Minutes & Reason Section (Responsive Stacked Inputs) */}
+                                    <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-2.5">
+                                      <label className="block text-[11px] font-bold text-[#283B3D] uppercase tracking-wider">
+                                        Custom Break Duration & Note
+                                      </label>
+
+                                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                        <div className="flex items-center justify-between sm:justify-start bg-white rounded-xl border border-[#DCE9E3] p-1 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() => setCustomBreakMinutes(Math.max(5, customBreakMinutes - 5))}
+                                            className="w-8 h-8 rounded-lg hover:bg-[#F3F1E9] text-base font-black text-[#283B3D] flex items-center justify-center cursor-pointer"
+                                          >
+                                            -
+                                          </button>
+                                          <span className="w-14 text-center text-sm font-black text-[#176B65]">
+                                            {customBreakMinutes}m
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() => setCustomBreakMinutes(Math.min(180, customBreakMinutes + 5))}
+                                            className="w-8 h-8 rounded-lg hover:bg-[#F3F1E9] text-base font-black text-[#283B3D] flex items-center justify-center cursor-pointer"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+
+                                        <input
+                                          type="text"
+                                          placeholder="Break reason (e.g. Lunch, Prayers, Restock)"
+                                          value={breakReason}
+                                          onChange={(e) => setBreakReason(e.target.value)}
+                                          className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartBreak('CUSTOM', customBreakMinutes, breakReason || `Quick break (${customBreakMinutes}m)`)}
+                                        className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
+                                      >
+                                        <Timer className="w-4 h-4" />
+                                        <span>Start Custom {customBreakMinutes}-Minute Break</span>
+                                      </button>
+                                    </div>
+
+                                    {/* Indefinite Pause */}
+                                    <div className="pt-2 border-t border-[#DCE9E3]">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartBreak('INDEFINITE', 0, breakReason || 'Counter paused indefinitely')}
+                                        className="w-full px-4 py-2.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                                      >
+                                        <PauseCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                                        <span>Pause Indefinitely (No Timer)</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 5: DAILY TOKEN CAP LIMIT MODAL (BRD FR-314)         */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {capModalOpen && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-6 shadow-2xl border border-[#DCE9E3] relative"
+                                >
+                                  {/* Header */}
+                                  <div className="flex items-start justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-[#176B65]">
+                                        <Gauge className="w-6 h-6" />
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          <h3 className="text-base font-black text-[#283B3D]">Daily Token Cap Limit</h3>
+                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-[#176B65]">
+                                            FR-314
+                                          </span>
+                                        </div>
+                                        <p className="text-xs text-[#283B3D]/70 font-semibold">
+                                          Control maximum token capacity to prevent crowd congestion.
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => setCapModalOpen(false)}
+                                      className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+
+                                  {/* Cap Toggle Switch */}
+                                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3]">
+                                    <div>
+                                      <span className="text-xs font-black text-[#283B3D] block">Enable Daily Token Limit</span>
+                                      <span className="text-[11px] text-[#283B3D]/60 font-semibold">
+                                        {isCapEnabled ? 'Limit is enforced on online token generation' : 'Unlimited tokens allowed per day'}
+                                      </span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setIsCapEnabled(!isCapEnabled)}
+                                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isCapEnabled ? 'bg-[#176B65]' : 'bg-slate-300'
+                                        }`}
+                                    >
+                                      <span
+                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isCapEnabled ? 'translate-x-5' : 'translate-x-0'
+                                          }`}
+                                      />
+                                    </button>
+                                  </div>
+
+                                  {/* Stepper + Number */}
+                                  {isCapEnabled && (
+                                    <div className="space-y-3">
+                                      <label className="block text-xs font-bold text-[#283B3D]">
+                                        Maximum Tokens Allowed Per Day
+                                      </label>
+                                      <div className="flex items-center justify-center gap-4 bg-[#F3F1E9]/50 p-3 rounded-2xl border border-[#DCE9E3]">
+                                        <button
+                                          type="button"
+                                          onClick={() => setTempCapInput(Math.max(5, tempCapInput - 5))}
+                                          className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-lg font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
+                                        >
+                                          -5
+                                        </button>
+                                        <div className="text-center">
+                                          <span className="text-3xl font-token font-bold text-[#176B65]">
+                                            {tempCapInput}
+                                          </span>
+                                          <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block">tokens / day</span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => setTempCapInput(Math.min(500, tempCapInput + 5))}
+                                          className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-lg font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
+                                        >
+                                          +5
+                                        </button>
+                                      </div>
+
+                                      {/* Presets */}
+                                      <div className="space-y-1.5">
+                                        <span className="text-[10px] uppercase font-bold text-[#283B3D]/60">Quick Presets</span>
+                                        <div className="grid grid-cols-5 gap-1.5">
+                                          {[25, 40, 50, 75, 100].map((preset) => (
+                                            <button
+                                              key={preset}
+                                              type="button"
+                                              onClick={() => setTempCapInput(preset)}
+                                              className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${tempCapInput === preset
+                                                ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
+                                                }`}
+                                            >
+                                              {preset}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+
+                                      {/* Real-time Math Preview */}
+                                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-between">
+                                        <span>Tokens Issued Today: <strong>{todayIssuedCount}</strong></span>
+                                        <span>Remaining Slots: <strong className="text-emerald-700">{Math.max(0, tempCapInput - todayIssuedCount)}</strong></span>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Save & Cancel */}
+                                  <div className="space-y-2 pt-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveCap(tempCapInput, isCapEnabled)}
+                                      className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                    >
+                                      <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                                      <span>Save Capacity Settings</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setCapModalOpen(false)}
+                                      className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 6: SHOP PROFILE & TIMINGS POPUP MODAL (BRD FR-602)  */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {profileModalOpen && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  className="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative max-h-[90vh] overflow-y-auto no-scrollbar"
+                                >
+                                  {/* Header */}
+                                  <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3 gap-3">
+                                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                      <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
+                                        <Settings className="w-5 h-5" />
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <h3 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
+                                          Edit Shop Profile & Timings
+                                        </h3>
+                                        <p className="text-[11px] sm:text-xs text-[#283B3D]/70 font-semibold line-clamp-1 mt-0.5">
+                                          Update operating schedule, weekly off, and customer wait pace.
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setProfileModalOpen(false)}
+                                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-2xs active:scale-95"
+                                      title="Close"
+                                      aria-label="Close"
+                                    >
+                                      <X className="w-4 h-4 stroke-[2.5]" />
+                                    </button>
+                                  </div>
+
+                                  <form onSubmit={handleSaveShopProfile} className="space-y-4">
+                                    {/* 1. Shop Name & Owner */}
+                                    <div className="space-y-1">
+                                      <label className="block text-xs font-bold text-[#283B3D]">
+                                        Shop Name <span className="text-rose-500">*</span>
+                                      </label>
+                                      <input
+                                        type="text"
+                                        required
+                                        value={editShopName}
+                                        onChange={(e) => setEditShopName(e.target.value)}
+                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                      <div className="space-y-1">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Category
+                                        </label>
+                                        <select
+                                          value={editCategory}
+                                          onChange={(e) => setEditCategory(e.target.value)}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        >
+                                          <option value="Barber & Men's Salon">✂️ Barber & Men's Salon</option>
+                                          <option value="Beauty Parlour & Women's Spa">💇‍♀️ Beauty Parlour & Spa</option>
+                                          <option value="Doctor Clinic & Healthcare">🩺 Doctor Clinic & Healthcare</option>
+                                          <option value="Food Stall & Chaat Corner">🍲 Food Stall & Chaat Corner</option>
+                                          <option value="Mobile & Electronics Repair">📱 Mobile & Electronics Repair</option>
+                                          <option value="Kirana & Daily Grocery">🛒 Kirana & Daily Grocery</option>
+                                          <option value="Boutique & Custom Tailoring">🧵 Boutique & Custom Tailoring</option>
+                                          <option value="CSC & Jan Seva Kendra">🏛️ CSC & Jan Seva Kendra</option>
+                                          <option value="General Store">🏪 General Retail Store</option>
+                                        </select>
+                                      </div>
+
+                                      <div className="space-y-1">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          WhatsApp / Phone
+                                        </label>
+                                        <input
+                                          type="tel"
+                                          maxLength={10}
+                                          value={editPhone}
+                                          onChange={(e) => setEditPhone(e.target.value.replace(/\D/g, ''))}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    {/* 2. Opening & Closing Hours */}
+                                    <div className="grid grid-cols-2 gap-3">
+                                      <div className="space-y-1">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Daily Opening Time
+                                        </label>
+                                        <select
+                                          value={editOpenTime}
+                                          onChange={(e) => setEditOpenTime(e.target.value)}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        >
+                                          <option value="08:00 AM">08:00 AM</option>
+                                          <option value="08:30 AM">08:30 AM</option>
+                                          <option value="09:00 AM">09:00 AM</option>
+                                          <option value="09:30 AM">09:30 AM</option>
+                                          <option value="10:00 AM">10:00 AM</option>
+                                          <option value="10:30 AM">10:30 AM</option>
+                                          <option value="11:00 AM">11:00 AM</option>
+                                        </select>
+                                      </div>
+
+                                      <div className="space-y-1">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Daily Closing Time
+                                        </label>
+                                        <select
+                                          value={editCloseTime}
+                                          onChange={(e) => setEditCloseTime(e.target.value)}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        >
+                                          <option value="06:00 PM">06:00 PM</option>
+                                          <option value="07:00 PM">07:00 PM</option>
+                                          <option value="08:00 PM">08:00 PM</option>
+                                          <option value="08:30 PM">08:30 PM</option>
+                                          <option value="09:00 PM">09:00 PM</option>
+                                          <option value="09:30 PM">09:30 PM</option>
+                                          <option value="10:00 PM">10:00 PM</option>
+                                          <option value="11:00 PM">11:00 PM</option>
+                                        </select>
+                                      </div>
+                                    </div>
+
+                                    {/* 3. Weekly Off Day */}
+                                    <div className="space-y-1.5">
+                                      <label className="block text-xs font-bold text-[#283B3D]">
+                                        Weekly Off Day
+                                      </label>
+                                      <div className="grid grid-cols-4 gap-1.5">
+                                        {['None', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day) => (
+                                          <button
+                                            key={day}
+                                            type="button"
+                                            onClick={() => setEditWeeklyOff(day)}
+                                            className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border text-center ${editWeeklyOff === day
+                                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                              : 'bg-[#F3F1E9]/70 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                                              }`}
+                                          >
+                                            {day === 'None' ? '7 Days' : day.slice(0, 3)}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    {/* 4. Service Pace per client with Custom Input & Stepper */}
+                                    <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-2.5">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-xs font-bold text-[#283B3D]">Service Pace Per Customer</span>
+                                        <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-xl border border-[#DCE9E3]">
+                                          <span className="text-[11px] font-bold text-slate-500">Custom:</span>
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            max={300}
+                                            value={editAvgWaitMin}
+                                            onChange={(e) => {
+                                              const val = parseInt(e.target.value, 10);
+                                              setEditAvgWaitMin(isNaN(val) || val < 1 ? 1 : Math.min(300, val));
+                                            }}
+                                            className="w-12 text-xs font-black text-[#176B65] text-center bg-transparent focus:outline-none"
+                                          />
+                                          <span className="text-xs font-bold text-[#176B65]">min</span>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        <div className="flex items-center bg-white rounded-xl border border-[#DCE9E3] p-0.5 shrink-0">
+                                          <button
+                                            type="button"
+                                            onClick={() => setEditAvgWaitMin(Math.max(1, editAvgWaitMin - 1))}
+                                            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-sm font-black text-[#283B3D] flex items-center justify-center cursor-pointer active:scale-95"
+                                          >
+                                            -
+                                          </button>
+                                          <span className="w-12 text-center font-bold text-xs text-[#176B65]">{editAvgWaitMin}m</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => setEditAvgWaitMin(Math.min(300, editAvgWaitMin + 1))}
+                                            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-sm font-black text-[#283B3D] flex items-center justify-center cursor-pointer active:scale-95"
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+
+                                        <div className="grid grid-cols-3 gap-2 flex-1">
+                                          {[10, 15, 30].map((num) => (
+                                            <button
+                                              key={num}
+                                              type="button"
+                                              onClick={() => setEditAvgWaitMin(num)}
+                                              className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${editAvgWaitMin === num
+                                                ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
+                                                }`}
+                                            >
+                                              {num}m
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* Submit button */}
+                                    <div className="space-y-2 pt-1">
+                                      <button
+                                        type="submit"
+                                        className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                      >
+                                        <Save className="w-4 h-4 text-emerald-300" />
+                                        <span>Save Shop Profile & Timings</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setProfileModalOpen(false)}
+                                        className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </form>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 7: DAY-END QUEUE CLOSE & RESET MODAL (BRD FR-708)   */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {resetModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="w-9 h-9 rounded-xl bg-[#283B3D] text-[#F2A15A] flex items-center justify-center shadow-xs shrink-0">
+                                        <Moon className="w-4 h-4" />
+                                      </div>
+                                      <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">
+                                        Day-End Close &amp; Queue Reset
+                                      </h3>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setResetModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                      title="Close"
+                                      aria-label="Close"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl p-5 sm:p-7 space-y-5 shadow-xs border border-[#DCE9E3]">
+
+                                    {/* Today's Closing Numbers Summary */}
+                                    <div className="p-4 rounded-2xl bg-gradient-to-br from-[#F3F1E9] to-[#DCE9E3]/50 border border-[#DCE9E3] space-y-3">
+                                      <div className="flex items-center justify-between text-xs font-black text-[#283B3D]">
+                                        <span>Today&apos;s Final Performance</span>
+                                        <span className="text-[10px] text-slate-500 font-bold">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                        <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
+                                          <span className="text-[10px] uppercase font-bold text-slate-500 block">Served</span>
+                                          <span className="text-xl font-token font-bold text-emerald-700">
+                                            {todayCompletedCount}
+                                          </span>
+                                          <span className="text-[9px] text-slate-400 block font-medium">completed visits</span>
+                                        </div>
+
+                                        <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
+                                          <span className="text-[10px] uppercase font-bold text-slate-500 block">Collection</span>
+                                          <span className="text-xl font-token font-bold text-[#176B65]">
+                                            ₹{(
+                                              completedList.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) +
+                                              shopRecords.filter(r => (r.date === new Date().toISOString().slice(0, 10)) && r.status === 'COMPLETED').reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+                                            ).toLocaleString('en-IN')}
+                                          </span>
+                                          <span className="text-[9px] text-slate-400 block font-medium">today&apos;s ledger</span>
+                                        </div>
+
+                                        <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
+                                          <span className="text-[10px] uppercase font-bold text-slate-500 block">In Line</span>
+                                          <span className={`text-xl font-token font-bold ${waitingQueue.length > 0 ? 'text-amber-600' : 'text-slate-400'}`}>
+                                            {waitingQueue.length}
+                                          </span>
+                                          <span className="text-[9px] text-slate-400 block font-medium">unserved queue</span>
+                                        </div>
+
+                                        <div className="p-3 bg-white rounded-xl border border-[#DCE9E3]">
+                                          <span className="text-[10px] uppercase font-bold text-slate-500 block">At Counter</span>
+                                          <span className="text-sm font-token font-bold text-[#283B3D] truncate block mt-1">
+                                            {servingToken ? servingToken.tokenNumber : 'None'}
+                                          </span>
+                                          <span className="text-[9px] text-slate-400 block font-medium">serving desk</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* Unserved Queue Handling Resolution */}
+                                    {waitingQueue.length > 0 ? (
+                                      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                                        <div className="flex items-start gap-2.5">
+                                          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                          <div>
+                                            <h4 className="text-xs font-black text-amber-900">
+                                              {waitingQueue.length} Customer(s) Still In Waiting Queue
+                                            </h4>
+                                            <p className="text-[11px] text-amber-800 font-medium mt-0.5">
+                                              Closing now will automatically expire active waiting passes so customers aren&apos;t left hanging.
+                                            </p>
+                                          </div>
+                                        </div>
+
+                                        <div className="space-y-2 pt-1">
+                                          <label className="text-[11px] font-bold text-[#283B3D] block">
+                                            Choose How Unserved Passes are Marked:
+                                          </label>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => setUnservedResolution('EXPIRE')}
+                                            className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${unservedResolution === 'EXPIRE'
+                                              ? 'bg-white border-[#176B65] shadow-2xs'
+                                              : 'bg-white/60 border-amber-200 hover:bg-white'
+                                              }`}
+                                          >
+                                            <input
+                                              type="radio"
+                                              checked={unservedResolution === 'EXPIRE'}
+                                              onChange={() => setUnservedResolution('EXPIRE')}
+                                              className="mt-1"
+                                            />
+                                            <div>
+                                              <span className="text-xs font-bold text-[#283B3D] block">
+                                                Gracefully Expire With Day-End Notice (Recommended)
+                                              </span>
+                                              <span className="text-[10px] text-slate-500 block">
+                                                Pass screen will display: &ldquo;Counter closed for the day. Opens tomorrow at {activeShop?.openingHours?.split('-')[0] || '10:00 AM'}&rdquo;.
+                                              </span>
+                                            </div>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => setUnservedResolution('NO_SHOW')}
+                                            className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-start gap-2.5 cursor-pointer ${unservedResolution === 'NO_SHOW'
+                                              ? 'bg-white border-[#176B65] shadow-2xs'
+                                              : 'bg-white/60 border-amber-200 hover:bg-white'
+                                              }`}
+                                          >
+                                            <input
+                                              type="radio"
+                                              checked={unservedResolution === 'NO_SHOW'}
+                                              onChange={() => setUnservedResolution('NO_SHOW')}
+                                              className="mt-1"
+                                            />
+                                            <div>
+                                              <span className="text-xs font-bold text-[#283B3D] block">
+                                                Mark as No-Show / Absent
+                                              </span>
+                                              <span className="text-[10px] text-slate-500 block">
+                                                Recorded as unserved no-show in your daily footfall analytics report.
+                                              </span>
+                                            </div>
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2.5">
+                                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                                        <span className="text-xs font-bold">
+                                          Queue is completely empty! No customers waiting. Perfect time to close the counter.
+                                        </span>
+                                      </div>
+                                    )}
+
+                                    {/* Tomorrow Morning Reset Details */}
+                                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs text-slate-700">
+                                      <div className="flex items-center justify-between">
+                                        <span>Tomorrow Morning Starting Token:</span>
+                                        <strong className="text-[#176B65] font-token text-sm font-bold">
+                                          {activeShop?.tokenPrefix || 'AK'}-001
+                                        </strong>
+                                      </div>
+                                      <div className="flex items-center justify-between">
+                                        <span>Counter Status After Reset:</span>
+                                        <span className="font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded text-[10px]">
+                                          CLOSED
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                        <span>Today&apos;s Ledger Saved To:</span>
+                                        <span className="font-semibold text-slate-700">Historical Analytics</span>
+                                      </div>
+                                    </div>
+
+                                    {/* Actions: Download CSV, Confirm Reset, Cancel */}
+                                    <div className="space-y-2 pt-2 border-t border-[#DCE9E3]">
+                                      <button
+                                        type="button"
+                                        onClick={handleDownloadCsv}
+                                        className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+                                      >
+                                        <Download className="w-4 h-4 text-[#176B65]" />
+                                        <span>Download Today&apos;s Final Ledger (Excel / CSV)</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={handleConfirmDayEndReset}
+                                        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-slate-900 via-[#283B3D] to-slate-900 hover:from-black hover:to-slate-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                      >
+                                        <Moon className="w-4 h-4 text-[#F2A15A]" />
+                                        <span>Confirm Day Close & Reset Queue for Tomorrow</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setResetModalOpen(false)}
+                                        className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
+                                      >
+                                        Keep Counter Open (Cancel)
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 8: MERCHANT PUBLIC REPLY TO REVIEW (BRD FR-1106)    */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {replyModalOpen && replyingToReview && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative"
+                                >
+                                  {/* Header */}
+                                  <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                                        <Reply className="w-5 h-5" />
+                                      </div>
+                                      <div>
+                                        <h3 className="text-base font-black text-[#283B3D]">Reply to Customer Review</h3>
+                                        <p className="text-xs text-[#283B3D]/70 font-semibold">
+                                          Your response will be publicly displayed on the customer&apos;s review card.
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => {
+                                        setReplyModalOpen(false);
+                                        setReplyingToReview(null);
+                                      }}
+                                      className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+
+                                  {/* Customer Review Snippet */}
+                                  <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-1.5">
+                                    <div className="flex items-center justify-between text-xs font-bold text-[#283B3D]">
+                                      <span className="flex items-center gap-1.5">
+                                        <strong>{replyingToReview.customerName}</strong>
+                                        <span className="text-slate-400 font-mono">({replyingToReview.tokenNumber})</span>
+                                      </span>
+                                      <div className="flex items-center gap-0.5">
+                                        {[1, 2, 3, 4, 5].map((s) => (
+                                          <Star
+                                            key={s}
+                                            className={`w-3 h-3 ${s <= replyingToReview.rating
+                                              ? 'fill-amber-400 text-amber-500'
+                                              : 'fill-slate-200 text-slate-300'
+                                              }`}
+                                          />
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <p className="text-xs text-slate-600 italic">
+                                      &ldquo;{replyingToReview.comment}&rdquo;
+                                    </p>
+                                  </div>
+
+                                  {/* Reply Form */}
+                                  <form onSubmit={handleSubmitMerchantReply} className="space-y-3">
+                                    <div className="space-y-1">
+                                      <label className="block text-xs font-bold text-[#283B3D]">
+                                        Your Response (as {activeShop?.name || 'Owner'}):
+                                      </label>
+                                      <textarea
+                                        rows={3}
+                                        required
+                                        value={replyText}
+                                        onChange={(e) => setReplyText(e.target.value)}
+                                        placeholder="Write a polite response to your customer..."
+                                        className="w-full bg-[#F3F1E9]/50 border border-[#DCE9E3] rounded-2xl p-3.5 text-xs font-medium text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+
+                                    {/* Quick Templates */}
+                                    <div className="space-y-1.5">
+                                      <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                                        Quick Response Templates:
+                                      </span>
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {[
+                                          'Thank you for your visit and kind feedback! We look forward to serving you again.',
+                                          'Thank you for your feedback! We have noted this and improved our pace.',
+                                          'Thank you! Saving your time and providing great service is our priority.'
+                                        ].map((template) => (
+                                          <button
+                                            key={template}
+                                            type="button"
+                                            onClick={() => setReplyText(template)}
+                                            className="text-[11px] font-semibold text-left px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-[#DCE9E3] text-[#283B3D] transition-colors border border-slate-200 cursor-pointer"
+                                          >
+                                            + &ldquo;{template.slice(0, 36)}...&rdquo;
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    <div className="pt-2 space-y-2">
+                                      <button
+                                        type="submit"
+                                        className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                      >
+                                        <Reply className="w-4 h-4 text-emerald-300" />
+                                        <span>Post Public Response</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setReplyModalOpen(false);
+                                          setReplyingToReview(null);
+                                        }}
+                                        className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </form>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 9: REPORT / FLAG FAKE REVIEW (BRD FR-1106)          */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {flagModalOpen && flaggingReview && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#DCE9E3] relative"
+                                >
+                                  <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                                        <Flag className="w-4 h-4" />
+                                      </div>
+                                      <div>
+                                        <h3 className="text-sm font-black text-[#283B3D]">Report Suspicious Review</h3>
+                                        <p className="text-[11px] text-slate-500 font-semibold">Flag for platform admin review</p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => {
+                                        setFlagModalOpen(false);
+                                        setFlaggingReview(null);
+                                      }}
+                                      className="w-7 h-7 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+
+                                  <div className="p-3 bg-rose-50/60 rounded-xl border border-rose-200 text-xs text-rose-900">
+                                    Reporting review by <strong>{flaggingReview.customerName}</strong> ({flaggingReview.tokenNumber}).
+                                  </div>
+
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-[#283B3D]">Select Reason:</label>
+                                    <select
+                                      value={flagReason}
+                                      onChange={(e) => setFlagReason(e.target.value)}
+                                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                    >
+                                      <option value="Not a real customer visit">Not a real customer visit / Fake token</option>
+                                      <option value="Abusive or inappropriate language">Abusive or offensive language</option>
+                                      <option value="Competitor defamation / Spam">Competitor defamation / Spam</option>
+                                      <option value="Mistaken shop identity">Mistaken shop identity</option>
+                                    </select>
+                                  </div>
+
+                                  <div className="pt-2 space-y-2">
+                                    <button
+                                      type="button"
+                                      onClick={handleConfirmFlagReview}
+                                      className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                                    >
+                                      <Flag className="w-4 h-4" />
+                                      <span>Confirm Report to Admin</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setFlagModalOpen(false);
+                                        setFlaggingReview(null);
+                                      }}
+                                      className="w-full py-2 rounded-xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* FULL-PAGE: EMERGENCY FLASH QUEUE BROADCAST (BRD FR-708)   */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {broadcastModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ${broadcastSeverity === 'CRITICAL' ? 'bg-rose-600' : broadcastSeverity === 'INFO' ? 'bg-teal-600' : 'bg-amber-600'
+                                        }`}>
+                                        <Radio className="w-4 h-4 animate-pulse" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Flash Queue Broadcast</h3>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setBroadcastModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
+                                    {/* Quick Template Presets */}
+                                    <div className="space-y-2">
+                                      <label className="text-xs font-bold text-[#283B3D] block">
+                                        ⚡ 1-Tap Quick Templates:
+                                      </label>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        {[
+                                          {
+                                            label: '⚡ Power Outage',
+                                            reason: 'Power Outage / Generator Delay',
+                                            delay: 15,
+                                            sev: 'WARNING',
+                                            msg: 'Market power cut in progress. Generator running, counter queue moving with ~15 min delay.'
+                                          },
+                                          {
+                                            label: '🚨 Doctor Emergency',
+                                            reason: 'Emergency Patient Inflow',
+                                            delay: 20,
+                                            sev: 'CRITICAL',
+                                            msg: 'Doctor attending to an urgent priority medical emergency. Waiting tokens delayed ~20 mins.'
+                                          },
+                                          {
+                                            label: '🧼 Sanitization Break',
+                                            reason: 'Equipment Sanitization',
+                                            delay: 10,
+                                            sev: 'INFO',
+                                            msg: 'Brief 10-minute counter & tool sanitization cycle in progress for customer hygiene.'
+                                          },
+                                          {
+                                            label: '🌧️ Heavy Rain / Weather',
+                                            reason: 'Heavy Rain / Traffic Delay',
+                                            delay: 15,
+                                            sev: 'WARNING',
+                                            msg: 'Severe weather causing slow traffic turnover. Expect ~15 min additional queue wait.'
+                                          }
+                                        ].map((tpl, i) => (
+                                          <button
+                                            key={i}
+                                            type="button"
+                                            onClick={() => {
+                                              setBroadcastReason(tpl.reason);
+                                              setBroadcastDelayMinutes(tpl.delay);
+                                              setBroadcastSeverity(tpl.sev);
+                                              setBroadcastMessage(tpl.msg);
+                                            }}
+                                            className="p-3 rounded-2xl border border-[#DCE9E3] hover:border-[#176B65] hover:bg-[#DCE9E3]/20 text-left transition-all cursor-pointer text-xs font-bold text-[#283B3D]"
+                                          >
+                                            <div>{tpl.label}</div>
+                                            <div className="text-[10px] text-slate-500 font-semibold mt-0.5">+{tpl.delay}m • {tpl.sev}</div>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    <form onSubmit={handlePublishBroadcast} className="space-y-4">
+                                      {/* Broadcast Reason & Severity */}
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                          <label className="text-xs font-bold text-[#283B3D]">Broadcast Reason:</label>
+                                          <input
+                                            type="text"
+                                            value={broadcastReason}
+                                            onChange={(e) => setBroadcastReason(e.target.value)}
+                                            placeholder="Power Outage, Urgent Sanitization"
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                            required
+                                          />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                          <label className="text-xs font-bold text-[#283B3D]">Alert Severity:</label>
+                                          <div className="grid grid-cols-3 gap-1">
+                                            {[
+                                              { id: 'WARNING', label: 'Warning', bg: 'bg-amber-500 text-white', border: 'border-amber-300' },
+                                              { id: 'CRITICAL', label: 'Critical', bg: 'bg-rose-600 text-white', border: 'border-rose-300' },
+                                              { id: 'INFO', label: 'Info', bg: 'bg-teal-600 text-white', border: 'border-teal-300' }
+                                            ].map((item) => (
+                                              <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => setBroadcastSeverity(item.id)}
+                                                className={`py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer ${broadcastSeverity === item.id ? `${item.bg} shadow-xs font-black` : 'bg-white text-slate-600 border-[#DCE9E3]'
+                                                  }`}
+                                              >
+                                                {item.label}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      {/* Delay Adder Stepper */}
+                                      <div className="space-y-1.5 p-3.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3]">
+                                        <div className="flex items-center justify-between">
+                                          <div>
+                                            <span className="text-xs font-bold text-[#283B3D]">Queue Delay Offset:</span>
+                                            <p className="text-[10px] text-slate-500 font-semibold">
+                                              Added dynamically to customer wait times on pass screens
+                                            </p>
+                                          </div>
+                                          <span className="text-sm font-black font-mono text-[#176B65] bg-white px-3 py-1 rounded-lg border border-[#DCE9E3]">
+                                            +{broadcastDelayMinutes} min
+                                          </span>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 pt-1">
+                                          {[0, 10, 15, 20, 30].map((mins) => (
+                                            <button
+                                              key={mins}
+                                              type="button"
+                                              onClick={() => setBroadcastDelayMinutes(mins)}
+                                              className={`flex-1 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${broadcastDelayMinutes === mins
+                                                ? 'bg-[#176B65] text-white border-[#176B65]'
+                                                : 'bg-white hover:bg-slate-100 text-[#283B3D] border-[#DCE9E3]'
+                                                }`}
+                                            >
+                                              {mins === 0 ? '0m' : `+${mins}m`}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+
+                                      {/* Broadcast Message Textarea */}
+                                      <div className="space-y-1">
+                                        <div className="flex items-center justify-between">
+                                          <label className="text-xs font-bold text-[#283B3D]">Custom Notice Message:</label>
+                                          <span className="text-[10px] text-slate-400 font-semibold">{broadcastMessage.length}/180 chars</span>
+                                        </div>
+                                        <textarea
+                                          rows={3}
+                                          maxLength={180}
+                                          value={broadcastMessage}
+                                          onChange={(e) => setBroadcastMessage(e.target.value)}
+                                          placeholder="Write a clear, reassuring message for waiting customers..."
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl p-3 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65] leading-relaxed"
+                                          required
+                                        />
+                                      </div>
+
+                                      {/* Live Customer Preview */}
+                                      <div className="space-y-1.5">
+                                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                                          📱 Live Customer Pass Preview:
+                                        </span>
+                                        <div className={`p-3.5 rounded-2xl border text-xs shadow-xs ${broadcastSeverity === 'CRITICAL'
+                                          ? 'bg-rose-50 border-rose-300 text-rose-950'
+                                          : broadcastSeverity === 'INFO'
+                                            ? 'bg-teal-50 border-teal-300 text-teal-950'
+                                            : 'bg-amber-50 border-amber-300 text-amber-950'
+                                          }`}>
+                                          <div className="flex items-center gap-2 mb-1">
+                                            <Radio className="w-3.5 h-3.5 animate-pulse text-amber-600" />
+                                            <span className="font-black text-[10px] uppercase tracking-wider bg-black/10 px-1.5 py-0.5 rounded">
+                                              Emergency Notice • {broadcastReason || 'Flash Delay'}
+                                            </span>
+                                            {broadcastDelayMinutes > 0 && (
+                                              <span className="text-[10px] font-mono font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded ml-auto">
+                                                +{broadcastDelayMinutes}m delay
+                                              </span>
+                                            )}
+                                          </div>
+                                          <p className="font-semibold text-xs leading-relaxed">
+                                            {broadcastMessage || 'Emergency delay notice message...'}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      {/* Action Buttons */}
+                                      <div className="pt-2 space-y-2">
+                                        <button
+                                          type="submit"
+                                          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                        >
+                                          <Send className="w-4 h-4" />
+                                          <span>Broadcast Flash Alert (Push to All Passes)</span>
+                                        </button>
+
+                                        {activeBroadcast && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              handleClearBroadcast();
+                                              setBroadcastModalOpen(false);
+                                            }}
+                                            className="w-full py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer border border-rose-200 text-center"
+                                          >
+                                            Clear Existing Broadcast Alert
+                                          </button>
+                                        )}
+                                      </div>
+                                    </form>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 11: UNIVERSAL SERVICE MENU & RATE CARD (BRD FR-604) */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {servicesModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
+                                        <Receipt className="w-4 h-4" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Service Menu & Rate Card</h3>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setServicesModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+                                  {/* Feedback Toast Banner */}
+                                  {serviceFeedbackMsg && (
+                                    <div className="px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 flex items-center justify-between">
+                                      <span>{serviceFeedbackMsg}</span>
+                                      <button onClick={() => setServiceFeedbackMsg('')} className="text-emerald-600 hover:text-emerald-900 cursor-pointer">
+                                        <X className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
+
+                                  <div className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs p-5 sm:p-6 space-y-5">
+
+                                    {/* Add New Custom Service Form */}
+                                    <form onSubmit={handleAddService} className="p-4 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
+                                      <span className="text-xs font-black text-[#283B3D] uppercase tracking-wide block">
+                                        ➕ Add New Service / Item
+                                      </span>
+
+                                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                                        <div className="sm:col-span-6">
+                                          <input
+                                            type="text"
+                                            value={newServiceName}
+                                            onChange={(e) => setNewServiceName(e.target.value)}
+                                            placeholder="Service / Item Name"
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                            required
+                                          />
+                                        </div>
+
+                                        <div className="sm:col-span-3">
+                                          <label className="text-[10px] font-bold text-slate-500 block mb-1">Price (₹):</label>
+                                          <div className="relative">
+                                            <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">₹</span>
+                                            <input
+                                              type="number"
+                                              min="0"
+                                              value={newServicePrice}
+                                              onChange={(e) => setNewServicePrice(e.target.value)}
+                                              placeholder="250"
+                                              className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-7 pr-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                              required
+                                            />
+                                          </div>
+                                        </div>
+
+                                        <div className="sm:col-span-3">
+                                          <label className="text-[10px] font-bold text-slate-500 block mb-1">Duration (Min):</label>
+                                          <input
+                                            type="number"
+                                            min="1"
+                                            max="240"
+                                            value={newServiceDuration}
+                                            onChange={(e) => setNewServiceDuration(e.target.value)}
+                                            placeholder="15"
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <button
+                                        type="submit"
+                                        className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                                      >
+                                        <Plus className="w-4 h-4" />
+                                        <span>Save Service to Rate Card</span>
+                                      </button>
+                                    </form>
+
+                                    {/* Services List Table (5 per page) */}
+                                    {(() => {
+                                      const pageSize = 5;
+                                      const totalPages = Math.ceil(shopServicesList.length / pageSize) || 1;
+                                      const safePage = Math.min(Math.max(1, servicesPage), totalPages);
+                                      const startIdx = (safePage - 1) * pageSize;
+                                      const pagedServices = shopServicesList.slice(startIdx, startIdx + pageSize);
+
+                                      return (
+                                        <div className="space-y-3">
+                                          <div className="flex items-center justify-between text-xs font-bold text-[#283B3D] px-1">
+                                            <span>Active Services & Items ({shopServicesList.length})</span>
+                                          </div>
+
+                                          <div className="space-y-2">
+                                            {pagedServices.map((srv, idx) => (
+                                              <div
+                                                key={srv.id || idx}
+                                                className={`p-3 sm:p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${srv.active
+                                                  ? 'bg-white border-[#DCE9E3] hover:border-[#176B65]'
+                                                  : 'bg-slate-50/70 border-slate-200 opacity-60'
+                                                  }`}
+                                              >
+                                                <div className="flex items-center gap-3">
+                                                  <span className="w-6 h-6 rounded-lg bg-[#F3F1E9] text-[10px] font-mono font-bold text-slate-500 flex items-center justify-center shrink-0">
+                                                    {startIdx + idx + 1}
+                                                  </span>
+                                                  <div>
+                                                    <span className="font-bold text-xs text-[#283B3D] block">
+                                                      {srv.name}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400 font-semibold">
+                                                      ⏱️ ~{srv.duration || 15} mins duration
+                                                    </span>
+                                                  </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-2 shrink-0 justify-end flex-wrap">
+                                                  {/* Editable Duration Tag */}
+                                                  <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
+                                                    <Clock className="w-3 h-3 text-[#176B65] mr-1 shrink-0" />
+                                                    <input
+                                                      type="number"
+                                                      min="1"
+                                                      max="240"
+                                                      value={srv.duration || 15}
+                                                      onChange={(e) => handleUpdateServiceDuration(srv.id, e.target.value)}
+                                                      className="w-10 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none text-center"
+                                                      title="Click to edit duration (mins)"
+                                                    />
+                                                    <span className="text-[10px] font-bold text-slate-500">m</span>
+                                                  </div>
+
+                                                  {/* Editable Price Tag */}
+                                                  <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-xl px-2.5 py-1">
+                                                    <span className="text-xs font-black text-[#176B65] mr-1">₹</span>
+                                                    <input
+                                                      type="number"
+                                                      min="0"
+                                                      value={srv.price}
+                                                      onChange={(e) => handleUpdateServicePrice(srv.id, e.target.value)}
+                                                      className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
+                                                      title="Click to edit price"
+                                                    />
+                                                  </div>
+
+                                                  {/* Toggle Active Switch */}
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleToggleService(srv.id)}
+                                                    className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-colors cursor-pointer ${srv.active
+                                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                                                      }`}
+                                                  >
+                                                    {srv.active ? 'Active' : 'Disabled'}
+                                                  </button>
+
+                                                  {/* Delete Action */}
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteService(srv.id)}
+                                                    className="w-7 h-7 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                                                    title="Delete this service"
+                                                  >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            ))}
+                                          </div>
+
+                                          {totalPages > 1 && (
+                                            <div className="pt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                                              <span className="text-[11px] font-semibold text-slate-500">
+                                                Showing {startIdx + 1}–{Math.min(startIdx + pageSize, shopServicesList.length)} of {shopServicesList.length} (Page {safePage} of {totalPages})
+                                              </span>
+                                              <div className="flex items-center gap-1.5">
+                                                <button
+                                                  type="button"
+                                                  disabled={safePage <= 1}
+                                                  onClick={() => setServicesPage(p => Math.max(1, p - 1))}
+                                                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                                >
+                                                  ◀ Prev
+                                                </button>
+                                                {Array.from({ length: totalPages }).map((_, i) => (
+                                                  <button
+                                                    key={i}
+                                                    type="button"
+                                                    onClick={() => setServicesPage(i + 1)}
+                                                    className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                                      ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                                      : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                                      }`}
+                                                  >
+                                                    {i + 1}
+                                                  </button>
+                                                ))}
+                                                <button
+                                                  type="button"
+                                                  disabled={safePage >= totalPages}
+                                                  onClick={() => setServicesPage(p => Math.min(totalPages, p + 1))}
+                                                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                                >
+                                                  Next ▶
+                                                </button>
+                                              </div>
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })()}
+
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* FULL-PAGE CHAIR WORK TIMELINE & TODAY'S DETAILS           */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {selectedChairDetailId && (() => {
+                              const chairObj = stationsList.find(s => s.id === selectedChairDetailId);
+                              if (!chairObj) return null;
+
+                              const todayStr = new Date().toISOString().slice(0, 10);
+                              const chairNameLower = (chairObj.name || '').trim().toLowerCase();
+                              const matchesChair = (rec) => {
+                                const sName = String(rec?.stationName || rec?.assignedStation?.name || rec?.assignedStation || rec?.stationCompletedFrom || '').trim().toLowerCase();
+                                return sName && sName === chairNameLower;
+                              };
+
+                              const todayCompleted = [];
+                              const seenKeys = new Set();
+                              const pushCompleted = (rec) => {
+                                if (!rec || !matchesChair(rec)) return;
+                                if (rec.date && rec.date !== todayStr) return;
+                                if (rec.status && rec.status !== 'COMPLETED') return;
+                                const k = String(rec.id || rec.tokenNumber || '') + '|' + String(rec.completedAt || '');
+                                if (seenKeys.has(k)) return;
+                                seenKeys.add(k);
+                                todayCompleted.push(rec);
+                              };
+                              (shopRecords || []).forEach(pushCompleted);
+                              (completedList || []).forEach(pushCompleted);
+
+                              const pendingAtChair = (readyForBillingList || []).filter(matchesChair);
+
+                              const completedMins = todayCompleted.reduce((sum, r) => {
+                                const m = Number(r.durationMin) || parseInt(String(r.duration || '').replace(/\D/g, ''), 10) || 0;
+                                return sum + m;
+                              }, 0);
+                              const pendingMins = pendingAtChair.reduce((sum, r) => sum + (Number(r.serviceDurationMins) || 0), 0);
+                              const activeMins = chairObj.currentToken ? Math.floor((chairObj.timerSeconds || 0) / 60) : 0;
+                              const totalWorkMins = completedMins + pendingMins + activeMins;
+                              const workHours = Math.floor(totalWorkMins / 60);
+                              const workRemMins = totalWorkMins % 60;
+                              const totalWorkFormatted = workHours > 0 ? `${workHours}h ${workRemMins}m` : `${totalWorkMins} mins`;
+
+                              const completedAmount = todayCompleted.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+                              const pendingEstAmount = pendingAtChair.reduce((sum, r) => sum + (getTokenServiceSummary(r).estAmount || 0), 0);
+                              const totalEarnedAmount = completedAmount + pendingEstAmount;
+                              const totalCustomersCount = todayCompleted.length + pendingAtChair.length;
+
+                              const activeParsed = chairObj.currentToken
+                                ? parseCustomerAndServices(chairObj.currentToken.customerName, chairObj.currentToken.service)
+                                : null;
+                              const activeStartStr = chairObj.currentToken
+                                ? new Date(Date.now() - (chairObj.timerSeconds || 0) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                : '';
+
+                              return (
+                                <motion.div
+                                  initial={{ opacity: 0, y: 12 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: 12 }}
+                                  className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                                >
+                                  {/* Sticky Header */}
+                                  <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="min-w-0">
+                                          <div className="flex items-center gap-2 flex-wrap">
+                                            <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">{chairObj.name}</h3>
+                                            {chairObj.currentToken ? (
+                                              <span className="text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                                                Serving {formatTokenNum(chairObj.currentToken.tokenNumber)} • {formatTimer(chairObj.timerSeconds || 0)}
+                                              </span>
+                                            ) : (
+                                              <span className="text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                                🟢 Free Now
+                                              </span>
+                                            )}
+                                          </div>
+                                          {chairObj.staffName && (
+                                            <p className="text-[11px] text-slate-500 font-semibold truncate">
+                                              Staff: {chairObj.staffName}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedChairDetailId(null)}
+                                        className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+                                    {/* Summary KPI Cards */}
+                                    <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+                                      <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Today&apos;s Work Time</span>
+                                        <span className="text-lg sm:text-2xl font-black text-[#176B65] block mt-1">{totalWorkFormatted}</span>
+                                        <span className="text-[10px] text-slate-500 font-medium">Total active service time</span>
+                                      </div>
+                                      <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Customers Served</span>
+                                        <span className="text-lg sm:text-2xl font-black text-[#283B3D] block mt-1">{totalCustomersCount}</span>
+                                        <span className="text-[10px] text-slate-500 font-medium">
+                                          {chairObj.currentToken ? '+ 1 serving now' : 'Completed today'}
+                                        </span>
+                                      </div>
+                                      <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Work Amount</span>
+                                        <span className="text-lg sm:text-2xl font-token font-black text-emerald-700 block mt-1">
+                                          ₹{totalEarnedAmount.toLocaleString('en-IN')}
+                                        </span>
+                                        <span className="text-[10px] text-slate-500 font-medium">Billed + Pending Est.</span>
+                                      </div>
+                                    </div>
+
+                                    {/* Currently Serving Customer Card */}
+                                    {chairObj.currentToken && (
+                                      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-rose-200 shadow-xs space-y-2">
+                                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                                          <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                                            Live Service In Progress
+                                          </span>
+                                          <span className="text-xs font-token font-black text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-lg">
+                                            ⏱ {formatTimer(chairObj.timerSeconds || 0)} • Started {activeStartStr}
+                                          </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                                          <div>
+                                            <p className="text-base font-black text-[#283B3D]">
+                                              {formatTokenNum(chairObj.currentToken.tokenNumber)} • {activeParsed?.cleanName || chairObj.currentToken.customerName || 'Customer'}
+                                            </p>
+                                            <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                                              {activeParsed?.servicesString || chairObj.currentToken.service || 'General Service'}
+                                            </p>
+                                          </div>
+                                          {activeParsed?.totalCost && (
+                                            <span className="text-sm font-black text-[#176B65] bg-[#DCE9E3]/60 px-3 py-1 rounded-xl">
+                                              Est. {activeParsed.totalCost}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Today's Complete Customer & Service Timeline */}
+                                    <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-3">
+                                      <div className="flex items-center justify-between">
+                                        <h4 className="text-sm font-black text-[#283B3D]">
+                                          Today&apos;s Served Customers & Services ({totalCustomersCount})
+                                        </h4>
+                                      </div>
+
+                                      {totalCustomersCount === 0 ? (
+                                        <div className="text-center py-8 text-slate-400 space-y-1">
+                                          <Clock className="w-8 h-8 mx-auto text-slate-300" />
+                                          <p className="text-xs font-bold text-slate-500">No completed services on {chairObj.name} yet today.</p>
+                                        </div>
+                                      ) : (() => {
+                                        const allChairEntries = [
+                                          ...pendingAtChair.map((tok, idx) => ({ kind: 'pending', tok, idx })),
+                                          ...todayCompleted.map((rec, idx) => ({ kind: 'done', rec, idx }))
+                                        ];
+                                        const pageSize = 5;
+                                        const totalPages = Math.ceil(allChairEntries.length / pageSize) || 1;
+                                        const safePage = Math.min(Math.max(1, chairDetailPage), totalPages);
+                                        const startIdx = (safePage - 1) * pageSize;
+                                        const pagedEntries = allChairEntries.slice(startIdx, startIdx + pageSize);
+
+                                        return (
+                                          <>
+                                            <div className="space-y-2.5">
+                                              {pagedEntries.map((entry) => {
+                                                if (entry.kind === 'pending') {
+                                                  const { tok, idx } = entry;
+                                                  const sum = getTokenServiceSummary(tok);
+                                                  return (
+                                                    <div key={`pend-${tok.id || idx}`} className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                      <div className="space-y-0.5 min-w-0">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                          <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#283B3D] text-[#F2A15A]">
+                                                            {formatTokenNum(tok.tokenNumber)}
+                                                          </span>
+                                                          <span className="text-xs font-black text-[#283B3D]">{sum.cleanName}</span>
+                                                          <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                                                            Pending Bill
+                                                          </span>
+                                                        </div>
+                                                        <p className="text-xs text-slate-600 font-medium">
+                                                          {sum.servicesText || tok.service || 'General Service'}
+                                                        </p>
+                                                        <p className="text-[10px] text-slate-400 font-semibold">
+                                                          Finished at {tok.completedAtTime || 'Just now'} • {tok.serviceDurationMins || 1} mins
+                                                        </p>
+                                                      </div>
+                                                      <span className="text-sm font-token font-black text-amber-800 shrink-0">
+                                                        {sum.estAmount > 0 ? `Est. ₹${sum.estAmount}` : 'Pending'}
+                                                      </span>
+                                                    </div>
+                                                  );
+                                                }
+                                                const { rec, idx } = entry;
+                                                const durVal = Number(rec.durationMin) || parseInt(String(rec.duration || '').replace(/\D/g, ''), 10) || 0;
+                                                return (
+                                                  <div key={`done-${rec.id || idx}`} className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                    <div className="space-y-0.5 min-w-0">
+                                                      <div className="flex items-center gap-2 flex-wrap">
+                                                        <span className="text-[10px] font-black px-2 py-0.5 rounded bg-[#176B65] text-white">
+                                                          {formatTokenNum(rec.tokenNumber || rec.displayToken)}
+                                                        </span>
+                                                        <span className="text-xs font-black text-[#283B3D]">{rec.customerName || 'Customer'}</span>
+                                                        {rec.customerPhone && rec.customerPhone !== 'Offline' && (
+                                                          <span className="text-[10px] text-slate-500 font-semibold">{rec.customerPhone}</span>
+                                                        )}
+                                                      </div>
+                                                      <p className="text-xs text-[#283B3D]/80 font-semibold">
+                                                        {rec.serviceBreakdown || rec.service || 'General Service'}
+                                                      </p>
+                                                      <p className="text-[10px] text-slate-400 font-semibold">
+                                                        {rec.completedAt || 'Today'} • {durVal > 0 ? `${durVal} mins` : (rec.duration || 'Completed')} • {rec.paymentMode || 'CASH'}
+                                                      </p>
+                                                    </div>
+                                                    <span className="text-sm font-token font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl shrink-0">
+                                                      ₹{Number(rec.amount || 0).toLocaleString('en-IN')}
+                                                    </span>
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
+
+                                            {totalPages > 1 && (
+                                              <div className="pt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
+                                                <span className="text-[11px] font-semibold text-slate-500">
+                                                  Showing {startIdx + 1}–{Math.min(startIdx + pageSize, allChairEntries.length)} of {allChairEntries.length} (Page {safePage} of {totalPages})
+                                                </span>
+                                                <div className="flex items-center gap-1.5">
+                                                  <button
+                                                    type="button"
+                                                    disabled={safePage <= 1}
+                                                    onClick={() => setChairDetailPage(p => Math.max(1, p - 1))}
+                                                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                                  >
+                                                    ◀ Prev
+                                                  </button>
+                                                  {Array.from({ length: totalPages }).map((_, i) => (
+                                                    <button
+                                                      key={i}
+                                                      type="button"
+                                                      onClick={() => setChairDetailPage(i + 1)}
+                                                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${safePage === i + 1
+                                                        ? 'bg-[#176B65] text-white font-black shadow-xs'
+                                                        : 'bg-white border border-[#DCE9E3] hover:bg-[#DCE9E3]/50 text-[#283B3D]'
+                                                        }`}
+                                                    >
+                                                      {i + 1}
+                                                    </button>
+                                                  ))}
+                                                  <button
+                                                    type="button"
+                                                    disabled={safePage >= totalPages}
+                                                    onClick={() => setChairDetailPage(p => Math.min(totalPages, p + 1))}
+                                                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-[#283B3D] transition-all cursor-pointer"
+                                                  >
+                                                    Next ▶
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            )}
+                                          </>
+                                        );
+                                      })()}
+                                    </div>
+                                  </div>
+                                </motion.div>
+                              );
+                            })()}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL: SHOP & WORK PHOTOS SHOWCASE GALLERY               */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {photosModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="w-9 h-9 rounded-xl bg-[#176B65] text-white flex items-center justify-center shadow-xs shrink-0">
+                                        <ImageIcon className="w-4 h-4" />
+                                      </div>
+                                      <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Shop &amp; Work Showcase Photos</h3>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPhotosModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl shadow-xs border border-[#DCE9E3] overflow-hidden flex flex-col">
+
+                                    {/* Feedback Alert */}
+                                    {photoFeedbackMsg && (
+                                      <div className={`mx-6 mt-4 p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${photoFeedbackMsg.startsWith('⚠️')
+                                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                        }`}>
+                                        <span>{photoFeedbackMsg}</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => setPhotoFeedbackMsg('')}
+                                          className={photoFeedbackMsg.startsWith('⚠️') ? 'text-amber-700 hover:text-amber-950 text-xs shrink-0' : 'text-emerald-600 hover:text-emerald-900 text-xs shrink-0'}
+                                        >
+                                          ✕
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {/* Modal Content */}
+                                    {(() => {
+                                      const profilePhoto = shopPhotosList.find(p => p.type === 'PROFILE') || null;
+                                      const workPhotos = shopPhotosList.filter(p => p.type !== 'PROFILE');
+
+                                      return (
+                                        <div className="p-6 overflow-y-auto space-y-6">
+
+                                          {/* SECTION 1: SHOP PROFILE / COVER PHOTO */}
+                                          <div className="p-4 sm:p-5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex flex-col sm:flex-row items-center gap-4">
+                                            <div className="w-24 h-24 rounded-2xl overflow-hidden bg-white border-2 border-[#DCE9E3] shrink-0 flex items-center justify-center relative shadow-xs">
+                                              {profilePhoto ? (
+                                                <img
+                                                  src={profilePhoto.url || profilePhoto.dataUrl}
+                                                  alt="Shop Profile"
+                                                  className="w-full h-full object-cover"
+                                                />
+                                              ) : (
+                                                <Store className="w-8 h-8 text-[#176B65]/50" />
+                                              )}
+                                            </div>
+
+                                            <div className="flex-1 text-center sm:text-left space-y-2">
+                                              <div>
+                                                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#DCE9E3] text-[#176B65]">
+                                                  Shop Profile / Cover Photo
+                                                </span>
+                                                <p className="text-xs text-slate-500 mt-1">
+                                                  This photo will be displayed to customers on your shop card and main cover banner.
+                                                </p>
+                                              </div>
+
+                                              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                                <button
+                                                  type="button"
+                                                  disabled={photoUploading}
+                                                  onClick={() => profilePhotoInputRef.current?.click()}
+                                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+                                                >
+                                                  <ImageIcon className="w-3.5 h-3.5" />
+                                                  <span>
+                                                    {photoUploading
+                                                      ? 'Uploading...'
+                                                      : (profilePhoto ? 'Change Profile Photo' : 'Upload Profile Photo')}
+                                                  </span>
+                                                </button>
+                                                <input
+                                                  ref={profilePhotoInputRef}
+                                                  id="shop-profile-photo-input"
+                                                  type="file"
+                                                  accept="image/*"
+                                                  onClick={(e) => { e.target.value = ''; }}
+                                                  onChange={handleUploadProfilePhoto}
+                                                  className="hidden"
+                                                />
+                                                {profilePhoto && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleDeletePhoto(profilePhoto.id)}
+                                                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-all"
+                                                  >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                    <span>Remove</span>
+                                                  </button>
+                                                )}
+                                              </div>
+                                            </div>
+                                          </div>
+
+                                          {/* SECTION 2: WORK SHOWCASE PHOTOS (MULTIPLE) */}
+                                          <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAF9] border-2 border-dashed border-[#176B65]/30 space-y-4">
+                                            <div className="text-center sm:text-left">
+                                              <h4 className="text-xs font-black uppercase tracking-wider text-[#176B65]">Upload Work Showcase Photos (Multiple)</h4>
+                                              <p className="text-xs text-slate-500 mt-0.5">
+                                                Add multiple photos of your work, haircuts, chairs, and services to the gallery (these won&apos;t replace your profile photo).
+                                              </p>
+                                            </div>
+
+                                            <div className="flex flex-col sm:flex-row items-center gap-3">
+                                              <button
+                                                type="button"
+                                                disabled={photoUploading}
+                                                onClick={() => workPhotosInputRef.current?.click()}
+                                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+                                              >
+                                                <ImageIcon className="w-4 h-4" />
+                                                <span>{photoUploading ? 'Uploading Photos...' : '📸 Choose Work Photos / Camera'}</span>
+                                              </button>
+                                              <input
+                                                ref={workPhotosInputRef}
+                                                id="shop-multi-photo-input"
+                                                type="file"
+                                                multiple
+                                                accept="image/*"
+                                                onClick={(e) => { e.target.value = ''; }}
+                                                onChange={handleUploadPhotoFiles}
+                                                className="hidden"
+                                              />
+                                              <span className="text-[11px] text-slate-400 font-medium">Supports JPG, PNG, WEBP (multiple files at once)</span>
+                                            </div>
+                                          </div>
+
+                                          {/* Work Photos Grid */}
+                                          <div>
+                                            <div className="flex items-center justify-between mb-3">
+                                              <h4 className="text-xs font-black uppercase tracking-wider text-[#283B3D]">
+                                                Work Showcase Gallery ({workPhotos.length})
+                                              </h4>
+                                              <span className="text-[11px] text-slate-500">Live for all customers & guests</span>
+                                            </div>
+
+                                            {workPhotos.length === 0 ? (
+                                              <div className="text-center py-8 px-4 rounded-2xl bg-white border border-slate-200">
+                                                <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-2 text-slate-400">
+                                                  <ImageIcon className="w-5 h-5" />
+                                                </div>
+                                                <p className="text-xs font-bold text-slate-600">No work photos uploaded yet</p>
+                                                <p className="text-[11px] text-slate-400 mt-1">Upload multiple photos of your work, salon chairs, and counter.</p>
+                                              </div>
+                                            ) : (
+                                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                                {workPhotos.map((photo, idx) => (
+                                                  <div
+                                                    key={photo.id || idx}
+                                                    className="group relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-xs flex flex-col"
+                                                  >
+                                                    <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
+                                                      <img
+                                                        src={photo.url || photo.dataUrl}
+                                                        alt={photo.caption || 'Work Showcase'}
+                                                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                      />
+                                                      <button
+                                                        type="button"
+                                                        onClick={() => handleDeletePhoto(photo.id)}
+                                                        className="absolute top-2 right-2 p-1.5 rounded-full bg-rose-600 text-white hover:bg-rose-700 shadow-md transition-all cursor-pointer"
+                                                        title="Delete Photo"
+                                                      >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                      </button>
+                                                    </div>
+                                                    <div className="p-2 bg-white flex-1 flex flex-col justify-between">
+                                                      <p className="text-[11px] font-bold text-[#283B3D] truncate" title={photo.caption}>
+                                                        {photo.caption || 'Shop Work'}
+                                                      </p>
+                                                      <span className="text-[9px] text-slate-400">Work Photo #{idx + 1}</span>
+                                                    </div>
+                                                  </div>
+                                                ))}
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })()}
+
+                                    {/* Footer */}
+                                    <div className="border-t border-[#DCE9E3] px-6 py-3.5 bg-[#F3F1E9]/40 flex items-center justify-between shrink-0">
+                                      <span className="text-[11px] text-slate-500 font-semibold">
+                                        {shopPhotosList.length} photo(s) uploaded
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 12: WHATSAPP CUSTOMER TURN REMINDER (BRD FR-704)    */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {whatsappModalOpen && whatsappTargetCustomer && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                                  className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-[#DCE9E3] relative max-h-[90vh] overflow-y-auto"
+                                >
+                                  {/* Header */}
+                                  <div className="flex items-start justify-between border-b border-[#DCE9E3] pb-3">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-xs">
+                                        <MessageCircle className="w-5 h-5 fill-current" />
+                                      </div>
+                                      <div>
+                                        <h3 className="text-base font-black text-[#283B3D]">WhatsApp Turn Alert</h3>
+                                        <p className="text-xs text-slate-500 font-semibold">
+                                          Notify {whatsappTargetCustomer.customerName} (+91 {whatsappTargetCustomer.customerPhone})
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setWhatsappModalOpen(false)}
+                                      className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+
+                                  {/* Customer Token Card Summary */}
+                                  <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-11 h-11 rounded-xl bg-[#176B65] text-white font-token font-bold text-sm flex items-center justify-center shadow-xs">
+                                        {whatsappTargetCustomer.tokenNumber}
+                                      </div>
+                                      <div>
+                                        <span className="font-black text-sm text-[#283B3D] block">{whatsappTargetCustomer.customerName}</span>
+                                        <span className="text-[11px] text-slate-500 font-semibold block">
+                                          {whatsappTargetCustomer.service} • {whatsappTargetCustomer.waitAhead ?? 0} Ahead (~{whatsappTargetCustomer.estWaitMin ?? 10}m)
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <a
+                                      href={`tel:${whatsappTargetCustomer.customerPhone}`}
+                                      className="px-3 py-1.5 rounded-xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-xs font-bold text-[#283B3D] flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                                    >
+                                      <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
+                                      <span>Call Phone</span>
+                                    </a>
+                                  </div>
+
+                                  {/* Template Presets */}
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs font-bold text-[#283B3D] block">
+                                      ⚡ Choose Notification Template:
+                                    </label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                      {[
+                                        { id: 'CALLING_SOON', label: '🔔 Calling Soon', desc: 'Next in line alert' },
+                                        { id: 'SERVING_NOW', label: '🟢 Serving Now', desc: 'Step up to desk' },
+                                        { id: 'ABSENT_RECALL', label: '⚠️ Grace Hold', desc: 'Turn missed notice' },
+                                        { id: 'DELAY_NOTICE', label: '⏳ Delay Notice', desc: '+10m extra wait' }
+                                      ].map((tpl) => (
+                                        <button
+                                          key={tpl.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setWhatsappMessagePreset(tpl.id);
+                                            setWhatsappCustomText(getWhatsAppMessageText(whatsappTargetCustomer, tpl.id));
+                                          }}
+                                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${whatsappMessagePreset === tpl.id
+                                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                            : 'bg-white hover:bg-slate-50 text-[#283B3D] border-[#DCE9E3]'
+                                            }`}
+                                        >
+                                          <div className="text-xs font-black">{tpl.label}</div>
+                                          <div className={`text-[10px] font-semibold ${whatsappMessagePreset === tpl.id ? 'text-white/80' : 'text-slate-400'}`}>
+                                            {tpl.desc}
+                                          </div>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  {/* Message Textarea */}
+                                  <div className="space-y-1">
+                                    <div className="flex items-center justify-between">
+                                      <label className="text-xs font-bold text-[#283B3D]">Message Content (Editable):</label>
+                                      <span className="text-[10px] text-slate-400 font-semibold">{whatsappCustomText.length} chars</span>
+                                    </div>
+                                    <textarea
+                                      rows={5}
+                                      value={whatsappCustomText}
+                                      onChange={(e) => setWhatsappCustomText(e.target.value)}
+                                      className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl p-3 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65] leading-relaxed"
+                                      required
+                                    />
+                                  </div>
+
+                                  {/* Action Buttons */}
+                                  <div className="pt-2 space-y-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleDirectWhatsAppSend(whatsappTargetCustomer, whatsappMessagePreset, whatsappCustomText);
+                                        setWhatsappModalOpen(false);
+                                      }}
+                                      className="w-full py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                    >
+                                      <MessageCircle className="w-4 h-4 fill-current" />
+                                      <span>Open WhatsApp & Send Message (1-Tap)</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setWhatsappModalOpen(false)}
+                                      className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 13: MULTI-STATION & COUNTER STUDIO (BRD FR-709)       */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {stationModalOpen && (
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="w-9 h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0 shadow-xs">
+                                        <Users className="w-4 h-4" />
+                                      </div>
+                                      <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Stations &amp; Counters Management</h3>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setStationModalOpen(false)}
+                                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-6">
+
+                                    {/* Feedback Alert */}
+                                    {stationFeedbackMsg && (
+                                      <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                                        <span>{stationFeedbackMsg}</span>
+                                      </div>
+                                    )}
+
+                                    {/* Add New Station Form */}
+                                    <form onSubmit={handleAddStation} className="p-4 rounded-2xl bg-[#F3F1E9]/50 border border-[#DCE9E3] space-y-3">
+                                      <span className="text-xs font-black text-[#283B3D] block">
+                                        Add New Station / Chair / Chamber
+                                      </span>
+                                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        <div>
+                                          <label className="block text-[10px] font-bold text-[#283B3D]/70 mb-1">
+                                            Station Name *
+                                          </label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Chair 4 / Bay 3"
+                                            value={newStationName}
+                                            onChange={(e) => setNewStationName(e.target.value)}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                            required
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-bold text-[#283B3D]/70 mb-1">
+                                            Staff / Operator Name
+                                          </label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Wasim (Stylist)"
+                                            value={newStationStaff}
+                                            onChange={(e) => setNewStationStaff(e.target.value)}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="block text-[10px] font-bold text-[#283B3D]/70 mb-1">
+                                            Role / Department
+                                          </label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Grooming / OPD"
+                                            value={newStationRole}
+                                            onChange={(e) => setNewStationRole(e.target.value)}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="submit"
+                                        className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                                      >
+                                        <Plus className="w-4 h-4" />
+                                        <span>Add Station</span>
+                                      </button>
+                                    </form>
+
+                                    {/* Existing Stations List */}
+                                    <div className="space-y-2.5">
+                                      <div className="flex items-center justify-between text-xs font-bold text-[#283B3D]">
+                                        <span>Configured Stations ({stationsList.length})</span>
+                                        <span className="text-slate-400 font-semibold text-[11px]">Toggle Active/On-leave status below</span>
+                                      </div>
+
+                                      <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
+                                        {stationsList.map((st) => (
+                                          <div
+                                            key={st.id}
+                                            className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${st.active ? 'bg-white border-[#DCE9E3]' : 'bg-slate-50 border-slate-200 opacity-60'
+                                              }`}
+                                          >
+                                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                                              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${st.active ? 'bg-[#DCE9E3] text-[#176B65]' : 'bg-rose-100 text-rose-600'
+                                                }`}>
+                                                <Users className="w-4 h-4" />
+                                              </div>
+                                              <div className="min-w-0 flex-1 space-y-1">
+                                                <div className="flex items-center gap-2">
+                                                  <span className="text-xs font-black text-[#283B3D]">{st.name}</span>
+                                                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${st.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'
+                                                    }`}>
+                                                    {st.active ? 'Present' : '🔒 Absent / Locked'}
+                                                  </span>
+                                                </div>
+                                                <input
+                                                  type="text"
+                                                  value={st.staffName || ''}
+                                                  onChange={(e) => handleUpdateStationStaff(st.id, e.target.value)}
+                                                  placeholder="Worker name (optional)..."
+                                                  className="w-full max-w-[220px] bg-[#F3F1E9]/70 border border-[#DCE9E3] focus:border-[#176B65] rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#283B3D] focus:outline-none"
+                                                />
+                                              </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                                              <span className="text-[10px] font-bold text-slate-400 mr-1">
+                                                {st.totalServedToday || 0} served
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleToggleStationActive(st.id)}
+                                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${st.active
+                                                  ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200'
+                                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                                  }`}
+                                              >
+                                                {st.active ? '🔒 Absent / Lock' : '🔓 Unlock'}
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleDeleteStation(st.id)}
+                                                className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                                title="Delete Station"
+                                              >
+                                                <Trash2 className="w-4 h-4" />
+                                              </button>
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+
+                                    {/* Close Button */}
+                                    <div className="pt-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setStationModalOpen(false)}
+                                        className="w-full py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all cursor-pointer text-center"
+                                      >
+                                        Done &amp; Save Stations
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 14: QUICK KHATA SETTLEMENT / CREDIT (BRD FR-712)     */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {khataModalOpen && selectedKhataCustomer && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ scale: 0.95, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.95, opacity: 0 }}
+                                  className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full border border-[#DCE9E3] shadow-2xl space-y-5 my-auto"
+                                >
+                                  {/* Modal Header */}
+                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${khataEntryType === 'PAYMENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                                        }`}>
+                                        {khataEntryType === 'PAYMENT' ? <CheckCircle2 className="w-5 h-5" /> : <BookOpen className="w-5 h-5" />}
+                                      </div>
+                                      <div>
+                                        <h3 className="font-black text-base text-[#283B3D]">
+                                          {khataEntryType === 'PAYMENT' ? 'Receive Payment (Jama)' : 'Add Udhaar (Credit)'}
+                                        </h3>
+                                        <p className="text-[11px] text-slate-500 font-semibold">
+                                          {selectedKhataCustomer.customerName} • {selectedKhataCustomer.customerPhone ? `+91 ${selectedKhataCustomer.customerPhone}` : 'Offline'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setKhataModalOpen(false)}
+                                      className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-5 h-5" />
+                                    </button>
+                                  </div>
+
+                                  {/* Current Outstanding Banner */}
+                                  <div className="p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex items-center justify-between">
+                                    <span className="text-xs font-bold text-[#283B3D]/70">Current Outstanding Balance:</span>
+                                    <span className="font-token font-bold text-base text-rose-700">
+                                      ₹{(selectedKhataCustomer.totalPending || 0).toLocaleString('en-IN')}
+                                    </span>
+                                  </div>
+
+                                  {/* Type Switcher */}
+                                  <div className="grid grid-cols-2 gap-2 bg-[#F3F1E9] p-1 rounded-2xl border border-[#DCE9E3]">
+                                    <button
+                                      type="button"
+                                      onClick={() => setKhataEntryType('PAYMENT')}
+                                      className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${khataEntryType === 'PAYMENT'
+                                        ? 'bg-emerald-600 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                      🟢 Payment Received
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setKhataEntryType('CREDIT')}
+                                      className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${khataEntryType === 'CREDIT'
+                                        ? 'bg-rose-600 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                      🔴 Credit / Due Added
+                                    </button>
+                                  </div>
+
+                                  {/* Form */}
+                                  <form onSubmit={handleSaveKhataTransaction} className="space-y-4">
+                                    {/* Amount Input */}
+                                    <div className="space-y-1.5">
+                                      <label className="block text-xs font-bold text-[#283B3D]">
+                                        {khataEntryType === 'PAYMENT' ? 'Amount Received *' : 'Credit / Outstanding Amount *'}
+                                      </label>
+                                      <div className="relative">
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
+                                          ₹
+                                        </span>
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={500000}
+                                          placeholder="0"
+                                          value={khataEntryAmount}
+                                          onChange={(e) => setKhataEntryAmount(e.target.value)}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl pl-8 pr-4 py-2.5 text-base font-token font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          required
+                                        />
+                                      </div>
+
+                                      {/* Preset Pills */}
+                                      {khataEntryType === 'PAYMENT' && (selectedKhataCustomer.totalPending || 0) > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 pt-1">
+                                          <span className="text-[10px] text-slate-400 font-bold mr-1">Quick:</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => setKhataEntryAmount(String(selectedKhataCustomer.totalPending))}
+                                            className="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[10px] font-bold cursor-pointer"
+                                          >
+                                            Full Clearance (₹{selectedKhataCustomer.totalPending})
+                                          </button>
+                                          {[50, 100, 200, 500].map(amt => (
+                                            amt < (selectedKhataCustomer.totalPending || 0) && (
+                                              <button
+                                                key={amt}
+                                                type="button"
+                                                onClick={() => setKhataEntryAmount(String(amt))}
+                                                className="px-2 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[10px] font-bold text-[#283B3D] hover:bg-slate-50 cursor-pointer"
+                                              >
+                                                ₹{amt}
+                                              </button>
+                                            )
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {/* Mode Selector for Payment */}
+                                    {khataEntryType === 'PAYMENT' && (
+                                      <div className="space-y-1.5">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Payment Mode
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                          {[
+                                            { id: 'CASH', label: 'Cash', icon: '💵' },
+                                            { id: 'UPI', label: 'UPI (GPay/PhonePe)', icon: '📱' }
+                                          ].map((m) => (
+                                            <button
+                                              key={m.id}
+                                              type="button"
+                                              onClick={() => setKhataEntryMode(m.id)}
+                                              className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${khataEntryMode === m.id
+                                                ? 'bg-emerald-50 border-emerald-500 text-emerald-800 ring-1 ring-emerald-500'
+                                                : 'bg-white border-[#DCE9E3] text-[#283B3D]'
+                                                }`}
+                                            >
+                                              <span>{m.icon}</span>
+                                              <span>{m.label}</span>
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Notes Input */}
+                                    <div className="space-y-1">
+                                      <label className="block text-xs font-bold text-[#283B3D]">
+                                        Remark / Service Note (Optional)
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder={khataEntryType === 'PAYMENT' ? "e.g. Paid in cash at counter" : "e.g. Medicine purchase / Shaving bill"}
+                                        value={khataEntryNotes}
+                                        onChange={(e) => setKhataEntryNotes(e.target.value)}
+                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+
+                                    {/* Submit CTA */}
+                                    <div className="pt-2">
+                                      <button
+                                        type="submit"
+                                        className={`w-full py-3.5 rounded-2xl text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 ${khataEntryType === 'PAYMENT' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-rose-700 hover:bg-rose-800'
+                                          }`}
+                                      >
+                                        <span>{khataEntryType === 'PAYMENT' ? 'Confirm & Record Jama' : 'Confirm & Add Udhaar'}</span>
+                                      </button>
+                                    </div>
+                                  </form>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 15: CUSTOMER KHATA STATEMENT / PASSBOOK (BRD FR-712) */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {statementModalOpen && statementCustomer && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto">
+                                <motion.div
+                                  initial={{ scale: 0.95, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.95, opacity: 0 }}
+                                  className="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full border border-[#DCE9E3] shadow-2xl space-y-5 my-auto max-h-[90vh] overflow-y-auto"
+                                >
+                                  {/* Header */}
+                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
+                                        <History className="w-5 h-5" />
+                                      </div>
+                                      <div>
+                                        <h3 className="font-black text-base text-[#283B3D]">
+                                          Khata Passbook Statement
+                                        </h3>
+                                        <p className="text-[11px] text-slate-500 font-semibold">
+                                          {statementCustomer.customerName} • {statementCustomer.customerPhone ? `+91 ${statementCustomer.customerPhone}` : 'Walk-in'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setStatementModalOpen(false)}
+                                      className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-5 h-5" />
+                                    </button>
+                                  </div>
+
+                                  {/* Net Balance Pill */}
+                                  <div className="p-4 rounded-2xl bg-gradient-to-r from-[#DCE9E3]/70 to-[#F3F1E9] border border-[#176B65]/30 flex items-center justify-between">
+                                    <div>
+                                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                                        Current Net Balance Due
+                                      </span>
+                                      <span className="font-token font-bold text-2xl text-rose-700">
+                                        ₹{(statementCustomer.totalPending || 0).toLocaleString('en-IN')}
+                                      </span>
+                                    </div>
+                                    {statementCustomer.customerPhone && statementCustomer.customerPhone !== 'Offline' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSendWhatsAppKhataReminder(statementCustomer)}
+                                        className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs active:scale-95 cursor-pointer"
+                                      >
+                                        <MessageCircle className="w-4 h-4 fill-current" />
+                                        <span>Send Reminder</span>
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {/* Transaction Passbook List */}
+                                  <div className="space-y-2">
+                                    <span className="text-xs font-black text-[#283B3D] block">
+                                      Complete Transaction History ({statementCustomer.transactions?.length || 0})
+                                    </span>
+
+                                    <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+                                      {statementCustomer.transactions && statementCustomer.transactions.length > 0 ? (
+                                        statementCustomer.transactions.map((tx) => (
+                                          <div
+                                            key={tx.id}
+                                            className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${tx.type === 'PAYMENT' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'
+                                              }`}
+                                          >
+                                            <div className="flex items-center gap-3">
+                                              <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${tx.type === 'PAYMENT' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+                                                }`}>
+                                                {tx.type === 'PAYMENT' ? '↓' : '↑'}
+                                              </div>
+                                              <div>
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                  <span className={`text-xs font-black ${tx.type === 'PAYMENT' ? 'text-emerald-800' : 'text-rose-800'}`}>
+                                                    {tx.type === 'PAYMENT' ? '🟢 Jama (Payment)' : '🔴 Udhaar (Credit)'}
+                                                  </span>
+                                                  <span className="text-[10px] font-bold text-slate-400">
+                                                    {tx.date ? new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent'}
+                                                  </span>
+                                                  {tx.paymentMode && (
+                                                    <span className="text-[9px] uppercase font-bold bg-white/80 px-1.5 py-0.2 rounded border border-slate-200 text-slate-600">
+                                                      {tx.paymentMode}
+                                                    </span>
+                                                  )}
+                                                  {tx.tokenNumber && tx.tokenNumber !== '-' && (
+                                                    <span className="text-[9px] font-token font-bold text-[#176B65] bg-[#DCE9E3]/70 px-1.5 py-0.2 rounded">
+                                                      Pass #{tx.tokenNumber}
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <span className="text-[11px] text-slate-600 font-semibold block line-clamp-1 mt-0.5">
+                                                  {tx.serviceOrReason || (tx.type === 'PAYMENT' ? 'Cash/UPI Payment' : 'Service Udhaar')}
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            <div className="text-right shrink-0">
+                                              <span className={`font-token font-bold text-sm block ${tx.type === 'PAYMENT' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                                {tx.type === 'PAYMENT' ? `-₹${tx.amount}` : `+₹${tx.amount}`}
+                                              </span>
+                                              <span className="text-[10px] text-slate-400 font-bold block">
+                                                Bal: ₹{tx.balanceAfter !== undefined ? tx.balanceAfter : statementCustomer.totalPending}
+                                              </span>
+                                            </div>
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <div className="py-6 text-center text-xs text-slate-400">
+                                          No past transactions found for this customer.
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Action Buttons: WhatsApp Statement + Done */}
+                                  <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                                    {statementCustomer.customerPhone && statementCustomer.customerPhone !== 'Offline' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const cleanPhone = statementCustomer.customerPhone.replace(/\D/g, '').slice(-10);
+                                          const shopName = activeShop?.name || 'Our Store';
+                                          const txLines = (statementCustomer.transactions || []).slice(0, 5).map(tx =>
+                                            `• ${tx.date ? new Date(tx.date).toLocaleDateString('en-IN') : 'Recent'}: ${tx.type === 'PAYMENT' ? '🟢 Paid' : '🔴 Due'} ₹${tx.amount} (${tx.serviceOrReason || ''})`
+                                          ).join('\n');
+                                          const msg = `Hello ${statementCustomer.customerName}! 🙏\n\n${shopName} Customer Passbook Ledger:\n\n${txLines}\n\n👉 Total Outstanding Due: ₹${(statementCustomer.totalPending || 0).toLocaleString('en-IN')}\n\nThank you! ✨\n— ${shopName}`;
+                                          window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+                                        }}
+                                        className="flex-1 py-3 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                                      >
+                                        <MessageCircle className="w-4 h-4 fill-current" />
+                                        <span>Send Statement on WhatsApp</span>
+                                      </button>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setStatementModalOpen(false)}
+                                      className="flex-1 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all cursor-pointer text-center"
+                                    >
+                                      Done & Close
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 16: ADD NEW CUSTOMER KHATA ACCOUNT (BRD FR-712)       */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {newCustomerKhataModalOpen && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ scale: 0.95, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.95, opacity: 0 }}
+                                  className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full border border-[#DCE9E3] shadow-2xl space-y-5 my-auto"
+                                >
+                                  {/* Header */}
+                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
+                                        <UserPlus className="w-5 h-5" />
+                                      </div>
+                                      <div>
+                                        <h3 className="font-black text-base text-[#283B3D]">
+                                          Register Customer Khata
+                                        </h3>
+                                        <p className="text-[11px] text-slate-500 font-semibold">
+                                          Add a customer to your digital Udhaar ledger (FR-712)
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setNewCustomerKhataModalOpen(false)}
+                                      className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-[#F3F1E9] transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-5 h-5" />
+                                    </button>
+                                  </div>
+
+                                  {/* Form */}
+                                  <form onSubmit={handleCreateNewKhataCustomer} className="space-y-3.5">
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">
+                                        Customer Name *
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="e.g. Ramesh Verma, Gupta Ji"
+                                        value={newKhataName}
+                                        onChange={(e) => setNewKhataName(e.target.value)}
+                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        required
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">
+                                        Mobile Number (10 Digits) *
+                                      </label>
+                                      <div className="relative">
+                                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
+                                          +91
+                                        </span>
+                                        <input
+                                          type="tel"
+                                          maxLength={10}
+                                          placeholder="9876543210"
+                                          value={newKhataPhone}
+                                          onChange={(e) => setNewKhataPhone(e.target.value)}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-12 pr-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
+                                      <span className="text-[10px] text-slate-400 font-medium block mt-1">
+                                        Used to send WhatsApp payment reminders.
+                                      </span>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">
+                                        Initial Udhaar / Opening Due (Optional)
+                                      </label>
+                                      <div className="relative">
+                                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">
+                                          ₹
+                                        </span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          placeholder="0"
+                                          value={newKhataInitialDue}
+                                          onChange={(e) => setNewKhataInitialDue(e.target.value)}
+                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-8 pr-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">
+                                        Opening Note (Optional)
+                                      </label>
+                                      <input
+                                        type="text"
+                                        placeholder="e.g. Previous balance outstanding"
+                                        value={newKhataNotes}
+                                        onChange={(e) => setNewKhataNotes(e.target.value)}
+                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+
+                                    <div className="pt-2 space-y-2">
+                                      <button
+                                        type="submit"
+                                        className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                                      >
+                                        <Plus className="w-4 h-4" />
+                                        <span>Create Khata Account</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setNewCustomerKhataModalOpen(false)}
+                                        className="w-full py-2 rounded-2xl text-slate-500 hover:text-slate-700 text-xs font-bold transition-colors cursor-pointer text-center"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </form>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 17: STAFF OPERATOR PIN NUMPAD & ATTENDANCE PUNCH (BRD FR-711) */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {staffPinModalOpen && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+                                <motion.div
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0 }}
+                                  onClick={() => setStaffPinModalOpen(false)}
+                                  className="fixed inset-0"
+                                />
+
+                                <motion.div
+                                  initial={{ scale: 0.95, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.95, opacity: 0 }}
+                                  className="relative w-full max-w-sm bg-white rounded-3xl p-4 sm:p-5 shadow-2xl border border-[#DCE9E3] space-y-2.5 sm:space-y-3.5 z-10 text-center my-auto max-h-[96dvh] overflow-y-auto no-scrollbar"
+                                >
+                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-2.5 sm:pb-3">
+                                    <div className="flex items-center gap-2 text-left min-w-0">
+                                      <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-teal-50 border border-teal-200 text-[#176B65] flex items-center justify-center shrink-0">
+                                        <KeyRound className="w-4 h-4 sm:w-5 sm:h-5 text-[#176B65]" />
+                                      </div>
+                                      <div className="min-w-0">
+                                        <h3 className="font-black text-xs sm:text-sm text-[#283B3D] truncate">
+                                          {pinTargetStaff === 'OWNER' ? 'Owner Master PIN' : (pinTargetStaff?.name || 'Staff Login')}
+                                        </h3>
+                                        <span className="text-[9px] sm:text-[10px] font-bold text-teal-800 bg-teal-100/70 px-2 py-0.5 rounded-md inline-block truncate max-w-[200px]">
+                                          {pinAction === 'SWITCH' ? 'Switch Active Terminal' : pinAction === 'CLOCK_IN' ? 'Punch Clock In (Start Duty)' : pinAction === 'CLOCK_OUT' ? 'Punch Clock Out (End Duty)' : pinAction === 'BREAK' ? 'Punch Break / Resume' : 'Owner Master Authentication'}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => setStaffPinModalOpen(false)}
+                                      className="p-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
+                                    >
+                                      <X className="w-4 h-4 sm:w-5 sm:h-5" />
+                                    </button>
+                                  </div>
+
+                                  {/* Staff Member Selection Pills */}
+                                  <div className="space-y-1.5 text-left">
+                                    <span className="text-[10px] uppercase font-black tracking-wider text-slate-400 block">
+                                      Select Staff Member:
+                                    </span>
+                                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 w-full max-w-full">
+                                      {staffList.map((st) => {
+                                        const isSelected = pinTargetStaff?.id === st.id;
+                                        return (
+                                          <button
+                                            key={st.id}
+                                            type="button"
+                                            onClick={() => {
+                                              setPinTargetStaff(st);
+                                              setPinInput('');
+                                              setPinError('');
+                                            }}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border shrink-0 ${isSelected
+                                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                              : 'bg-slate-50 text-[#283B3D] border-slate-200 hover:bg-slate-100'
+                                              }`}
+                                          >
+                                            <span className={`w-2 h-2 rounded-full ${st.status === 'ON_DUTY' ? 'bg-emerald-400 animate-pulse' : st.status === 'ON_BREAK' ? 'bg-amber-400' : 'bg-slate-300'}`} />
+                                            <span>{st.name.split(' ')[0]}</span>
+                                          </button>
+                                        );
+                                      })}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setPinTargetStaff('OWNER');
+                                          setPinAction('OWNER_SETTINGS');
+                                          setPinInput('');
+                                          setPinError('');
+                                        }}
+                                        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border shrink-0 ${pinTargetStaff === 'OWNER'
+                                          ? 'bg-[#283B3D] text-white border-[#283B3D] shadow-xs'
+                                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                          }`}
+                                      >
+                                        👑 Owner
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Action Selector */}
+                                  {pinTargetStaff !== 'OWNER' && (
+                                    <div className="grid grid-cols-4 gap-1 bg-[#F3F1E9] p-1 rounded-xl text-[10px] sm:text-xs font-bold text-[#283B3D]">
+                                      <button
+                                        type="button"
+                                        onClick={() => setPinAction('CLOCK_IN')}
+                                        className={`py-1 rounded-lg transition-all ${pinAction === 'CLOCK_IN' ? 'bg-white text-emerald-700 shadow-2xs font-black' : 'text-slate-500'}`}
+                                      >
+                                        Clock In
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPinAction('BREAK')}
+                                        className={`py-1 rounded-lg transition-all ${pinAction === 'BREAK' ? 'bg-white text-amber-700 shadow-2xs font-black' : 'text-slate-500'}`}
+                                      >
+                                        Break
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPinAction('CLOCK_OUT')}
+                                        className={`py-1 rounded-lg transition-all ${pinAction === 'CLOCK_OUT' ? 'bg-white text-rose-700 shadow-2xs font-black' : 'text-slate-500'}`}
+                                      >
+                                        Clock Out
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPinAction('SWITCH')}
+                                        className={`py-1 rounded-lg transition-all ${pinAction === 'SWITCH' ? 'bg-white text-[#176B65] shadow-2xs font-black' : 'text-slate-500'}`}
+                                      >
+                                        Desk
+                                      </button>
+                                    </div>
+                                  )}
+
+                                  {/* Action Description */}
+                                  <p className="text-[11px] sm:text-xs text-[#283B3D]/70 font-semibold leading-tight">
+                                    {pinTargetStaff === 'OWNER'
+                                      ? 'Enter 4-digit Master Owner PIN to unlock staff manager & PIN editor'
+                                      : `Enter 4-digit quick PIN for ${pinTargetStaff?.name || 'operator'}`
+                                    }
+                                  </p>
+
+                                  {/* 4-Digit Display Circles */}
+                                  <div className="py-1">
+                                    <div className="flex items-center justify-center gap-2.5 sm:gap-3">
+                                      {[0, 1, 2, 3].map((idx) => {
+                                        const isFilled = pinInput.length > idx;
+                                        return (
+                                          <div
+                                            key={idx}
+                                            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl flex items-center justify-center text-lg sm:text-xl font-black font-mono transition-all border-2 ${isFilled
+                                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs scale-105'
+                                              : 'bg-[#F3F1E9]/70 text-slate-300 border-[#DCE9E3]'
+                                              }`}
+                                          >
+                                            {isFilled ? '●' : '○'}
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+
+                                    {/* Keyboard input field for desktop physical typing */}
+                                    <input
+                                      type="password"
+                                      maxLength={4}
+                                      value={pinInput}
+                                      onChange={(e) => {
+                                        const clean = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                        setPinInput(clean);
+                                        setPinError('');
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && pinInput.length === 4) {
+                                          handleVerifyAndExecutePin();
+                                        }
+                                      }}
+                                      autoFocus
+                                      placeholder="Enter 4-digit PIN"
+                                      className="w-full mt-1.5 text-center bg-transparent text-xs font-mono font-bold text-transparent caret-[#176B65] focus:outline-none"
+                                    />
+                                  </div>
+
+                                  {/* Error Message */}
+                                  {pinError && (
+                                    <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold animate-shake">
+                                      {pinError}
+                                    </div>
+                                  )}
+
+                                  {/* Touch Numpad Grid */}
+                                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-0.5">
+                                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                                      <button
+                                        key={num}
+                                        type="button"
+                                        onClick={() => {
+                                          if (pinInput.length < 4) {
+                                            setPinInput(prev => prev + num);
+                                            setPinError('');
+                                          }
+                                        }}
+                                        className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-base sm:text-lg font-black transition-colors cursor-pointer active:scale-95 shadow-2xs"
+                                      >
+                                        {num}
+                                      </button>
+                                    ))}
+
+                                    {/* Clear */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPinInput('');
+                                        setPinError('');
+                                      }}
+                                      className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors cursor-pointer active:scale-95"
+                                    >
+                                      Clear
+                                    </button>
+
+                                    {/* 0 */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (pinInput.length < 4) {
+                                          setPinInput(prev => prev + '0');
+                                          setPinError('');
+                                        }
+                                      }}
+                                      className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-base sm:text-lg font-black transition-colors cursor-pointer active:scale-95 shadow-2xs"
+                                    >
+                                      0
+                                    </button>
+
+                                    {/* Backspace */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setPinInput(prev => prev.slice(0, -1));
+                                        setPinError('');
+                                      }}
+                                      className="py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer active:scale-95"
+                                    >
+                                      ⌫
+                                    </button>
+                                  </div>
+
+                                  {/* Hint for demo testing */}
+                                  <div className="text-[10px] text-slate-400 font-semibold pt-0.5">
+                                    Demo Quick PIN: <span className="font-bold text-[#176B65]">{pinTargetStaff === 'OWNER' ? ownerMasterPin : (pinTargetStaff?.pin || '1111')}</span>
+                                  </div>
+
+                                  {/* Verify CTA */}
+                                  <div className="pt-1 sm:pt-2 space-y-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={pinInput.length !== 4}
+                                      onClick={handleVerifyAndExecutePin}
+                                      className={`w-full py-2.5 sm:py-3 rounded-xl sm:rounded-2xl font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 ${pinInput.length === 4
+                                        ? 'bg-[#176B65] hover:bg-[#125550] text-white shadow-teal-900/20'
+                                        : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                        }`}
+                                    >
+                                      <Check className="w-4 h-4" />
+                                      <span>Confirm PIN & Execute</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => setStaffPinModalOpen(false)}
+                                      className="w-full py-1 rounded-xl text-slate-400 hover:text-slate-600 text-xs font-bold transition-colors cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 18: ADD / MANAGE STAFF OPERATOR STUDIO (BRD FR-711) */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {staffManageModalOpen && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0 }}
+                                  onClick={() => setStaffManageModalOpen(false)}
+                                  className="fixed inset-0"
+                                />
+
+                                <motion.div
+                                  initial={{ scale: 0.95, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.95, opacity: 0 }}
+                                  className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl p-6 shadow-2xl border border-[#DCE9E3] space-y-5 z-10"
+                                >
+                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-[#176B65] flex items-center justify-center">
+                                        <BadgeCheck className="w-5 h-5 text-[#176B65]" />
+                                      </div>
+                                      <div>
+                                        <h3 className="font-black text-base text-[#283B3D]">Staff Operators & PIN Credentials</h3>
+                                        <p className="text-xs text-[#283B3D]/70 font-semibold">
+                                          Manage operator roster, assign custom 4-digit PINs, and configure store Master PIN
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={() => setStaffManageModalOpen(false)}
+                                      className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                                    >
+                                      <X className="w-5 h-5" />
+                                    </button>
+                                  </div>
+
+                                  {/* Form to Register New Staff Operator */}
+                                  <div className="p-4 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
+                                    <h4 className="text-xs font-black uppercase text-[#176B65] tracking-wider flex items-center gap-1.5">
+                                      <UserPlus className="w-4 h-4" />
+                                      <span>Register New Staff Operator</span>
+                                    </h4>
+
+                                    <form onSubmit={handleAddStaffMember} className="space-y-3">
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                          <label className="block text-[11px] font-bold text-[#283B3D]">Operator Name *</label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Rahul Sharma"
+                                            value={newStaffName}
+                                            onChange={(e) => setNewStaffName(e.target.value)}
+                                            required
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                          <label className="block text-[11px] font-bold text-[#283B3D]">Role / Station *</label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Senior Stylist / Cashier / Doctor"
+                                            value={newStaffRole}
+                                            onChange={(e) => setNewStaffRole(e.target.value)}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                          <label className="block text-[11px] font-bold text-[#283B3D]">Contact Phone (Optional)</label>
+                                          <input
+                                            type="tel"
+                                            maxLength={10}
+                                            placeholder="e.g. 9876543210"
+                                            value={newStaffPhone}
+                                            onChange={(e) => setNewStaffPhone(e.target.value.replace(/\D/g, ''))}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                          <label className="block text-[11px] font-bold text-[#283B3D]">4-Digit Quick Login PIN *</label>
+                                          <input
+                                            type="password"
+                                            maxLength={4}
+                                            placeholder="e.g. 1234"
+                                            value={newStaffPin}
+                                            onChange={(e) => setNewStaffPin(e.target.value.replace(/\D/g, ''))}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+
+                                        <div className="space-y-1 sm:col-span-2">
+                                          <label className="block text-[11px] font-bold text-[#283B3D]">Assign Chair / Station</label>
+                                          <select
+                                            value={newStaffStationId}
+                                            onChange={(e) => setNewStaffStationId(e.target.value)}
+                                            className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
+                                          >
+                                            <option value="AUTO">Auto-Assign Free Chair (or Create Chair {stationsList.length + 1})</option>
+                                            {stationsList.map(st => (
+                                              <option key={st.id} value={st.id}>
+                                                {st.name}{st.staffName ? ` (Current: ${st.staffName})` : ' (Available)'}
+                                              </option>
+                                            ))}
+                                            <option value="NEW">+ Create New Chair (Chair {stationsList.length + 1})</option>
+                                            <option value="NONE">Do Not Assign Chair Yet</option>
+                                          </select>
+                                        </div>
+                                      </div>
+
+                                      <button
+                                        type="submit"
+                                        className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-98"
+                                      >
+                                        <Plus className="w-4 h-4" />
+                                        <span>Add Operator to Roster</span>
+                                      </button>
+                                    </form>
+                                  </div>
+
+                                  {/* Owner Master PIN Settings */}
+                                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                                    <div>
+                                      <span className="font-bold text-[#283B3D] block">Store Owner Master PIN</span>
+                                      <span className="text-[11px] text-slate-500">Overrides all terminals and unlocks manager mode</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="text"
+                                        maxLength={4}
+                                        value={ownerMasterPin}
+                                        onChange={(e) => {
+                                          const clean = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                          saveOwnerPin(clean);
+                                        }}
+                                        className="w-20 bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-center text-[#283B3D]"
+                                      />
+                                      <span className="text-[11px] text-emerald-700 font-bold bg-emerald-100 px-2 py-1 rounded-md">Saved</span>
+                                    </div>
+                                  </div>
+
+                                  {/* Current Staff Operators Table */}
+                                  <div className="space-y-2">
+                                    <h4 className="text-xs font-black uppercase text-[#283B3D] tracking-wider">
+                                      Active Staff Directory ({staffList.length})
+                                    </h4>
+
+                                    <div className="border border-[#DCE9E3] rounded-2xl overflow-hidden divide-y divide-[#DCE9E3]">
+                                      {staffList.map((st) => (
+                                        <div key={st.id} className="p-3.5 flex items-center justify-between gap-3 hover:bg-[#F3F1E9]/40 transition-colors">
+                                          <div className="flex items-center gap-3">
+                                            <div className="w-9 h-9 rounded-xl bg-teal-100 text-[#176B65] font-black text-xs flex items-center justify-center">
+                                              {st.name.slice(0, 2).toUpperCase()}
+                                            </div>
+                                            <div>
+                                              <div className="flex items-center gap-2">
+                                                <span className="font-black text-xs text-[#283B3D]">{st.name}</span>
+                                                <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold">
+                                                  {st.role}
+                                                </span>
+                                              </div>
+                                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                                Phone: {st.phone || 'Offline'} • PIN: <span className="font-mono font-bold text-[#176B65]">{st.pin}</span> • Served: {st.servedCountToday || 0}
+                                              </p>
+                                            </div>
+                                          </div>
+
+                                          <div className="flex items-center gap-2">
+                                            <button
+                                              type="button"
+                                              onClick={() => handleDeleteStaffMember(st.id)}
+                                              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                              title="Remove operator"
+                                            >
+                                              <Trash2 className="w-4 h-4" />
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+
+                                  <div className="pt-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setStaffManageModalOpen(false)}
+                                      className="w-full py-3 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-xs font-black transition-colors cursor-pointer text-center"
+                                    >
+                                      Done
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 19: CUSTOMER REVIEW & FEEDBACK DETAILS MODAL         */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {customerReviewModalOpen && selectedCustomerForReview && (
+                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                                <motion.div
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0 }}
+                                  onClick={() => setCustomerReviewModalOpen(false)}
+                                  className="fixed inset-0"
+                                />
+
+                                <motion.div
+                                  initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                                  exit={{ scale: 0.95, opacity: 0, y: 10 }}
+                                  className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#DCE9E3] space-y-5 z-10 max-h-[90vh] overflow-y-auto"
+                                >
+                                  {/* Modal Header */}
+                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                                        {selectedCustomerForReview.customerName?.charAt(0) || 'C'}
+                                      </div>
+                                      <div>
+                                        <h3 className="font-black text-lg text-[#283B3D] flex items-center gap-2">
+                                          <span>{selectedCustomerForReview.customerName}</span>
+                                          <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3]">
+                                            {selectedCustomerForReview.tokenNumber || selectedCustomerForReview.displayToken}
+                                          </span>
+                                        </h3>
+                                        <p className="text-xs text-slate-500 font-medium">
+                                          {selectedCustomerForReview.customerPhone && selectedCustomerForReview.customerPhone !== 'Offline'
+                                            ? (selectedCustomerForReview.customerPhone.startsWith('+') ? selectedCustomerForReview.customerPhone : `+91 ${selectedCustomerForReview.customerPhone}`)
+                                            : 'Walk-in / In-Store Customer'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => setCustomerReviewModalOpen(false)}
+                                      className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+
+                                  {/* Service & Visit Info Summary */}
+                                  <div className="grid grid-cols-3 gap-2 bg-[#F3F1E9]/70 p-3.5 rounded-2xl border border-[#DCE9E3] text-center text-xs">
+                                    <div>
+                                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Service</span>
+                                      <span className="font-bold text-[#283B3D] truncate block mt-0.5" title={selectedCustomerForReview.serviceBreakdown || selectedCustomerForReview.service}>
+                                        {selectedCustomerForReview.serviceBreakdown || selectedCustomerForReview.service || 'General'}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Bill Paid</span>
+                                      <span className="font-bold text-emerald-700 block mt-0.5">
+                                        ₹{selectedCustomerForReview.amount || 0}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Status</span>
+                                      <span className="font-bold text-[#176B65] block mt-0.5">
+                                        {selectedCustomerForReview.status || 'VISITED'}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Review Card Section */}
+                                  {(() => {
+                                    const review = selectedCustomerForReview.review || findCustomerReview(selectedCustomerForReview);
+                                    if (review) {
+                                      return (
+                                        <div className="space-y-4">
+                                          {/* Rating Box */}
+                                          <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-200 space-y-3">
+                                            <div className="flex items-center justify-between">
+                                              <div className="flex items-center gap-1.5">
+                                                {[1, 2, 3, 4, 5].map((s) => (
+                                                  <Star
+                                                    key={s}
+                                                    className={`w-5 h-5 ${s <= review.rating
+                                                      ? 'fill-amber-400 text-amber-500'
+                                                      : 'fill-slate-200 text-slate-300'
+                                                      }`}
+                                                  />
+                                                ))}
+                                                <span className="text-base font-black text-amber-900 ml-1.5">
+                                                  {Number(review.rating || 0).toFixed(1)} / 5
+                                                </span>
+                                              </div>
+                                              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                                Verified Review
+                                              </span>
+                                            </div>
+
+                                            {/* Customer Comment */}
+                                            <div className="p-3 bg-white rounded-xl border border-amber-200/60 text-xs sm:text-sm text-[#283B3D] font-medium leading-relaxed italic">
+                                              &ldquo;{review.comment || review.text}&rdquo;
+                                            </div>
+
+                                            {/* Tags */}
+                                            {review.tags && review.tags.length > 0 && (
+                                              <div className="flex flex-wrap gap-1.5">
+                                                {review.tags.map((tag, idx) => (
+                                                  <span
+                                                    key={idx}
+                                                    className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-amber-200"
+                                                  >
+                                                    ✓ {tag}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            )}
+
+                                            <div className="text-[11px] text-slate-400 font-medium">
+                                              Submitted: {review.date || 'Recently'}
+                                            </div>
+                                          </div>
+
+                                          {/* Official Merchant Reply Section */}
+                                          <div className="p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] space-y-3">
+                                            <div className="flex items-center justify-between">
+                                              <span className="text-xs font-bold text-[#176B65] flex items-center gap-1.5">
+                                                <MessageSquare className="w-3.5 h-3.5" />
+                                                <span>Shopkeeper Official Reply</span>
+                                              </span>
+                                              {review.merchantReply && (
+                                                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">
+                                                  Replied
+                                                </span>
+                                              )}
+                                            </div>
+
+                                            {/* Thread Replies List */}
+                                            {Array.isArray(review.replies) && review.replies.length > 0 ? (
+                                              <div className="space-y-1.5">
+                                                {review.replies.map((rep, rIdx) => {
+                                                  const isMerch = rep.role === 'MERCHANT';
+                                                  return (
+                                                    <div
+                                                      key={rep.id || rIdx}
+                                                      className={`p-2.5 rounded-xl text-xs space-y-0.5 border ${isMerch
+                                                        ? 'bg-white border-[#DCE9E3] text-[#283B3D]'
+                                                        : 'bg-amber-50/80 border-amber-200 text-amber-950'
+                                                        }`}
+                                                    >
+                                                      <div className="flex items-center justify-between text-[10px]">
+                                                        <span className="font-bold flex items-center gap-1">
+                                                          {isMerch ? '🏪 ' + (rep.authorName || 'Shopkeeper') : '👤 ' + (rep.authorName || 'Customer')}
+                                                          <span className="text-[9px] font-normal opacity-70">
+                                                            ({isMerch ? 'Shopkeeper' : 'Customer'})
+                                                          </span>
+                                                        </span>
+                                                        <span className="text-[9px] text-slate-400 font-medium">
+                                                          {rep.date || (rep.createdAt ? new Date(rep.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '')}
+                                                        </span>
+                                                      </div>
+                                                      <p className="font-semibold text-[11px] leading-relaxed">{rep.text}</p>
+                                                    </div>
+                                                  );
+                                                })}
+                                              </div>
+                                            ) : review.merchantReply ? (
+                                              <div className="p-3 bg-white rounded-xl border border-[#DCE9E3] text-xs text-[#283B3D] space-y-1">
+                                                <p className="font-semibold">{review.merchantReply}</p>
+                                                <span className="text-[10px] text-slate-400 block">{review.replyDate || review.merchantReplyDate || 'Posted'}</span>
+                                              </div>
+                                            ) : null}
+
+                                            {/* Reply Form */}
+                                            <form onSubmit={handleSubmitReplyFromModal} className="space-y-2">
+                                              <textarea
+                                                value={customerReviewReplyText}
+                                                onChange={(e) => setCustomerReviewReplyText(e.target.value)}
+                                                placeholder={review.merchantReply ? "Update your reply..." : "Write an official response to the customer's review (e.g. Thank you for visiting us!)..."}
+                                                rows={2}
+                                                className="w-full p-2.5 bg-white border border-[#DCE9E3] rounded-xl text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                              />
+                                              <button
+                                                type="submit"
+                                                disabled={customerReviewReplySubmitting || !customerReviewReplyText.trim()}
+                                                className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs transition-all shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                                              >
+                                                <Reply className="w-3.5 h-3.5" />
+                                                <span>{customerReviewReplySubmitting ? 'Posting Reply...' : (review.merchantReply ? 'Update Official Reply' : 'Post Official Reply')}</span>
+                                              </button>
+                                            </form>
+                                          </div>
+                                        </div>
+                                      );
+                                    } else {
+                                      return (
+                                        <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-4">
+                                          <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
+                                            ⭐
+                                          </div>
+                                          <div className="space-y-1">
+                                            <h4 className="font-bold text-sm text-[#283B3D]">Customer Has Not Submitted a Review Yet</h4>
+                                            <p className="text-xs text-slate-500 font-medium">
+                                              This customer has not submitted a rating or feedback after completing their visit yet.
+                                            </p>
+                                          </div>
+
+                                          {/* WhatsApp Feedback Reminder Option */}
+                                          {selectedCustomerForReview.customerPhone && selectedCustomerForReview.customerPhone !== 'Offline' && (
+                                            <a
+                                              href={`https://wa.me/91${selectedCustomerForReview.customerPhone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(
+                                                `Hello ${selectedCustomerForReview.customerName}! Thank you for visiting ${activeShop?.name || 'our store'}. Please take 1 minute to share your review and rating: ${typeof window !== 'undefined' ? window.location.origin : ''}/tokens`
+                                              )}`}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                                            >
+                                              <Send className="w-3.5 h-3.5" />
+                                              <span>Request Rating via WhatsApp</span>
+                                            </a>
+                                          )}
+                                        </div>
+                                      );
+                                    }
+                                  })()}
+
+                                  <div className="pt-2 border-t border-[#DCE9E3] flex justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => setCustomerReviewModalOpen(false)}
+                                      className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+                                    >
+                                      Close
+                                    </button>
+                                  </div>
+                                </motion.div>
+                              </div>
+                            )}
+                          </AnimatePresence>
+
+                        </div>
+                        );
 }
