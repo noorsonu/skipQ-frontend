@@ -2190,7 +2190,13 @@ export default function MyTokensPage() {
 
                     <div className="pt-2 border-t border-[#DCE9E3]">
                       <Link
-                        href={`/book/${item.shopSlug || ''}`}
+                        href={
+                          item.shopSlug
+                            ? `/book/${item.shopSlug}`
+                            : item.shopName
+                              ? `/book/${item.shopName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`
+                              : '/shops'
+                        }
                         className="w-full py-2.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#DCE9E3] text-[#176B65] font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <span>Book Again</span>
