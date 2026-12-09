@@ -144,8 +144,9 @@ function extractAddressParts(addr = {}, displayName = '') {
     addr.road ||
     '';
 
+  const houseNo = addr.house_number || addr.building || addr.shop || '';
   const streetParts = [
-    addr.house_number,
+    houseNo,
     addr.road,
     locality && locality !== addr.road ? locality : ''
   ].filter(Boolean);
@@ -156,7 +157,7 @@ function extractAddressParts(addr = {}, displayName = '') {
 
   const fullAddress = deduplicateAddress(rawJoined);
 
-  return { state, city, pincode, locality, fullAddress };
+  return { state, city, pincode, locality, houseNo, fullAddress };
 }
 
 export async function reverseGeocode(lat, lng) {

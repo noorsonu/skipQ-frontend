@@ -18,9 +18,11 @@ import {
 /**
  * Blinkit / Flipkart style Real-Time Smart Address Picker.
  * Supports:
- * - 1-Tap Live GPS auto-fill
+ * - 1-Tap Live GPS auto-fill (including Shop/House No. if available)
  * - Real-time area / landmark / pincode autocomplete dropdown
- * - 6-digit Indian Pincode lookup -> auto-fills City, State & Locality chips
+ * - Live Area / Locality / Mohalla autocomplete suggestions (no hardcoded chips)
+ * - Dedicated Shop / House No. & Building field + Street / Landmark
+ * - 6-digit Indian Pincode lookup -> auto-fills City & State
  * - Automatic address deduplication (no repeated city/state/pincode)
  */
 export default function SmartAddressPicker({
@@ -37,12 +39,18 @@ export default function SmartAddressPicker({
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
+
+  const [localitySuggestions, setLocalitySuggestions] = useState([]);
+  const [localityPool, setLocalityPool] = useState([]);
+  const [showLocalityDropdown, setShowLocalityDropdown] = useState(false);
+  const [localitySearching, setLocalitySearching] = useState(false);
+
+  const [houseNo, setHouseNo] = useState('');
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
   const [pinError, setPinError] = useState('');
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
-  const [localityChips, setLocalityChips] = useState([]);
   const lastPinLookedUpRef = useRef('');
 
   const updateFields = (patch) => {
@@ -51,7 +59,17 @@ export default function SmartAddressPicker({
     }
   };
 
-  // Debounced Blinkit/Flipkart style live search
+  // Helper to compose full address cleanly with optional Shop/House No.
+  const composeCleanAddress = (hNo, baseAddrOrLoc, city, state, pin) => {
+    return deduplicateAddress(
+      [hNo, baseAddrOrLoc, city, state, pin]
+        .map(v => String(v || '').trim())
+        .filter(Boolean)
+        .join(', ')
+    );
+  };
+
+  // Debounced Blinkit/Flipkart style top search bar
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 3) {
@@ -125,15 +143,15 @@ export default function SmartAddressPicker({
         const rawLocalities = Array.isArray(info.localities) && info.localities.length > 0
           ? info.localities
           : (info.postOffices || []).map(po => typeof po === 'string' ? po : po?.locality);
-        const cleanChips = [...new Set(rawLocalities.filter(Boolean))].slice(0, 8);
-        if (cleanChips.length > 0) {
-          setLocalityChips(cleanChips);
+        const cleanPool = [...new Set(rawLocalities.filter(Boolean))];
+        if (cleanPool.length > 0) {
+          setLocalityPool(cleanPool);
         }
 
         const patch = {};
         if (!cityVal?.trim() && info.city) patch.city = info.city;
         if (!stateVal?.trim() && info.state) patch.state = info.state;
-        if (!localityVal?.trim() && (cleanChips[0] || info.locality)) patch.locality = cleanChips[0] || info.locality;
+        if (!localityVal?.trim() && (cleanPool[0] || info.locality)) patch.locality = cleanPool[0] || info.locality;
         if (info.coords?.lat && info.coords?.lng && !latVal) {
           patch.lat = info.coords.lat;
           patch.lng = info.coords.lng;
@@ -159,7 +177,7 @@ export default function SmartAddressPicker({
     return () => { cancelled = true; };
   }, [pincodeVal]);
 
-  // Fetch locality chips when city changes without pincode
+  // Fetch locality pool when city changes without pincode
   useEffect(() => {
     const c = (cityVal || '').trim();
     if (c.length < 3 || String(pincodeVal || '').replace(/\D/g, '').length === 6) return;
@@ -167,13 +185,60 @@ export default function SmartAddressPicker({
       try {
         const locs = await fetchCityLocalities(c, stateVal);
         if (Array.isArray(locs) && locs.length > 0) {
-          const cleanChips = [...new Set(locs.map(l => typeof l === 'string' ? l : l?.locality).filter(Boolean))].slice(0, 8);
-          setLocalityChips(cleanChips);
+          const cleanPool = [...new Set(locs.map(l => typeof l === 'string' ? l : l?.locality).filter(Boolean))];
+          setLocalityPool(cleanPool);
         }
       } catch (e) { }
     }, 450);
     return () => clearTimeout(timer);
   }, [cityVal, stateVal, pincodeVal]);
+
+  // Live Area / Locality / Mohalla autocomplete suggestions
+  useEffect(() => {
+    if (!showLocalityDropdown) return;
+    const q = (localityVal || '').trim();
+
+    const poolMatches = localityPool
+      .filter(name => !q || name.toLowerCase().includes(q.toLowerCase()))
+      .slice(0, 5)
+      .map((name, i) => ({
+        id: `pool-${i}-${name}`,
+        locality: name,
+        city: cityVal,
+        state: stateVal,
+        pincode: pincodeVal,
+        fullAddress: composeCleanAddress(houseNo, name, cityVal, stateVal, pincodeVal),
+        displayName: [name, cityVal, pincodeVal].filter(Boolean).join(', ')
+      }));
+
+    if (q.length < 2) {
+      setLocalitySuggestions(poolMatches);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setLocalitySearching(true);
+      try {
+        const geo = await searchLocations({ query: q, city: cityVal, state: stateVal, pincode: pincodeVal });
+        const seen = new Set();
+        const merged = [];
+        for (const item of [...(geo || []), ...poolMatches]) {
+          const label = (item.locality || item.displayName || '').trim();
+          const key = label.toLowerCase();
+          if (!label || seen.has(key)) continue;
+          seen.add(key);
+          merged.push(item);
+        }
+        setLocalitySuggestions(merged.slice(0, 6));
+      } catch (e) {
+        setLocalitySuggestions(poolMatches);
+      } finally {
+        setLocalitySearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [localityVal, showLocalityDropdown, localityPool, cityVal, stateVal, pincodeVal, houseNo]);
 
   const handleUseGps = async () => {
     setDetectingGps(true);
@@ -181,7 +246,15 @@ export default function SmartAddressPicker({
     try {
       const coords = await getCurrentGpsPosition();
       const rev = await reverseGeocode(coords.lat, coords.lng);
-      const cleanFull = deduplicateAddress(rev.fullAddress || '');
+      const detectedHouse = rev.houseNo || '';
+      if (detectedHouse) setHouseNo(detectedHouse);
+      const cleanFull = composeCleanAddress(
+        detectedHouse || houseNo,
+        rev.fullAddress || rev.locality || '',
+        rev.city || rev.locality || cityVal,
+        rev.state || stateVal,
+        rev.pincode || pincodeVal
+      );
       updateFields({
         lat: coords.lat,
         lng: coords.lng,
@@ -193,8 +266,9 @@ export default function SmartAddressPicker({
       });
       setPinError('');
       setSuggestions([]);
+      setShowLocalityDropdown(false);
       setSearchQuery('');
-      setGpsStatus('GPS location detected');
+      setGpsStatus('Live GPS location detected');
       setTimeout(() => setGpsStatus(''), 3500);
     } catch (err) {
       alert(err?.message || 'Unable to detect GPS location.');
@@ -205,7 +279,13 @@ export default function SmartAddressPicker({
 
   const handleSelectSuggestion = (loc) => {
     if (!loc) return;
-    const cleanFull = deduplicateAddress(loc.fullAddress || loc.displayName || '');
+    const cleanFull = composeCleanAddress(
+      houseNo,
+      loc.fullAddress || loc.locality || loc.displayName || '',
+      loc.city || cityVal,
+      loc.state || stateVal,
+      loc.pincode || pincodeVal
+    );
     updateFields({
       state: loc.state || stateVal,
       city: loc.city || cityVal,
@@ -216,12 +296,27 @@ export default function SmartAddressPicker({
     });
     setPinError('');
     setSuggestions([]);
+    setShowLocalityDropdown(false);
     setSearchQuery('');
+  };
+
+  const handleHouseNoChange = (val) => {
+    setHouseNo(val);
+    const cleanFull = composeCleanAddress(
+      val,
+      localityVal || '',
+      cityVal,
+      stateVal,
+      pincodeVal
+    );
+    if (cleanFull) {
+      updateFields({ fullAddress: cleanFull });
+    }
   };
 
   const mapsQuery = (latVal && lngVal && Number(latVal) !== 26.8861)
     ? `${latVal},${lngVal}`
-    : deduplicateAddress(addressVal || [localityVal, cityVal, stateVal, pincodeVal].filter(Boolean).join(', '));
+    : deduplicateAddress(addressVal || [houseNo, localityVal, cityVal, stateVal, pincodeVal].filter(Boolean).join(', '));
 
   return (
     <div className="space-y-3">
@@ -265,7 +360,7 @@ export default function SmartAddressPicker({
         </div>
       )}
 
-      {/* Autocomplete Suggestions Dropdown */}
+      {/* Top Search Autocomplete Suggestions */}
       {(searching || suggestions.length > 0) && (
         <div className="bg-white border border-[#DCE9E3] rounded-2xl shadow-md divide-y divide-[#DCE9E3]/60 overflow-hidden">
           {searching ? (
@@ -344,16 +439,54 @@ export default function SmartAddressPicker({
           </datalist>
         </div>
 
-        {/* Locality / Area */}
-        <div className="space-y-1">
+        {/* Area / Locality / Mohalla with Live Dropdown Suggestions */}
+        <div className="space-y-1 relative">
           <label className="block text-xs font-bold text-[#283B3D]">Area / Locality / Mohalla</label>
           <input
             type="text"
             value={localityVal}
-            onChange={(e) => updateFields({ locality: e.target.value })}
-            placeholder="Area / Colony / Road"
+            onFocus={() => setShowLocalityDropdown(true)}
+            onBlur={() => setTimeout(() => setShowLocalityDropdown(false), 180)}
+            onChange={(e) => {
+              setShowLocalityDropdown(true);
+              updateFields({ locality: e.target.value });
+            }}
+            placeholder="Type area or mohalla for suggestions..."
             className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
           />
+
+          {showLocalityDropdown && (localitySearching || localitySuggestions.length > 0) && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
+              {localitySearching && localitySuggestions.length === 0 ? (
+                <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
+                  <span>Finding nearby areas...</span>
+                </div>
+              ) : (
+                localitySuggestions.map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectSuggestion(loc);
+                    }}
+                    className="w-full text-left p-2.5 hover:bg-[#F3F1E9]/80 transition-colors flex items-start gap-2 cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-[#283B3D] truncate">
+                        {loc.locality || loc.displayName}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-medium truncate">
+                        {[loc.city, loc.state, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -383,34 +516,22 @@ export default function SmartAddressPicker({
         </div>
       )}
 
-      {/* Quick Locality Chips from Pincode / City */}
-      {localityChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Nearby Areas:</span>
-          {localityChips.map((chip, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                const full = deduplicateAddress([chip, cityVal, stateVal, pincodeVal].filter(Boolean).join(', '));
-                updateFields({ locality: chip, fullAddress: full });
-              }}
-              className={`px-2.5 py-1 rounded-xl text-[10px] font-bold border transition-all cursor-pointer ${
-                localityVal?.toLowerCase() === chip.toLowerCase()
-                  ? 'bg-[#176B65] text-white border-[#176B65]'
-                  : 'bg-white hover:bg-[#DCE9E3]/50 text-[#283B3D] border-[#DCE9E3]'
-              }`}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Dedicated Shop / House No. & Floor Field */}
+      <div className="space-y-1">
+        <label className="block text-xs font-bold text-[#283B3D]">Shop / House No. &amp; Building (Optional)</label>
+        <input
+          type="text"
+          value={houseNo}
+          onChange={(e) => handleHouseNoChange(e.target.value)}
+          placeholder="Shop No. / House No. / Floor / Building Name"
+          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+        />
+      </div>
 
-      {/* Complete Address & Google Maps Verify */}
+      {/* Complete Street Address & Google Maps Verify */}
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <label className="block text-xs font-bold text-[#283B3D]">Shop / House No., Street &amp; Landmark</label>
+          <label className="block text-xs font-bold text-[#283B3D]">Complete Address &amp; Landmark</label>
           {mapsQuery && (
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`}
@@ -428,7 +549,7 @@ export default function SmartAddressPicker({
           value={addressVal}
           onChange={(e) => updateFields({ fullAddress: e.target.value })}
           onBlur={() => updateFields({ fullAddress: deduplicateAddress(addressVal) })}
-          placeholder="Shop No., Street / Road, Landmark"
+          placeholder="Street / Road, Area, City, State, Pincode"
           className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
         />
       </div>
