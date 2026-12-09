@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  Search, MapPin, Ticket, Star, ArrowRight, Navigation, X,
+  Search, MapPin, Ticket, Star, ArrowLeft, ArrowRight, Navigation, X,
   Store, ShieldCheck, Heart, Clock, Scissors, Activity, Utensils, Wrench, Pill, Stethoscope,
   ChevronRight, ChevronLeft, Sparkles, Building2, History
 } from 'lucide-react';
@@ -730,7 +730,26 @@ function ShopsDirectoryContent() {
   );
 
   return (
-    <div className="min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-5">
+    <div className="py-4 sm:py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4">
+      {/* Top Bar: Back Arrow Icon (Left) */}
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push(currentCatObj || showFavoritesOnly ? '/shops' : '/');
+            }
+          }}
+          className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+          title="Back"
+          aria-label="Back"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+      </div>
+
       {/* ============================================================== */}
       {/* LOCATION & REAL-TIME DISCOVERY BAR (10km GPS + ADDRESS SEARCH) */}
       {/* ============================================================== */}
