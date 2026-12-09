@@ -149,6 +149,21 @@ export default function ShopDetailClient() {
   const [photoFitMode, setPhotoFitMode] = useState('CONTAIN'); // 'CONTAIN' | 'COVER'
   const [servicePickerTarget, setServicePickerTarget] = useState(null); // null | 'MAIN' | number
 
+  // Lock background page scroll whenever a full-page view/overlay is open
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const isOverlayOpen = servicePickerTarget !== null || writeReviewModalOpen || Boolean(previewPhoto) || showOtpModal;
+    if (!isOverlayOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [servicePickerTarget, writeReviewModalOpen, previewPhoto, showOtpModal]);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       enforceCleanSlate();
@@ -1425,8 +1440,24 @@ export default function ShopDetailClient() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
-      {/* Top Bar: Clean Save Place Button (No redundant on-screen back button) */}
-      <div className="flex items-center justify-end">
+      {/* Top Bar: Back Arrow Icon (Left) & Save Place Button (Right) */}
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push('/shops');
+            }
+          }}
+          className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+          title="Back"
+          aria-label="Back"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+
         <button
           type="button"
           onClick={handleToggleFavorite}
@@ -2476,15 +2507,20 @@ export default function ShopDetailClient() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="fixed inset-0 z-50 bg-[#FAF8F5] overflow-y-auto"
+            className="fixed inset-0 z-50 bg-[#FAF8F5] overflow-y-auto overscroll-contain"
           >
             {/* Sticky Full-Page Header */}
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 py-3.5">
               <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                    <Star className="w-4 h-4 fill-[#176B65]" />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setWriteReviewModalOpen(false)}
+                    className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#176B65] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                    aria-label="Back"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
                   <div className="min-w-0">
                     <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">Write Review / Comment</h3>
                     <p className="text-[11px] text-slate-500 font-medium truncate">For {shop?.name || 'this shop'}</p>
@@ -2620,20 +2656,30 @@ export default function ShopDetailClient() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 16 }}
-              className="fixed inset-0 z-[60] bg-[#FAF8F5] flex flex-col"
+              className="fixed inset-0 z-[60] bg-[#FAF8F5] flex flex-col overflow-hidden overscroll-contain"
             >
               {/* Sticky Header */}
               <div className="bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 py-3.5 shrink-0">
                 <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
-                      {isMain ? 'Select Services' : `Services for ${compObj?.name?.trim() || `Person ${compIdx + 2}`}`}
-                    </h3>
-                    {activeSelected.length > 0 && (
-                      <p className="text-[11px] font-bold text-[#176B65]">
-                        {activeSelected.length} Selected • ~{totalDur}m{totalAmt > 0 ? ` • ₹${totalAmt}` : ''}
-                      </p>
-                    )}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setServicePickerTarget(null)}
+                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#176B65] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                      aria-label="Back"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <div className="min-w-0">
+                      <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
+                        {isMain ? 'Select Services' : `Services for ${compObj?.name?.trim() || `Person ${compIdx + 2}`}`}
+                      </h3>
+                      {activeSelected.length > 0 && (
+                        <p className="text-[11px] font-bold text-[#176B65]">
+                          {activeSelected.length} Selected • ~{totalDur}m{totalAmt > 0 ? ` • ₹${totalAmt}` : ''}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -2646,7 +2692,7 @@ export default function ShopDetailClient() {
               </div>
 
               {/* Scrollable Services List */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
                 <div className="max-w-2xl mx-auto space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {options.map((srv, idx) => {
