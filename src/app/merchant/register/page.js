@@ -17,6 +17,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi, authApi } from '@/lib/api';
 import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress, deduplicateAddress } from '@/lib/location';
 import SmartAddressPicker from '@/components/SmartAddressPicker';
+import ShopPhotosUploader from '@/components/ShopPhotosUploader';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '@/lib/phoneAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
@@ -82,6 +83,7 @@ export default function MerchantRegisterPage() {
   const [regResolvedPinInfo, setRegResolvedPinInfo] = useState(null);
   const [regPinLoading, setRegPinLoading] = useState(false);
   const [regPlaceSuggestions, setRegPlaceSuggestions] = useState([]);
+  const [regPhotos, setRegPhotos] = useState([]);
 
   // Step 3: Queue Settings
   const [avgWaitMin, setAvgWaitMin] = useState(12);
@@ -812,7 +814,8 @@ export default function MerchantRegisterPage() {
       phone: cleanPhone,
       tokenCap: Number(dailyTokenCap) || 100,
       categoryId: selectedCategoryObj?.uuid || 'b1b2c3d4-0000-0000-0000-000000000001',
-      zoneId: 'a1b2c3d4-0000-0000-0000-000000000001'
+      zoneId: 'a1b2c3d4-0000-0000-0000-000000000001',
+      ...(regPhotos.length > 0 ? { photosJson: JSON.stringify(regPhotos) } : {})
     };
 
     let createdId = `shop-${Date.now()}`;
@@ -823,6 +826,9 @@ export default function MerchantRegisterPage() {
       if (res?.data?.data) {
         if (res.data.data.id) createdId = res.data.data.id;
         if (res.data.data.slug) createdSlug = res.data.data.slug;
+      }
+      if (regPhotos.length > 0 && createdId && String(createdId).includes('-')) {
+        await shopApi.updatePhotos(createdId, regPhotos).catch(() => {});
       }
     } catch (apiErr) {
       const msg = apiErr?.response?.data?.message || apiErr?.message || 'Unable to register shop on server.';
@@ -856,12 +862,16 @@ export default function MerchantRegisterPage() {
       verified: true,
       currentServing: `${tokenPrefix.toUpperCase()}-001`,
       waitingCount: 0,
+      ...(regPhotos.length > 0 ? { photosJson: JSON.stringify(regPhotos) } : {}),
       createdAt: new Date().toISOString()
     };
 
     // Save to localStorage merchant shops as unified client state
     if (typeof window !== 'undefined') {
       try {
+        if (regPhotos.length > 0) {
+          localStorage.setItem(`ak_shop_photos_${(createdSlug || 'shop').toLowerCase()}`, JSON.stringify(regPhotos));
+        }
         const existing = JSON.parse(localStorage.getItem('ak_merchant_shops') || '[]');
         const updated = [newShop, ...existing.filter(s => s.slug !== newShop.slug && s.id !== newShop.id)];
         localStorage.setItem('ak_logged_in', 'true');
@@ -1493,6 +1503,13 @@ export default function MerchantRegisterPage() {
                   setGpsDetected(true);
                 }
               }}
+            />
+
+            <ShopPhotosUploader
+              photos={regPhotos}
+              onChangePhotos={(next) => setRegPhotos(next)}
+              maxWorkPhotos={5}
+              optionalLabel
             />
 
             <button
