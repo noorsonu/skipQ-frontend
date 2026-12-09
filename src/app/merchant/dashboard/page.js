@@ -229,6 +229,7 @@ export default function MerchantDashboardPage() {
   const [billingScopeDropdownOpen, setBillingScopeDropdownOpen] = useState(false);
   const [memberExtrasMap, setMemberExtrasMap] = useState({});
   const [activeBillingMemberUid, setActiveBillingMemberUid] = useState('');
+  const [customSvcEdits, setCustomSvcEdits] = useState({});
 
   // BRD FR-712: Customer Khata / Udhaar & Balance Ledger State
   const [khataList, setKhataList] = useState([]);
@@ -3963,6 +3964,108 @@ export default function MerchantDashboardPage() {
     };
   };
 
+  const extractTokenDurationMin = (tok, defaultPace = 15) => {
+    if (!tok) return defaultPace;
+    if (tok.serviceDurationMin && Number(tok.serviceDurationMin) > 0) {
+      return Number(tok.serviceDurationMin);
+    }
+    const svcStr = String(tok.service || '');
+    const totalDurMatch = svcStr.match(/Total:[^•]*•\s*~?(\d+)\s*m/i) || svcStr.match(/~(\d+)\s*m/i);
+    if (totalDurMatch) {
+      const val = parseInt(totalDurMatch[1], 10);
+      if (!Number.isNaN(val) && val > 0) return val;
+    }
+    return defaultPace;
+  };
+
+  const recalculateQueueWaitTimes = (queueList, defaultPace) => {
+    const pace = Number(defaultPace) || 12;
+    let cumulativeAhead = 0;
+    return (queueList || []).map((t, idx) => {
+      const ownDur = extractTokenDurationMin(t, pace);
+      const nextWait = idx === 0 ? ownDur : cumulativeAhead;
+      cumulativeAhead += ownDur;
+      return {
+        ...t,
+        serviceDurationMin: ownDur,
+        waitAhead: idx,
+        estWaitMin: nextWait,
+        waitMin: nextWait
+      };
+    });
+  };
+
+  const applyCustomServicePriceAndTime = (targetTok, itemIndex, rawItemStr, priceVal, durationVal, alsoAddToRateCard = false, scopeMembers = null) => {
+    if (!targetTok) return;
+    const priceNum = Math.max(0, parseInt(String(priceVal || '0').replace(/[^0-9]/g, ''), 10) || 0);
+    const durNum = Math.max(1, parseInt(String(durationVal || '15').replace(/[^0-9]/g, ''), 10) || 15);
+    const cleanItemName = String(rawItemStr || 'Custom Service').replace(/\s*\(₹[^)]*\)\s*/g, '').replace(/\s*~?\d+m\s*/gi, '').trim() || 'Custom Service';
+
+    const parsed = parseCustomerAndServices(targetTok.customerName, targetTok.service);
+    const currentItems = parsed.items.length > 0 ? [...parsed.items] : [cleanItemName];
+    const targetIdx = itemIndex >= 0 && itemIndex < currentItems.length ? itemIndex : 0;
+    currentItems[targetIdx] = `${cleanItemName} (₹${priceNum})`;
+
+    let newTotalAmt = 0;
+    currentItems.forEach(it => {
+      const m = String(it).match(/₹\s*([0-9,]+)/);
+      if (m) newTotalAmt += parseInt(m[1].replace(/,/g, ''), 10) || 0;
+    });
+
+    const prevDur = extractTokenDurationMin(targetTok, activeShop?.avgWaitMin || 15);
+    const prevCustomDur = Number(targetTok.customAddedDurationMin || 0);
+    const nextTotalDur = Math.max(durNum, (currentItems.length <= 1 ? durNum : Math.max(prevDur - prevCustomDur, 0) + durNum));
+    const updatedServiceStr = `Service: ${currentItems.join(', ')} • Total: ₹${newTotalAmt} • ~${nextTotalDur}m`;
+
+    const targetUid = getTokenUid(targetTok);
+    const patchTok = (t) => (getTokenUid(t) === targetUid
+      ? { ...t, service: updatedServiceStr, serviceDurationMin: nextTotalDur, customAddedDurationMin: durNum }
+      : t);
+
+    // 1. Update Waiting Queue and auto-recalculate subsequent tokens' estWaitMin
+    setWaitingQueue(prev => recalculateQueueWaitTimes(prev.map(patchTok), activeShop?.avgWaitMin || 12));
+
+    // 2. Update Stations & Ready-for-Billing lists if token is already serving/ready
+    setStationsList(prev => prev.map(st => st.currentToken ? { ...st, currentToken: patchTok(st.currentToken) } : st));
+    setReadyForBillingList(prev => prev.map(patchTok));
+
+    // 3. Update active billing state if billing modal is open for this token
+    if (activeBillingCustomer && getTokenUid(activeBillingCustomer) === targetUid) {
+      const updatedActive = patchTok(activeBillingCustomer);
+      setActiveBillingCustomer(updatedActive);
+    }
+    if (Array.isArray(scopeMembers) && scopeMembers.length > 0) {
+      const updatedMembers = scopeMembers.map(patchTok);
+      const combined = buildCombinedBillingFields(updatedMembers);
+      let extraTotal = 0;
+      updatedMembers.forEach(m => {
+        const uid = getTokenUid(m);
+        (memberExtrasMap[uid] || []).forEach(ex => { extraTotal += Number(ex.price) || 0; });
+      });
+      setBillServices(combined.servicesText);
+      setBillAmount(String((combined.totalAmount || 0) + extraTotal));
+    }
+
+    // 4. Persist to backend queue token if UUID exists
+    if (targetTok.id && String(targetTok.id).includes('-') && queueApi.updateToken) {
+      queueApi.updateToken(targetTok.id, { serviceName: updatedServiceStr }).catch(() => {});
+    }
+
+    // 5. Optional: Save to Rate Card so future customers see it with price & duration
+    if (alsoAddToRateCard && cleanItemName.toLowerCase() !== 'general service') {
+      const exists = shopServicesList.some(s => (s.name || '').trim().toLowerCase() === cleanItemName.toLowerCase());
+      if (!exists) {
+        saveServicesList([
+          ...shopServicesList,
+          { id: 'srv-custom-' + Date.now(), name: cleanItemName, price: priceNum, duration: durNum, active: true }
+        ]);
+      }
+    }
+
+    setAnnouncementMsg(`✅ "${cleanItemName}" set to ₹${priceNum} (~${durNum}m). Next tokens' wait times updated!`);
+    playChime();
+  };
+
   /**
    * Computes group readiness across Ready-for-Billing, Active Chairs, and Waiting Queue.
    * Ensures Full Group billing is only permitted when zero group members remain on a chair or in queue.
@@ -6610,6 +6713,11 @@ export default function MerchantDashboardPage() {
                                   ? `${parsed.items.length} ${parsed.items.length === 1 ? 'Service' : 'Services'} ${parsed.totalCost ? `(${parsed.totalCost})` : ''}`
                                   : parsed.servicesString}
                               </span>
+                              {parsed.items.some(svc => svc && svc.toLowerCase() !== 'general service' && !/₹\s*\d+/.test(svc)) && (
+                                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                  Custom • Set ₹/Time
+                                </span>
+                              )}
                               <span className="text-[10px] bg-white px-2 py-0.5 rounded-md border border-[#DCE9E3] text-[#176B65] shrink-0 font-bold shadow-2xs whitespace-nowrap">
                                 {isExpanded ? 'Hide ▲' : 'Services ▼'}
                               </span>
@@ -6619,11 +6727,64 @@ export default function MerchantDashboardPage() {
                           {/* Expanded Services Breakdown */}
                           {isExpanded && (
                             <div className="mt-2 pt-2 border-t border-[#DCE9E3] space-y-1.5 text-xs">
-                              {parsed.items.map((svc, sIdx) => (
-                                <div key={sIdx} className="flex items-center justify-between text-[#283B3D] text-xs font-semibold bg-white px-2.5 py-1.5 rounded-lg border border-[#DCE9E3]/60 shadow-2xs">
-                                  <span>{sIdx + 1}. {svc}</span>
-                                </div>
-                              ))}
+                              {parsed.items.map((svc, sIdx) => {
+                                const needsPrice = svc && svc.toLowerCase() !== 'general service' && !/₹\s*\d+/.test(svc);
+                                const editKey = `${getTokenUid(item)}-${sIdx}`;
+                                const editVal = customSvcEdits[editKey] || { price: '', duration: String(activeShop?.avgWaitMin || 15) };
+                                return (
+                                  <div key={sIdx} className="bg-white px-2.5 py-2 rounded-lg border border-[#DCE9E3]/60 shadow-2xs space-y-2">
+                                    <div className="flex items-center justify-between gap-2 text-[#283B3D] text-xs font-semibold">
+                                      <span className="truncate">{sIdx + 1}. {svc}</span>
+                                      {needsPrice && (
+                                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                          Custom
+                                        </span>
+                                      )}
+                                    </div>
+                                    {needsPrice && (
+                                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                                        <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-lg px-2 py-1">
+                                          <span className="text-[11px] font-bold text-slate-500 mr-1">₹</span>
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            placeholder="Price"
+                                            value={editVal.price}
+                                            onChange={(e) => setCustomSvcEdits(prev => ({ ...prev, [editKey]: { ...editVal, price: e.target.value } }))}
+                                            className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
+                                          />
+                                        </div>
+                                        <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-lg px-2 py-1">
+                                          <input
+                                            type="number"
+                                            min="1"
+                                            placeholder="Min"
+                                            value={editVal.duration}
+                                            onChange={(e) => setCustomSvcEdits(prev => ({ ...prev, [editKey]: { ...editVal, duration: e.target.value } }))}
+                                            className="w-12 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
+                                          />
+                                          <span className="text-[10px] font-bold text-slate-500 ml-0.5">m</span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => applyCustomServicePriceAndTime(item, sIdx, svc, editVal.price, editVal.duration, false)}
+                                          className="px-2.5 py-1 rounded-lg bg-[#176B65] hover:bg-[#125550] text-white text-[11px] font-black cursor-pointer"
+                                        >
+                                          Set
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => applyCustomServicePriceAndTime(item, sIdx, svc, editVal.price, editVal.duration, true)}
+                                          className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#176B65] border border-emerald-200 text-[10px] font-black cursor-pointer"
+                                          title="Set price & save to Rate Card"
+                                        >
+                                          + Rate Card
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
                               {parsed.totalCost && (
                                 <div className="flex items-center justify-end pt-0.5 text-xs font-bold text-[#176B65] px-1">
                                   <span>Total: {parsed.totalCost}</span>
@@ -10810,24 +10971,65 @@ export default function MerchantDashboardPage() {
                                                                   Chair: {typeof chairInfo === 'string' ? chairInfo : chairInfo?.name || 'Completed'}
                                                                 </p>
                                                               )}
-                                                              {finalItems.map((it) => (
-                                                                <div key={it.key} className="text-[11px] font-bold text-[#283B3D] flex items-center justify-between gap-2">
-                                                                  <div className="flex items-center gap-1.5 min-w-0">
-                                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
-                                                                    <span className="truncate">{it.label}</span>
+                                                              {finalItems.map((it, itIdx) => {
+                                                                const needsBillPrice = !it.isExtra && it.label !== 'General Service' && !/₹\s*\d+/.test(it.label);
+                                                                const billEditKey = `bill-${uid}-${itIdx}`;
+                                                                const billEditVal = customSvcEdits[billEditKey] || { price: '', duration: String(activeShop?.avgWaitMin || 15) };
+                                                                return (
+                                                                  <div key={it.key} className="space-y-1">
+                                                                    <div className="text-[11px] font-bold text-[#283B3D] flex items-center justify-between gap-2">
+                                                                      <div className="flex items-center gap-1.5 min-w-0">
+                                                                        <span className="w-1.5 h-1.5 rounded-full bg-[#176B65] shrink-0" />
+                                                                        <span className="truncate">{it.label}</span>
+                                                                        {needsBillPrice && (
+                                                                          <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                                                            Set Price
+                                                                          </span>
+                                                                        )}
+                                                                      </div>
+                                                                      {it.isExtra && (
+                                                                        <button
+                                                                          type="button"
+                                                                          onClick={() => handleRemoveMemberExtra(uid, it.extraId, selectedScopeMembers)}
+                                                                          className="text-[10px] font-black text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+                                                                          title="Remove service"
+                                                                        >
+                                                                          ✕
+                                                                        </button>
+                                                                      )}
+                                                                    </div>
+                                                                    {needsBillPrice && (
+                                                                      <div className="flex flex-wrap items-center gap-1.5 pl-3">
+                                                                        <div className="flex items-center bg-[#F3F1E9] border border-[#DCE9E3] rounded-lg px-2 py-1">
+                                                                          <span className="text-[11px] font-bold text-slate-500 mr-1">₹</span>
+                                                                          <input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            placeholder="Price"
+                                                                            value={billEditVal.price}
+                                                                            onChange={(e) => setCustomSvcEdits(prev => ({ ...prev, [billEditKey]: { ...billEditVal, price: e.target.value } }))}
+                                                                            className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none"
+                                                                          />
+                                                                        </div>
+                                                                        <button
+                                                                          type="button"
+                                                                          onClick={() => applyCustomServicePriceAndTime(mem, itIdx, it.label, billEditVal.price, billEditVal.duration, false, selectedScopeMembers)}
+                                                                          className="px-2.5 py-1 rounded-lg bg-[#176B65] hover:bg-[#125550] text-white text-[10px] font-black cursor-pointer"
+                                                                        >
+                                                                          Set
+                                                                        </button>
+                                                                        <button
+                                                                          type="button"
+                                                                          onClick={() => applyCustomServicePriceAndTime(mem, itIdx, it.label, billEditVal.price, billEditVal.duration, true, selectedScopeMembers)}
+                                                                          className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#176B65] border border-emerald-200 text-[10px] font-black cursor-pointer"
+                                                                        >
+                                                                          + Rate Card
+                                                                        </button>
+                                                                      </div>
+                                                                    )}
                                                                   </div>
-                                                                  {it.isExtra && (
-                                                                    <button
-                                                                      type="button"
-                                                                      onClick={() => handleRemoveMemberExtra(uid, it.extraId, selectedScopeMembers)}
-                                                                      className="text-[10px] font-black text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
-                                                                      title="Remove service"
-                                                                    >
-                                                                      ✕
-                                                                    </button>
-                                                                  )}
-                                                                </div>
-                                                              ))}
+                                                                );
+                                                              })}
                                                             </div>
                                                           </details>
                                                         );
