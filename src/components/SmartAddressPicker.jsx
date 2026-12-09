@@ -35,6 +35,9 @@ export default function SmartAddressPicker({
   lngVal = null,
   onChangeFields,
   onValidationChange,
+  onGpsDetected,
+  onSuggestionSelected,
+  showStreetFields = true,
   compact = false
 }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -382,31 +385,51 @@ export default function SmartAddressPicker({
     setGpsStatus('');
     try {
       const coords = await getCurrentGpsPosition();
-      const rev = await reverseGeocode(coords.lat, coords.lng);
+      let rev = {};
+      try {
+        rev = (await reverseGeocode(coords.lat, coords.lng)) || {};
+      } catch (revErr) {
+        console.warn('Reverse geocode fallback:', revErr?.message);
+      }
+
       const detectedHouse = rev.houseNo || '';
       if (detectedHouse) setHouseNo(detectedHouse);
+      const nextCity = rev.city || rev.locality || cityVal;
+      const nextState = rev.state || stateVal;
+      const nextPin = rev.pincode || pincodeVal;
+      const nextLocality = rev.locality || localityVal;
       const cleanFull = composeCleanAddress(
         detectedHouse || houseNo,
         rev.fullAddress || rev.locality || '',
-        rev.city || rev.locality || cityVal,
-        rev.state || stateVal,
-        rev.pincode || pincodeVal
+        nextCity,
+        nextState,
+        nextPin
       );
-      updateFields({
+      const gpsPatch = {
         lat: coords.lat,
         lng: coords.lng,
-        state: rev.state || stateVal,
-        city: rev.city || rev.locality || cityVal,
-        pincode: rev.pincode || pincodeVal,
-        locality: rev.locality || localityVal,
+        state: nextState,
+        city: nextCity,
+        pincode: nextPin,
+        locality: nextLocality,
         fullAddress: cleanFull || addressVal
-      });
+      };
+      updateFields(gpsPatch);
+      if (typeof onGpsDetected === 'function') {
+        onGpsDetected({ ...gpsPatch, rev });
+      }
       setPinError('');
       setSuggestions([]);
       setShowLocalityDropdown(false);
+      setShowCityDropdown(false);
+      setShowStateDropdown(false);
       setSearchQuery('');
-      setGpsStatus('Live GPS location detected');
-      setTimeout(() => setGpsStatus(''), 3500);
+      setGpsStatus(
+        rev.city || rev.locality
+          ? `Live GPS detected: ${[rev.locality, rev.city, rev.pincode].filter(Boolean).join(', ')}`
+          : `Live GPS coordinates captured (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`
+      );
+      setTimeout(() => setGpsStatus(''), 4000);
     } catch (err) {
       alert(err?.message || 'Unable to detect GPS location.');
     } finally {
@@ -423,17 +446,23 @@ export default function SmartAddressPicker({
       loc.state || stateVal,
       loc.pincode || pincodeVal
     );
-    updateFields({
+    const patch = {
       state: loc.state || stateVal,
       city: loc.city || cityVal,
       pincode: loc.pincode || pincodeVal,
       locality: loc.locality || localityVal,
       fullAddress: cleanFull || addressVal,
       ...(loc.lat && loc.lng ? { lat: loc.lat, lng: loc.lng } : {})
-    });
+    };
+    updateFields(patch);
+    if (typeof onSuggestionSelected === 'function') {
+      onSuggestionSelected({ ...loc, ...patch });
+    }
     setPinError('');
     setSuggestions([]);
     setShowLocalityDropdown(false);
+    setShowCityDropdown(false);
+    setShowStateDropdown(false);
     setSearchQuery('');
   };
 
@@ -710,42 +739,46 @@ export default function SmartAddressPicker({
       )}
 
       {/* Dedicated Shop / House No. & Floor Field */}
-      <div className="space-y-1">
-        <label className="block text-xs font-bold text-[#283B3D]">Shop / House No. &amp; Building (Optional)</label>
-        <input
-          type="text"
-          value={houseNo}
-          onChange={(e) => handleHouseNoChange(e.target.value)}
-          placeholder="Shop No. / House No. / Floor / Building Name"
-          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-        />
-      </div>
+      {showStreetFields && (
+        <>
+          <div className="space-y-1">
+            <label className="block text-xs font-bold text-[#283B3D]">Shop / House No. &amp; Building (Optional)</label>
+            <input
+              type="text"
+              value={houseNo}
+              onChange={(e) => handleHouseNoChange(e.target.value)}
+              placeholder="Shop No. / House No. / Floor / Building Name"
+              className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+            />
+          </div>
 
-      {/* Complete Street Address & Google Maps Verify */}
-      <div className="space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <label className="block text-xs font-bold text-[#283B3D]">Complete Address &amp; Landmark</label>
-          {mapsQuery && (
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 shrink-0"
-            >
-              <ExternalLink className="w-3 h-3" />
-              <span>View on Maps</span>
-            </a>
-          )}
-        </div>
-        <textarea
-          rows={2}
-          value={addressVal}
-          onChange={(e) => updateFields({ fullAddress: e.target.value })}
-          onBlur={() => updateFields({ fullAddress: deduplicateAddress(addressVal) })}
-          placeholder="Street / Road, Area, City, State, Pincode"
-          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-        />
-      </div>
+          {/* Complete Street Address & Google Maps Verify */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-[#283B3D]">Complete Address &amp; Landmark</label>
+              {mapsQuery && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 shrink-0"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  <span>View on Maps</span>
+                </a>
+              )}
+            </div>
+            <textarea
+              rows={2}
+              value={addressVal}
+              onChange={(e) => updateFields({ fullAddress: e.target.value })}
+              onBlur={() => updateFields({ fullAddress: deduplicateAddress(addressVal) })}
+              placeholder="Street / Road, Area, City, State, Pincode"
+              className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

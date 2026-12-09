@@ -13,6 +13,7 @@ import { shopApi } from '@/lib/api';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { enforceCleanSlate } from '@/lib/storageSync';
 import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, fetchCityLocalities, isLocationFieldMatch, formatDistance, deduplicateAddress, isShopWeeklyOffToday } from '@/lib/location';
+import SmartAddressPicker from '@/components/SmartAddressPicker';
 
 // Standard business categories with full aliases so home page & query params match perfectly
 const CATEGORIES = [
@@ -124,6 +125,9 @@ function ShopsDirectoryContent() {
   const [searchingAddr, setSearchingAddr] = useState(false);
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [addrMismatchError, setAddrMismatchError] = useState('');
+  const [addrValid, setAddrValid] = useState(true);
+  const [addrLat, setAddrLat] = useState(null);
+  const [addrLng, setAddrLng] = useState(null);
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
   const editSourceRef = useRef(null);
   const cityManualRef = useRef(false);
@@ -489,6 +493,20 @@ function ShopsDirectoryContent() {
         }
       }
 
+      // Fallback: if SmartAddressPicker already resolved coords (e.g. from Pincode/City/GPS)
+      if (results.length === 0 && addrLat && addrLng) {
+        results = [{
+          id: `smart-${addrLat}-${addrLng}`,
+          displayName: [mohallaTrim, addrCity.trim(), addrState.trim(), addrPincode.trim()].filter(Boolean).join(', '),
+          lat: addrLat,
+          lng: addrLng,
+          state: addrState.trim(),
+          city: addrCity.trim(),
+          pincode: addrPincode.trim(),
+          locality: mohallaTrim || ''
+        }];
+      }
+
       // Fallback only when no unverified mohalla was typed (or when verified in India Post localities)
       if (results.length === 0 && (addrCity.trim() || addrPincode.trim())) {
         const cityResults = await searchLocations({
@@ -798,14 +816,12 @@ function ShopsDirectoryContent() {
           <p className="text-xs font-bold text-rose-600">{locationError}</p>
         )}
 
-        {/* Real-Time Address Search Panel: Direct Search + Pincode + Mohalla/Gali + City + State */}
+        {/* Real-Time Smart Address Search Panel (Same as Shopkeeper: Quick Search + Live GPS + Pincode/City/State/Mohalla Autocomplete) */}
         {addressPanelOpen && (
           <div className="pt-3 border-t border-[#DCE9E3] space-y-3">
-            {/* Direct Quick Search Bar */}
-            {/* Header for Address Details + 1-Tap Clear All */}
             <div className="flex items-center justify-between pt-1">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Enter Address Details
+                Search Nearby Shops by Address or GPS
               </span>
               {(addrState || addrCity || addrPincode || addrMohalla || addrLocalityOrPincode) && (
                 <button
@@ -818,6 +834,9 @@ function ShopsDirectoryContent() {
                     setAddrMohalla('');
                     setAddrCity('');
                     setAddrState('');
+                    setAddrLat(null);
+                    setAddrLng(null);
+                    setAddrValid(true);
                     setCityLocalities([]);
                     setAddrSuggestions([]);
                     setAddrMismatchError('');
@@ -830,210 +849,55 @@ function ShopsDirectoryContent() {
               )}
             </div>
 
-            {/* Single-Column Address Box: Pincode, Mohalla / Gali No., City, State */}
-            <div className="grid grid-cols-1 gap-2.5 bg-[#F8FAF9]/60 border border-[#DCE9E3] rounded-2xl p-3">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">
-                  Pincode {pincodeLoading && <span className="text-[#176B65]">(Resolving...)</span>}
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="e.g. 274001"
-                  value={addrPincode}
-                  onChange={(e) => {
-                    editSourceRef.current = 'pincode';
-                    setAddrLocalityOrPincode('');
-                    setAddrMismatchError('');
-                    const nextPin = e.target.value.replace(/\D/g, '').slice(0, 6);
-                    if (!cityManualRef.current) {
-                      setAddrCity('');
-                      setAddrState('');
-                      setAddrMohalla('');
-                      cityLocalitiesRef.current = [];
-                      setCityLocalities([]);
-                      setAddrSuggestions([]);
-                    }
-                    setAddrPincode(nextPin);
-                  }}
-                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">
-                  Mohalla / Gali No.
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Raghav Nagar"
-                  value={addrMohalla}
-                  onChange={(e) => {
-                    editSourceRef.current = 'mohalla';
-                    setAddrLocalityOrPincode('');
-                    setAddrMismatchError('');
-                    setAddrMohalla(e.target.value);
-                  }}
-                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">City</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Deoria"
-                  value={addrCity}
-                  onChange={(e) => {
-                    editSourceRef.current = 'city';
-                    cityManualRef.current = true;
-                    resolvedPinRef.current = '';
-                    setAddrLocalityOrPincode('');
-                    setAddrPincode('');
-                    setAddrMohalla('');
-                    setAddrMismatchError('');
-                    setResolvedPinInfo(null);
-                    setAddrSuggestions([]);
-                    setAddrCity(e.target.value);
-                  }}
-                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-500 mb-1">State</label>
-                <input
-                  type="text"
-                  list="skipq-customer-states"
-                  placeholder="e.g. Delhi"
-                  value={addrState}
-                  onChange={(e) => {
-                    editSourceRef.current = 'state';
-                    cityManualRef.current = false;
-                    resolvedPinRef.current = '';
-                    setAddrLocalityOrPincode('');
-                    setAddrPincode('');
-                    setAddrCity('');
-                    setAddrMohalla('');
-                    cityLocalitiesRef.current = [];
-                    setCityLocalities([]);
-                    setAddrSuggestions([]);
-                    setAddrMismatchError('');
-                    setResolvedPinInfo(null);
-                    setAddrState(e.target.value);
-                  }}
-                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-                <datalist id="skipq-customer-states">
-                  {INDIAN_STATES.map((st) => (
-                    <option key={st} value={st} />
-                  ))}
-                </datalist>
-              </div>
-            </div>
-
-            {/* Mohalla / Area Quick-Select Chips for the entered City or Pincode */}
-            {!addrMismatchError && cityLocalities.length > 0 && (
-              <div className="space-y-1.5">
-                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Popular Areas {addrCity ? `in ${addrCity}` : ''}:
-                </span>
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                  {cityLocalities
-                    .filter((item) => !addrMohalla.trim() || item.locality.toLowerCase().includes(addrMohalla.trim().toLowerCase()))
-                    .slice(0, 12)
-                    .map((item, idx) => {
-                      const isActive = addrMohalla.trim().toLowerCase() === item.locality.toLowerCase();
-                      return (
-                        <button
-                          key={`${item.locality}-${item.pincode}-${idx}`}
-                          type="button"
-                          onClick={() => {
-                            setAddrLocalityOrPincode('');
-                            setAddrMismatchError('');
-                            setAddrMohalla(item.locality);
-                            if (item.pincode) setAddrPincode(item.pincode);
-                            if (item.city) setAddrCity(item.city);
-                            if (item.state) setAddrState(item.state);
-                          }}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-all ${isActive
-                              ? 'bg-[#176B65] text-white border-[#176B65]'
-                              : 'bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 text-[#283B3D] border-[#DCE9E3]'
-                            }`}
-                        >
-                          {item.locality}{item.pincode ? ` (${item.pincode})` : ''}
-                        </button>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-
-            {/* Pincode / Mohalla Mismatch Error + 1-Tap Fix */}
-            {addrMismatchError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-rose-700">⚠️ {addrMismatchError}</span>
-                {resolvedPinInfo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddrCity(resolvedPinInfo.city);
-                      setAddrState(resolvedPinInfo.state);
-                      setAddrMismatchError('');
-                    }}
-                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black cursor-pointer shrink-0"
-                  >
-                    Use {resolvedPinInfo.city}, {resolvedPinInfo.state}
-                  </button>
-                )}
-              </div>
-            )}
+            <SmartAddressPicker
+              stateVal={addrState}
+              cityVal={addrCity}
+              pincodeVal={addrPincode}
+              localityVal={addrMohalla}
+              latVal={addrLat}
+              lngVal={addrLng}
+              showStreetFields={false}
+              compact
+              onValidationChange={(v) => {
+                setAddrValid(Boolean(v?.valid));
+                setAddrMismatchError(v?.error || '');
+              }}
+              onChangeFields={(patch) => {
+                if (patch.state !== undefined) setAddrState(patch.state);
+                if (patch.city !== undefined) setAddrCity(patch.city);
+                if (patch.pincode !== undefined) setAddrPincode(patch.pincode);
+                if (patch.locality !== undefined) setAddrMohalla(patch.locality);
+                if (patch.lat !== undefined && patch.lng !== undefined) {
+                  setAddrLat(patch.lat);
+                  setAddrLng(patch.lng);
+                }
+              }}
+              onGpsDetected={(gpsData) => {
+                if (!gpsData?.lat || !gpsData?.lng) return;
+                setActiveCoords({ lat: gpsData.lat, lng: gpsData.lng });
+                setLocationMode('GPS');
+                setRadiusKm(10);
+                setLocationLabel(
+                  [gpsData.locality, gpsData.city, gpsData.pincode].filter(Boolean).join(', ') || 'Current GPS Location'
+                );
+                setLocationError('');
+                setAddressPanelOpen(false);
+              }}
+              onSuggestionSelected={(loc) => {
+                if (loc?.lat && loc?.lng) {
+                  handleSelectAddressLocation(loc, true);
+                }
+              }}
+            />
 
             <button
               type="button"
               onClick={handleApplyDirectAddress}
-              disabled={searchingAddr || !!addrMismatchError || (!addrState.trim() && !addrCity.trim() && !addrPincode.trim() && !addrMohalla.trim())}
-              className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-xs font-black cursor-pointer transition-all"
+              disabled={searchingAddr || !addrValid || !!addrMismatchError || (!addrState.trim() && !addrCity.trim() && !addrPincode.trim() && !addrMohalla.trim())}
+              className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black cursor-pointer transition-all"
             >
-              {searchingAddr ? 'Searching...' : 'Find Shops'}
+              {searchingAddr ? 'Searching...' : `Find Shops (${radiusKm > 0 ? `${radiusKm} km` : 'All'})`}
             </button>
-
-            {/* Matching Locations List for Structured Fields (when Quick Search is empty) */}
-            {!addrLocalityOrPincode.trim() && (
-              searchingAddr || pincodeLoading ? (
-                <p className="text-[11px] font-bold text-[#176B65]">Searching matching areas...</p>
-              ) : !addrMismatchError && addrSuggestions.length > 0 ? (
-                <div className="space-y-1.5">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Tap to Confirm Area (10 km range):
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {addrSuggestions.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        onClick={() => handleSelectAddressLocation(loc)}
-                        className="p-2.5 rounded-xl bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 border border-[#DCE9E3] hover:border-[#176B65] text-left transition-all cursor-pointer flex items-center justify-between gap-2"
-                      >
-                        <div className="flex items-start gap-2 min-w-0">
-                          <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
-                          <div className="min-w-0">
-                            <span className="text-xs font-bold text-[#283B3D] block truncate">
-                              {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
-                            </span>
-                            <span className="text-[10px] text-slate-500 block truncate">
-                              {loc.displayName}
-                            </span>
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-black text-[#176B65] shrink-0">Select</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null
-            )}
           </div>
         )}
       </div>
