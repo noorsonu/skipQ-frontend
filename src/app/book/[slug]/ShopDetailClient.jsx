@@ -574,8 +574,31 @@ export default function ShopDetailClient() {
   const [userRole, setUserRole] = useState('GUEST');
   const [activeMerchantShop, setActiveMerchantShop] = useState(null);
   const [isCustomerAuthenticated, setIsCustomerAuthenticated] = useState(false);
+  const [myActiveTokenCount, setMyActiveTokenCount] = useState(0);
+  const [tokenLimitReached, setTokenLimitReached] = useState(false);
   const [customerEmail, setCustomerEmail] = useState('');
   const [googleBookingLoading, setGoogleBookingLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isCustomerAuthenticated || userRole === 'MERCHANT') {
+      setMyActiveTokenCount(0);
+      setTokenLimitReached(false);
+      return;
+    }
+    let cancelled = false;
+    const checkActiveTokens = async () => {
+      try {
+        const res = await queueApi.getMyActiveTokens();
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        if (!cancelled) {
+          setMyActiveTokenCount(list.length);
+          setTokenLimitReached(list.length >= 3);
+        }
+      } catch (e) { }
+    };
+    checkActiveTokens();
+    return () => { cancelled = true; };
+  }, [isCustomerAuthenticated, userRole, bookedToken]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1191,7 +1214,14 @@ export default function ShopDetailClient() {
         allTokens: allGroupTokensSummary
       });
     } catch (err) {
-      setErrorMsg(err.message || 'Error occurred while generating token');
+      const msg = err.message || 'Error occurred while generating token';
+      if (/maximum active tokens|limit\s*\(3\)/i.test(msg)) {
+        setTokenLimitReached(true);
+        setMyActiveTokenCount(3);
+        setErrorMsg('');
+      } else {
+        setErrorMsg(msg);
+      }
     } finally {
       setBooking(false);
     }
@@ -1202,7 +1232,7 @@ export default function ShopDetailClient() {
     return (
       <div className="min-h-[75vh] flex flex-col items-center justify-center p-4 gap-3">
         <div className="w-10 h-10 border-3 border-[#176B65] border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-bold text-[#283B3D]/70">Dukan ki jankari load ho rahi hai...</span>
+        <span className="text-xs font-bold text-[#283B3D]/70">Loading...</span>
       </div>
     );
   }
@@ -2167,6 +2197,35 @@ export default function ShopDetailClient() {
                   <Ticket className="w-4 h-4 text-[#176B65]" />
                   <span>Book as Customer</span>
                 </button>
+              </div>
+            </div>
+          ) : tokenLimitReached ? (
+            <div className="text-center py-10 space-y-5">
+              <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto shadow-xs">
+                <Ticket className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 bg-amber-50 px-3.5 py-1 rounded-full border border-amber-200">
+                  Active Limit Reached ({myActiveTokenCount}/3)
+                </span>
+                <h2 className="text-2xl font-black text-[#283B3D]">
+                  No More Tokens Available
+                </h2>
+                <p className="text-xs text-[#283B3D]/70 font-medium max-w-md mx-auto leading-relaxed">
+                  You already have {myActiveTokenCount || 3} active tokens. Please complete or cancel an existing token to book a new one.
+                </p>
+              </div>
+
+              <div className="pt-2 flex justify-center max-w-md mx-auto">
+                <Link
+                  href="/tokens"
+                  className="w-full py-3.5 px-6 rounded-2xl bg-[#176B65] hover:bg-[#135954] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Ticket className="w-4 h-4 text-[#F2A15A]" />
+                  <span>View My Active Tokens</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
           ) : !isCustomerAuthenticated ? (
