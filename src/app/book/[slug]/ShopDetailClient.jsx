@@ -104,6 +104,7 @@ export default function ShopDetailClient() {
 
   const [booking, setBooking] = useState(false);
   const [bookedToken, setBookedToken] = useState(null);
+  const [showTokenServices, setShowTokenServices] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // OTP Verification State
@@ -1250,85 +1251,81 @@ export default function ShopDetailClient() {
 
   // SUCCESS CONFIRMATION VIEW
   if (bookedToken) {
+    const isGroup = (bookedToken.allTokens?.length > 1) || (bookedToken.groupSize > 1) || (bookedToken.companions?.length > 0);
+    const hasServices = Boolean(
+      customerPurpose ||
+      bookedToken.allTokens?.some(t => t.service) ||
+      bookedToken.companions?.some(c => c.purpose)
+    );
+
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.45, ease: "easeOut" }}
-        className="max-w-xl mx-auto py-12 px-4 text-center space-y-6"
+        className="max-w-lg mx-auto py-6 sm:py-10 px-4 text-center space-y-5"
       >
-        <div className="w-20 h-20 bg-[#DCE9E3] border border-[#176B65]/30 text-[#176B65] rounded-3xl flex items-center justify-center mx-auto shadow-sm">
-          <CheckCircle2 className="w-12 h-12" />
-        </div>
-
         <div>
-          <span className="text-xs font-bold text-[#176B65] uppercase tracking-widest bg-[#DCE9E3] px-4 py-1.5 rounded-full border border-[#176B65]/20">
-            Digital Token Confirmed
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-black text-[#283B3D] mt-3">Your Token Is Ready!</h2>
-          <p className="text-sm text-slate-500 mt-1 font-semibold">{bookedToken.shopName || shop.name}</p>
+          <div className="w-14 h-14 bg-[#DCE9E3] border border-[#176B65]/30 text-[#176B65] rounded-2xl flex items-center justify-center mx-auto shadow-xs mb-3">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-black text-[#283B3D]">Token Confirmed</h2>
+          <p className="text-sm text-slate-500 mt-0.5 font-semibold">{bookedToken.shopName || shop.name}</p>
         </div>
 
         {/* Digital Ticket in Fresh Urban Theme */}
-        <div className="relative overflow-hidden bg-[#176B65] text-white rounded-3xl p-6 sm:p-8 shadow-2xl border-2 border-[#DCE9E3]/40 space-y-6 text-left">
+        <div className="relative overflow-hidden bg-[#176B65] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-[#DCE9E3]/30 space-y-5 text-left">
 
-          <div className="flex items-center justify-between border-b border-white/15 pb-4">
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-[#DCE9E3]">
-                {bookedToken.allTokens?.length > 1 || bookedToken.groupSize > 1
-                  ? `Group Booking (${bookedToken.allTokens?.length || bookedToken.groupSize} Persons)`
-                  : 'Single Ticket'}
+          <div className="flex items-center justify-between border-b border-white/15 pb-3.5 gap-3">
+            <div className="min-w-0">
+              <span className="text-[10px] uppercase font-bold tracking-widest text-[#DCE9E3] block">
+                {isGroup
+                  ? `Group (${bookedToken.allTokens?.length || bookedToken.groupSize} Persons)`
+                  : 'Single Token'}
               </span>
-              <p className="text-lg font-bold text-white">{customerName || 'Customer'}</p>
-              {customerPurpose && (
-                <span className="inline-block text-xs text-[#DCE9E3] font-medium mt-0.5">
-                  Service: {customerPurpose}
-                </span>
-              )}
+              <p className="text-lg font-bold text-white truncate">{customerName || 'Customer'}</p>
             </div>
-            <Ticket className="w-8 h-8 text-[#DCE9E3]" />
+            <Ticket className="w-7 h-7 text-[#DCE9E3] shrink-0" />
           </div>
 
-          <div className="text-center py-4 space-y-3">
-            <span className="text-xs uppercase font-extrabold text-[#DCE9E3] tracking-widest block mb-2">
-              {bookedToken.allTokens?.length > 1
-                ? `🎟️ Your Live Token Numbers (${bookedToken.allTokens.length} Passes Issued)`
-                : 'Your Live Token Number'}
+          <div className="text-center space-y-2.5">
+            <span className="text-[11px] uppercase font-extrabold text-[#DCE9E3] tracking-widest block">
+              {bookedToken.allTokens?.length > 1 ? 'Live Tokens' : 'Live Token'}
             </span>
             {bookedToken.allTokens?.length > 1 ? (
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-stretch">
                 {bookedToken.allTokens.map((t, idx) => (
                   <div
                     key={idx}
-                    className="bg-white/15 border-2 border-white/30 rounded-2xl px-5 py-3 text-center shadow-lg backdrop-blur-xs flex-1 min-w-[120px] max-w-[170px]"
+                    className="bg-white/15 border border-white/25 rounded-2xl px-3 py-3 text-center shadow-sm backdrop-blur-xs flex flex-col justify-between min-w-0"
                   >
-                    <span className="block text-[10px] uppercase font-black tracking-wider text-[#DCE9E3] mb-0.5">
-                      {idx === 0 ? 'Member 1 (Primary)' : `Member ${idx + 1}`}
+                    <span className="block text-[10px] uppercase font-black tracking-wider text-[#DCE9E3] truncate">
+                      {idx === 0 ? 'Member 1 • Primary' : `Member ${idx + 1}`}
                     </span>
-                    <div className="font-token text-4xl sm:text-5xl font-black text-white tracking-tight drop-shadow-md">
+                    <div className="font-token text-3xl sm:text-4xl font-black text-white tracking-tight my-1">
                       {t.displayToken}
                     </div>
-                    <span className="block text-[11px] font-bold text-white/90 truncate mt-1">
-                      {t.customerName}
+                    <span className="block text-xs font-bold text-white/90 truncate">
+                      {t.customerName || `Person ${idx + 1}`}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="font-token text-6xl sm:text-7xl font-bold tracking-tight text-white drop-shadow-md">
+              <div className="font-token text-6xl font-bold tracking-tight text-white">
                 {bookedToken.displayToken}
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 bg-black/15 rounded-2xl p-4 text-center border border-white/10">
+          <div className="grid grid-cols-3 gap-2 bg-black/15 rounded-2xl p-3.5 text-center border border-white/10">
             <div>
-              <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Ahead of You</span>
-              <span className="font-token text-xl font-bold text-white">{bookedToken.peopleAhead ?? 2}</span>
+              <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Ahead</span>
+              <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.peopleAhead ?? 0}</span>
             </div>
             <div>
               <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Est. Wait</span>
-              <span className="font-token text-xl font-bold text-white">{bookedToken.estimatedWaitMin ?? 15} min</span>
+              <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.estimatedWaitMin ?? 0} min</span>
             </div>
             <div>
               <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Status</span>
@@ -1336,78 +1333,96 @@ export default function ShopDetailClient() {
             </div>
           </div>
 
-          {/* Group Members & Purpose Breakdown */}
-          {bookedToken.allTokens && bookedToken.allTokens.length > 1 ? (
-            <div className="pt-2 border-t border-white/15 space-y-2">
-              <span className="text-[10px] uppercase font-bold text-[#DCE9E3] block">
-                Group Member Tokens & Services:
-              </span>
-              <div className="space-y-1.5">
-                {bookedToken.allTokens.map((t, idx) => (
-                  <div key={idx} className="text-xs bg-white/10 px-3 py-2 rounded-xl text-white flex items-center justify-between border border-white/10">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-extrabold text-emerald-300 text-sm bg-black/30 px-2 py-0.5 rounded-md">
-                        {t.displayToken}
-                      </span>
-                      <span className="font-bold">{t.customerName || `Person ${idx + 1}`} {idx === 0 ? '(Primary)' : ''}</span>
-                    </div>
-                    <span className="text-[#DCE9E3] font-medium text-[11px]">{t.service || 'General Service'}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (bookedToken.companions && bookedToken.companions.length > 0 && (
-            <div className="pt-2 border-t border-white/15 space-y-2">
-              <span className="text-[10px] uppercase font-bold text-[#DCE9E3] block">
-                Group Member Services:
-              </span>
-              <div className="space-y-1.5">
-                <div className="text-xs bg-white/10 px-3 py-2 rounded-xl text-white flex items-center justify-between border border-white/10">
-                  <span className="font-bold">1. {customerName || 'Customer'} (Primary)</span>
-                  <span className="text-[#DCE9E3] font-medium text-[11px]">{customerPurpose || 'General Service'}</span>
-                </div>
-                {bookedToken.companions.map((comp, idx) => (
-                  <div key={idx} className="text-xs bg-white/10 px-3 py-2 rounded-xl text-white flex items-center justify-between border border-white/10">
-                    <span className="font-semibold">{idx + 2}. {comp.name || `Companion ${idx + 2}`}</span>
-                    <span className="text-[#DCE9E3] font-medium text-[11px]">{comp.purpose || 'General Service'}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+          {/* Collapsible Dropdown for Selected Services */}
+          {hasServices && (
+            <div className="pt-1 border-t border-white/15">
+              <button
+                type="button"
+                onClick={() => setShowTokenServices(prev => !prev)}
+                className="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-between text-xs font-bold text-white transition-colors cursor-pointer"
+              >
+                <span>Selected Services</span>
+                {showTokenServices ? (
+                  <ChevronUp className="w-4 h-4 text-[#DCE9E3] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#DCE9E3] shrink-0" />
+                )}
+              </button>
 
-          <div className="pt-2 border-t border-white/15 text-xs text-[#DCE9E3] flex items-center justify-between">
-            <span>Pass Code: #{bookedToken.id ? String(bookedToken.id).slice(0, 8) : 'AK-PASS'}</span>
-            <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 font-semibold text-white">
-                <ShieldCheck className="w-4 h-4 text-emerald-300" /> Verified Pass
-              </span>
+              {showTokenServices && (
+                <div className="mt-2 space-y-2">
+                  {bookedToken.allTokens && bookedToken.allTokens.length > 1 ? (
+                    bookedToken.allTokens.map((t, idx) => (
+                      <div key={idx} className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10 space-y-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono font-extrabold text-emerald-300 text-xs bg-black/30 px-2 py-0.5 rounded-md shrink-0">
+                            {t.displayToken}
+                          </span>
+                          <span className="text-xs font-bold text-white truncate">
+                            {t.customerName || `Person ${idx + 1}`}{idx === 0 ? ' (Primary)' : ''}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
+                          {t.service || 'General Service'}
+                        </p>
+                      </div>
+                    ))
+                  ) : bookedToken.companions && bookedToken.companions.length > 0 ? (
+                    <>
+                      <div className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10 space-y-1">
+                        <span className="text-xs font-bold text-white block truncate">
+                          1. {customerName || 'Customer'} (Primary)
+                        </span>
+                        <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
+                          {customerPurpose || 'General Service'}
+                        </p>
+                      </div>
+                      {bookedToken.companions.map((comp, idx) => (
+                        <div key={idx} className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10 space-y-1">
+                          <span className="text-xs font-bold text-white block truncate">
+                            {idx + 2}. {comp.name || `Person ${idx + 2}`}
+                          </span>
+                          <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
+                            {comp.purpose || 'General Service'}
+                          </p>
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <div className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10">
+                      <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
+                        {customerPurpose}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Action Buttons: Go to Live Tracker + WhatsApp Share + Directions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <Link
             href="/tokens"
-            className="flex-1 py-4 px-6 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer text-center"
+            className="flex-1 py-3.5 px-5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-center"
           >
-            <span>Track Live Turn in My Tokens</span>
+            <span>My Tokens</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
           <button
             type="button"
             onClick={() => shareTokenPass(bookedToken)}
-            className="py-4 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 text-center cursor-pointer active:scale-98"
+            className="py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 text-center cursor-pointer active:scale-98"
           >
             <Share2 className="w-4 h-4" />
-            <span>Share WhatsApp</span>
+            <span>Share</span>
           </button>
           <a
             href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((bookedToken.address || shop.address || '') + ' ' + (bookedToken.shopName || shop.name || ''))}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-4 px-6 rounded-2xl bg-white border border-[#DCE9E3] text-[#176B65] font-bold text-sm hover:bg-[#DCE9E3]/40 transition-all flex items-center justify-center gap-2 text-center cursor-pointer shadow-xs"
+            className="py-3.5 px-5 rounded-2xl bg-white border border-[#DCE9E3] text-[#176B65] font-bold text-sm hover:bg-[#DCE9E3]/40 transition-all flex items-center justify-center gap-2 text-center cursor-pointer shadow-xs"
           >
             <Navigation className="w-4 h-4" />
             <span>Directions</span>
@@ -1415,12 +1430,13 @@ export default function ShopDetailClient() {
           </a>
         </div>
 
-        {/* Option to Book Another Token in Parallel */}
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+        {/* Book Another Token */}
+        <div className="flex items-center justify-center">
           <button
             type="button"
             onClick={() => {
               setBookedToken(null);
+              setShowTokenServices(false);
               setCustomerName('');
               setCustomerPurpose('');
               setCompanionDetails([]);
@@ -1429,7 +1445,7 @@ export default function ShopDetailClient() {
             className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-[#DCE9E3] hover:bg-[#cbe0d7] text-[#176B65] font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Book Another Token / Kisi aur ke liye token lein</span>
+            <span>Book Another Token</span>
           </button>
         </div>
       </motion.div>
