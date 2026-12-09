@@ -303,12 +303,12 @@ export default function HomePage() {
   });
 
   return (
-    <div className="space-y-10 sm:space-y-14">
+    <div className="space-y-6 sm:space-y-10">
 
       {/* ========================================================= */}
       {/* SECTION 1: HERO SECTION                                   */}
       {/* ========================================================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-16 relative overflow-hidden">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-4 sm:pb-8 relative overflow-hidden">
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
 
@@ -373,7 +373,7 @@ export default function HomePage() {
             </div>
 
             {/* Quick Metrics Pill */}
-            <div className="pt-4 flex flex-wrap items-center gap-8 text-xs font-semibold text-[#283B3D]/70 border-t border-[#283B3D]/10">
+            <div className="pt-3 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs font-semibold text-[#283B3D]/70 border-t border-[#283B3D]/10">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#176B65]"></span>
                 <span>Zero Physical Waiting</span>
@@ -532,8 +532,8 @@ export default function HomePage() {
       {/* ========================================================= */}
       {/* SECTION 2: HOW SKIPQ WORKS                                */}
       {/* ========================================================= */}
-      <section id="how-it-works" className="bg-[#DCE9E3]/45 py-10 sm:py-14 border-y border-[#DCE9E3]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <section id="how-it-works" className="bg-[#DCE9E3]/45 py-7 sm:py-10 border-y border-[#DCE9E3]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7 sm:space-y-10">
 
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <span className="text-xs font-bold uppercase tracking-widest text-[#176B65] bg-[#DCE9E3] px-3.5 py-1 rounded-full">
@@ -622,11 +622,9 @@ export default function HomePage() {
       {/* ========================================================= */}
       <section id="shops" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DCE9E3] pb-6">
-          <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#176B65]">Category Directory</span>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DCE9E3] pb-4">
+          <div>
             <h2 className="text-3xl sm:text-4xl font-black text-[#283B3D]">Explore by Category</h2>
-            <p className="text-sm text-[#283B3D]/70 font-medium">Click on any category card below to see its shops list, customer reviews & photos, and take digital queue tokens.</p>
           </div>
 
           <div className="relative w-full sm:w-80">
@@ -690,7 +688,7 @@ export default function HomePage() {
         </div>
 
         {/* Category Cards Grid (Strictly 4 Cards on Homepage, Pixel-Perfect Responsive on Laptop & Mobile) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-stretch">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-stretch">
           {categories
             .filter(c => !searchQuery || c.name.toLowerCase().includes(searchQuery.toLowerCase()) || c.description.toLowerCase().includes(searchQuery.toLowerCase()))
             .slice(0, 4)
@@ -743,9 +741,9 @@ export default function HomePage() {
                       </div>
 
                       {/* Content Body */}
-                      <div className="p-5 flex-1 flex flex-col justify-between space-y-2.5">
-                        <div className="space-y-2">
-                          <div className="flex items-start justify-between gap-2 min-h-[3.25rem]">
+                      <div className="p-4 pb-2 flex-1 flex flex-col">
+                        <div className="space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
                             <h3 className="text-lg sm:text-xl font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors leading-snug line-clamp-2">
                               {cat.name}
                             </h3>
@@ -754,7 +752,7 @@ export default function HomePage() {
                             </span>
                           </div>
 
-                          <p className="text-xs text-[#283B3D]/70 font-medium leading-relaxed line-clamp-2 h-9 overflow-hidden">
+                          <p className="text-xs text-[#283B3D]/70 font-medium leading-relaxed line-clamp-2 overflow-hidden">
                             {cat.description}
                           </p>
                         </div>
@@ -762,7 +760,7 @@ export default function HomePage() {
                     </div>
 
                     {/* Card Action Button (Pinned to bottom with exact equal height) */}
-                    <div className="p-5 pt-0 mt-auto">
+                    <div className="p-4 pt-2 mt-auto">
                       <div
                         className="w-full py-3.5 px-3 rounded-2xl bg-[#176B65] group-hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all text-center flex items-center justify-center gap-1.5 active:scale-98"
                       >
