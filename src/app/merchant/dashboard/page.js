@@ -24,6 +24,7 @@ import { queueApi, reviewApi, shopApi } from '@/lib/api';
 import { playChime } from '@/lib/audioChime';
 import { enforceCleanSlate } from '@/lib/storageSync';
 import { deduplicateAddress, isShopWeeklyOffToday, parseWeeklyOffDays } from '@/lib/location';
+import SmartAddressPicker from '@/components/SmartAddressPicker';
 
 export function parseCustomerAndServices(rawName, rawService) {
   let cleanName = (rawName || 'Customer').trim();
@@ -293,6 +294,12 @@ export default function MerchantDashboardPage() {
   const [editCategory, setEditCategory] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editZone, setEditZone] = useState('');
+  const [editState, setEditState] = useState('');
+  const [editCity, setEditCity] = useState('');
+  const [editPincode, setEditPincode] = useState('');
+  const [editLocality, setEditLocality] = useState('');
+  const [editLat, setEditLat] = useState(null);
+  const [editLng, setEditLng] = useState(null);
   const [editAddress, setEditAddress] = useState('');
   const [editOpenTime, setEditOpenTime] = useState('09:30 AM');
   const [editCloseTime, setEditCloseTime] = useState('08:30 PM');
@@ -2107,7 +2114,13 @@ export default function MerchantDashboardPage() {
       setEditOwnerName(activeShop.ownerName || '');
       setEditCategory(activeShop.categoryName || activeShop.categoryId || 'General Store');
       setEditPhone(activeShop.phone || '');
-      setEditZone(activeShop.zone || 'Hazratganj Main Market');
+      setEditZone(activeShop.zone || '');
+      setEditState(activeShop.state || '');
+      setEditCity(activeShop.city || activeShop.zone || '');
+      setEditPincode(activeShop.pincode || '');
+      setEditLocality(activeShop.locality || '');
+      setEditLat(activeShop.lat || null);
+      setEditLng(activeShop.lng || null);
       setEditAddress(deduplicateAddress(activeShop.address || ''));
 
       if (activeShop.openingHours && activeShop.openingHours.includes('-')) {
@@ -2169,8 +2182,13 @@ export default function MerchantDashboardPage() {
       ownerName: editOwnerName.trim(),
       categoryName: editCategory,
       phone: editPhone.replace(/\D/g, '').slice(-10),
-      zone: editZone,
-      address: deduplicateAddress(editAddress.trim()),
+      zone: editCity.trim() || editZone,
+      city: editCity.trim() || editZone,
+      state: editState.trim(),
+      pincode: editPincode.trim(),
+      locality: editLocality.trim(),
+      ...(editLat && editLng ? { lat: editLat, lng: editLng } : {}),
+      address: deduplicateAddress(editAddress.trim() || [editLocality, editCity, editState, editPincode].filter(Boolean).join(', ')),
       openingHours: cleanOpeningHours,
       openTime: editOpenTime,
       closeTime: editCloseTime,
@@ -8359,67 +8377,32 @@ export default function MerchantDashboardPage() {
                                             />
                                           </div>
                                         </div>
-
-                                        <div className="space-y-1">
-                                          <label className="block text-xs font-bold text-[#283B3D]">
-                                            City / Area
-                                          </label>
-                                          <input
-                                            type="text"
-                                            value={editZone}
-                                            onChange={(e) => setEditZone(e.target.value)}
-                                            placeholder="e.g. Deoria, Gurugram, New Delhi"
-                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                          />
-                                        </div>
                                       </div>
 
-                                      <div className="space-y-1">
-                                        <div className="flex items-center justify-between gap-2">
-                                          <label className="block text-xs font-bold text-[#283B3D]">
-                                            Shop Address &amp; Landmark
-                                          </label>
-                                          <div className="flex items-center gap-3">
-                                            {(editAddress || editZone) && (
-                                              <a
-                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(deduplicateAddress(editAddress) || editZone)}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-[11px] font-bold text-slate-500 hover:text-[#176B65] flex items-center gap-1"
-                                              >
-                                                <ExternalLink className="w-3 h-3" />
-                                                <span>Maps</span>
-                                              </a>
-                                            )}
-                                            <button
-                                              type="button"
-                                              onClick={async () => {
-                                                try {
-                                                  const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
-                                                  const coords = await getCurrentGpsPosition();
-                                                  const rev = await reverseGeocode(coords.lat, coords.lng);
-                                                  if (rev.city || rev.locality) setEditZone(rev.city || rev.locality);
-                                                  if (rev.fullAddress) setEditAddress(deduplicateAddress(rev.fullAddress));
-                                                } catch (err) {
-                                                  alert(err?.message || 'Unable to detect GPS location.');
-                                                }
-                                              }}
-                                              className="text-[11px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
-                                            >
-                                              <MapPin className="w-3 h-3" />
-                                              <span>Use Live GPS</span>
-                                            </button>
-                                          </div>
-                                        </div>
-                                        <textarea
-                                          rows={2}
-                                          value={editAddress}
-                                          onChange={(e) => setEditAddress(e.target.value)}
-                                          onBlur={() => setEditAddress(prev => deduplicateAddress(prev))}
-                                          placeholder="Shop No., Market / Road, City, State, Pincode"
-                                          className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                        />
-                                      </div>
+                                      <SmartAddressPicker
+                                        stateVal={editState}
+                                        cityVal={editCity || editZone}
+                                        pincodeVal={editPincode}
+                                        localityVal={editLocality}
+                                        addressVal={editAddress}
+                                        latVal={editLat}
+                                        lngVal={editLng}
+                                        compact
+                                        onChangeFields={(patch) => {
+                                          if (patch.state !== undefined) setEditState(patch.state);
+                                          if (patch.city !== undefined) {
+                                            setEditCity(patch.city);
+                                            setEditZone(patch.city);
+                                          }
+                                          if (patch.pincode !== undefined) setEditPincode(patch.pincode);
+                                          if (patch.locality !== undefined) setEditLocality(patch.locality);
+                                          if (patch.fullAddress !== undefined) setEditAddress(patch.fullAddress);
+                                          if (patch.lat !== undefined && patch.lng !== undefined) {
+                                            setEditLat(patch.lat);
+                                            setEditLng(patch.lng);
+                                          }
+                                        }}
+                                      />
                                     </div>
                                   </div>
 

@@ -15,7 +15,8 @@ import OfficialBrandLogo from '@/components/OfficialBrandLogo';
 import { downloadStandeePoster } from '@/lib/standeeGenerator';
 import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi, authApi } from '@/lib/api';
-import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress } from '@/lib/location';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress, deduplicateAddress } from '@/lib/location';
+import SmartAddressPicker from '@/components/SmartAddressPicker';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { sendFirebasePhoneOtp, verifyFirebasePhoneOtp } from '@/lib/phoneAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
@@ -826,9 +827,7 @@ export default function MerchantRegisterPage() {
       shopState.trim(),
       shopPincode.trim()
     ].filter(Boolean);
-    const composedAddress = addrParts.length > 0
-      ? addrParts.filter((p, idx) => addrParts.findIndex(x => x.toLowerCase() === p.toLowerCase()) === idx).join(', ')
-      : '';
+    const composedAddress = deduplicateAddress(addrParts.join(', '));
 
     if (!composedAddress) {
       alert('Please enter your complete shop address or detect live GPS.');
@@ -1533,204 +1532,42 @@ export default function MerchantRegisterPage() {
               </div>
             </div>
 
-            {/* Zone & Opening Hours */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">City Zone / Neighborhood</label>
-                <select
-                  value={zone}
-                  onChange={(e) => setZone(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-3 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                >
-                  {zonesList.map(z => (
-                    <option key={z} value={z}>{z}, Lucknow</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Counter / Operating Timings</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 09:00 AM – 09:30 PM"
-                  value={openingHours}
-                  onChange={(e) => setOpeningHours(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-3 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-            </div>
-
-            {/* Structured Location: State, City, Pincode, Locality / Mohalla */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">State</label>
-                <input
-                  type="text"
-                  list="skipq-indian-states"
-                  placeholder="e.g. Delhi, Haryana, Uttar Pradesh"
-                  value={shopState}
-                  onChange={(e) => setShopState(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-                <datalist id="skipq-indian-states">
-                  {INDIAN_STATES.map((st) => (
-                    <option key={st} value={st} />
-                  ))}
-                </datalist>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">City</label>
-                <input
-                  type="text"
-                  placeholder="e.g. New Delhi, Gurugram, Lucknow"
-                  value={shopCity}
-                  onChange={(e) => setShopCity(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Pincode</label>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">
-                  Pincode {regPinLoading && <span className="text-[#176B65]">(Resolving...)</span>}
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="e.g. 110001 / 122001"
-                  value={shopPincode}
-                  onChange={(e) => setShopPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Locality / Mohalla</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Sector 14, Karol Bagh, Indira Nagar"
-                  value={shopLocality}
-                  onChange={(e) => setShopLocality(e.target.value)}
-                  className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                />
-              </div>
-            </div>
-
-            {/* Pincode-City Mismatch Error + 1-Tap Fix */}
-            {regPinMismatchError && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-rose-700">⚠️ {regPinMismatchError}</span>
-                {regResolvedPinInfo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShopCity(regResolvedPinInfo.city);
-                      setShopState(regResolvedPinInfo.state);
-                      setRegPinMismatchError('');
-                    }}
-                    className="px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black cursor-pointer shrink-0"
-                  >
-                    Use {regResolvedPinInfo.city}, {regResolvedPinInfo.state}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Matching Maps / Area Suggestions */}
-            {!regPinMismatchError && regPlaceSuggestions.length > 0 && (
-              <div className="space-y-1.5">
-                <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                  Tap to match exact Maps location:
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {regPlaceSuggestions.map((loc) => (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => {
-                        if (loc.state) setShopState(loc.state);
-                        if (loc.city) setShopCity(loc.city);
-                        if (loc.pincode) setShopPincode(loc.pincode);
-                        if (loc.locality) setShopLocality(loc.locality);
-                        if (loc.fullAddress) setAddress(loc.fullAddress);
-                        setGpsCoords({ lat: loc.lat, lng: loc.lng });
-                        setGpsDetected(true);
-                        setRegPlaceSuggestions([]);
-                      }}
-                      className="p-2 rounded-xl bg-[#F8FAF9] hover:bg-[#DCE9E3]/60 border border-[#DCE9E3] hover:border-[#176B65] text-left transition-all cursor-pointer flex items-start gap-2"
-                    >
-                      <MapPin className="w-3.5 h-3.5 text-[#176B65] mt-0.5 shrink-0" />
-                      <div className="min-w-0">
-                        <span className="text-[11px] font-bold text-[#283B3D] block truncate">
-                          {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
-                        </span>
-                        <span className="text-[10px] text-slate-500 block truncate">{loc.displayName}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Street Address */}
+            {/* Operating Timings */}
             <div>
-              <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Complete Street Address / Landmark</label>
-              <textarea
-                rows={2}
-                placeholder="Shop No., Market / Road, Landmark"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                required
-                className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+              <label className="block text-xs font-bold text-[#283B3D] mb-1.5">Counter / Operating Timings</label>
+              <input
+                type="text"
+                placeholder="09:00 AM – 09:30 PM"
+                value={openingHours}
+                onChange={(e) => setOpeningHours(e.target.value)}
+                className="w-full bg-[#F3F1E9]/60 border border-[#DCE9E3] rounded-2xl px-4 py-3 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
               />
             </div>
 
-            {/* Live GPS Detection Card */}
-            <div className="p-4 rounded-2xl bg-[#F3F1E9]/80 border border-[#DCE9E3] space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white border border-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
-                    <Navigation className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-[#283B3D] block">
-                      {gpsDetected ? 'Live GPS Location Detected ✓' : 'Detect Live GPS & Auto-Fill Address'}
-                    </span>
-                    <span className="text-[11px] text-[#283B3D]/70 block">
-                      {gpsDetected
-                        ? `Lat: ${gpsCoords.lat}, Lng: ${gpsCoords.lng}`
-                        : 'Tap to capture exact shop coordinates'}
-                    </span>
-                    {gpsDetected && (
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${gpsCoords.lat},${gpsCoords.lng}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:underline mt-0.5"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>Verify on Google Maps</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleDetectGps}
-                  disabled={detectingGps}
-                  className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>{detectingGps ? 'Detecting...' : gpsDetected ? 'Re-Detect Live GPS' : 'Use Live GPS'}</span>
-                </button>
-              </div>
-              {gpsError && (
-                <p className="text-[11px] font-bold text-rose-600">{gpsError}</p>
-              )}
-            </div>
+            {/* Blinkit/Flipkart Style Smart Address Picker */}
+            <SmartAddressPicker
+              stateVal={shopState}
+              cityVal={shopCity}
+              pincodeVal={shopPincode}
+              localityVal={shopLocality}
+              addressVal={address}
+              latVal={gpsDetected ? gpsCoords.lat : null}
+              lngVal={gpsDetected ? gpsCoords.lng : null}
+              onChangeFields={(patch) => {
+                if (patch.state !== undefined) setShopState(patch.state);
+                if (patch.city !== undefined) {
+                  setShopCity(patch.city);
+                  setZone(patch.city);
+                }
+                if (patch.pincode !== undefined) setShopPincode(patch.pincode);
+                if (patch.locality !== undefined) setShopLocality(patch.locality);
+                if (patch.fullAddress !== undefined) setAddress(patch.fullAddress);
+                if (patch.lat !== undefined && patch.lng !== undefined) {
+                  setGpsCoords({ lat: patch.lat, lng: patch.lng });
+                  setGpsDetected(true);
+                }
+              }}
+            />
 
             <button
               type="submit"

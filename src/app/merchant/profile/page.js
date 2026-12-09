@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { shopApi } from '@/lib/api';
 import { enforceCleanSlate } from '@/lib/storageSync';
-import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress } from '@/lib/location';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress, deduplicateAddress } from '@/lib/location';
 
 export default function MerchantProfilePage() {
   const router = useRouter();
@@ -331,7 +331,7 @@ export default function MerchantProfilePage() {
     const baseLower = baseAddr.toLowerCase();
     const extraParts = [finalCity, shopState.trim(), shopPincode.trim()]
       .filter((p) => p && !baseLower.includes(p.toLowerCase()));
-    const composedAddress = [baseAddr, ...extraParts].filter(Boolean).join(', ');
+    const composedAddress = deduplicateAddress([baseAddr, ...extraParts].filter(Boolean).join(', '));
 
     const updatedShop = {
       ...shop,
@@ -344,7 +344,7 @@ export default function MerchantProfilePage() {
       state: shopState.trim(),
       pincode: shopPincode.trim(),
       zone: finalCity,
-      address: composedAddress || shopAddress.trim(),
+      address: composedAddress || deduplicateAddress(shopAddress.trim()),
       ...(resolvedLat && resolvedLng ? { lat: resolvedLat, lng: resolvedLng } : {}),
       tokenPrefix: tokenPrefix.trim().toUpperCase(),
       tokenCap: Number(tokenCap) || 100,
