@@ -148,6 +148,7 @@ export default function ShopDetailClient() {
   const [newReviewSubmitting, setNewReviewSubmitting] = useState(false);
   const [photoFitMode, setPhotoFitMode] = useState('CONTAIN'); // 'CONTAIN' | 'COVER'
   const [servicePickerTarget, setServicePickerTarget] = useState(null); // null | 'MAIN' | number
+  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   // Lock background page scroll whenever a full-page view/overlay is open
   useEffect(() => {
@@ -401,7 +402,6 @@ export default function ShopDetailClient() {
   // Shopkeeper uploaded photos (separated into Profile Cover vs Work Showcase)
   const [shopProfilePhoto, setShopProfilePhoto] = useState(null);
   const [shopPhotos, setShopPhotos] = useState([]);
-  const [previewPhoto, setPreviewPhoto] = useState(null);
 
   useEffect(() => {
     const applyPhotosArray = (arr) => {
