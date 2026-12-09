@@ -147,6 +147,7 @@ export default function ShopDetailClient() {
   const [newReviewTags, setNewReviewTags] = useState(['ON_TIME', 'BEHAVIOUR']);
   const [newReviewSubmitting, setNewReviewSubmitting] = useState(false);
   const [photoFitMode, setPhotoFitMode] = useState('CONTAIN'); // 'CONTAIN' | 'COVER'
+  const [servicePickerTarget, setServicePickerTarget] = useState(null); // null | 'MAIN' | number
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -2004,9 +2005,6 @@ export default function ShopDetailClient() {
                     <span>Verified Customer</span>
                   </div>
                 </div>
-                <p className="text-xs text-[#283B3D]/70 font-medium">
-                  Logged in as <strong>{customerName || 'Customer'}</strong> {customerEmail ? `(${customerEmail})` : ''}. Select people count and confirm your token.
-                </p>
               </div>
 
               {/* Emergency Flash Queue Broadcast Alert Banner (BRD FR-708 / FR-405) */}
@@ -2052,7 +2050,7 @@ export default function ShopDetailClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedGroupMode('1')}
-                      className={`py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer border ${selectedGroupMode === '1'
+                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${selectedGroupMode === '1'
                         ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
                         : 'bg-[#F3F1E9]/70 text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]'
                         }`}
@@ -2063,7 +2061,7 @@ export default function ShopDetailClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedGroupMode('2')}
-                      className={`py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer border ${selectedGroupMode === '2'
+                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${selectedGroupMode === '2'
                         ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
                         : 'bg-[#F3F1E9]/70 text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]'
                         }`}
@@ -2074,12 +2072,12 @@ export default function ShopDetailClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedGroupMode('custom')}
-                      className={`py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer border ${selectedGroupMode === 'custom'
+                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${selectedGroupMode === 'custom'
                         ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
                         : 'bg-[#F3F1E9]/70 text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]'
                         }`}
                     >
-                      Custom Group (3+)
+                      Group (3+)
                     </button>
                   </div>
 
@@ -2088,11 +2086,9 @@ export default function ShopDetailClient() {
                     <motion.div
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-3 p-4 bg-[#F3F1E9] rounded-2xl border border-[#DCE9E3] flex items-center justify-between"
+                      className="mt-2.5 p-3 sm:p-3.5 bg-[#F3F1E9] rounded-2xl border border-[#DCE9E3] flex items-center justify-between gap-2"
                     >
-                      <div>
-                        <span className="text-xs font-bold text-[#283B3D] block">Enter Total People Count:</span>
-                      </div>
+                      <span className="text-xs font-bold text-[#283B3D]">Total People:</span>
 
                       <div className="flex items-center gap-2">
                         <button
@@ -2157,7 +2153,7 @@ export default function ShopDetailClient() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#283B3D] mb-1.5">
-                      10-Digit Mobile Number (For SMS & Live Alerts) <span className="text-rose-500">*</span>
+                      Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <span className="absolute left-4 top-3.5 text-xs font-bold text-[#283B3D]/60">+91</span>
@@ -2200,7 +2196,7 @@ export default function ShopDetailClient() {
 
                   <div>
                     <label className="block text-xs font-bold text-[#283B3D] mb-1.5">
-                      Your Age (in years) <span className="text-slate-400 font-normal text-[11px]">(Optional)</span>
+                      Age <span className="text-slate-400 font-normal text-[11px]">(Optional)</span>
                     </label>
                     <div className="relative">
                       <Calendar className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
@@ -2216,170 +2212,73 @@ export default function ShopDetailClient() {
                     </div>
                   </div>
 
-                  {/* Multi-Service Selection & Custom List Form */}
-                  <div className="space-y-3 pt-1">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#283B3D] flex items-center gap-1.5">
-                        <Briefcase className="w-3.5 h-3.5 text-[#176B65]" />
-                        <span>Select Services <span className="text-slate-400 font-normal">(Pick Multiple or Add Custom)</span></span>
-                      </label>
-                      {selectedServicesList.length > 0 && (
-                        <span className="text-[11px] font-bold text-[#176B65] bg-[#DCE9E3]/50 px-2.5 py-0.5 rounded-lg border border-[#176B65]/20">
-                          {selectedServicesList.length} Selected • ~{selectedServicesList.reduce((s, i) => s + (i.duration || 15), 0)}m • ₹{selectedServicesList.reduce((s, i) => s + (i.price || 0), 0)}
-                        </span>
-                      )}
-                    </div>
+                  {/* Compact Service Dropdown Trigger (Opens Full-Page Service Picker) */}
+                  <div className="space-y-2 pt-1">
+                    <label className="text-xs font-bold text-[#283B3D] flex items-center gap-1.5">
+                      <Briefcase className="w-3.5 h-3.5 text-[#176B65]" />
+                      <span>Services</span>
+                    </label>
 
-                    {/* Multi-Service Checkbox / Chip Grid from Rate Card */}
-                    <div className="space-y-1.5">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                        {customServices.length > 0 ? 'Choose from Rate Card (Tap to Select Multiple):' : 'Quick Service Options (Or Type Custom Below):'}
+                    <button
+                      type="button"
+                      onClick={() => setServicePickerTarget('MAIN')}
+                      className="w-full px-4 py-3 rounded-2xl border border-[#DCE9E3] hover:border-[#176B65] bg-[#F3F1E9]/50 text-left flex items-center justify-between gap-2 cursor-pointer transition-all"
+                    >
+                      <span className={`text-xs font-bold truncate ${selectedServicesList.length > 0 ? 'text-[#283B3D]' : 'text-slate-400'}`}>
+                        {selectedServicesList.length > 0
+                          ? `${selectedServicesList.length} ${selectedServicesList.length === 1 ? 'Service' : 'Services'} • ~${selectedServicesList.reduce((s, i) => s + (i.duration || 15), 0)}m • ₹${selectedServicesList.reduce((s, i) => s + (i.price || 0), 0)}`
+                          : 'Tap to select services or add custom...'}
                       </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(customServices.length > 0
-                          ? customServices
-                          : getCategoryServices(shop?.categoryName).map((name, i) => ({
-                            id: `cat-srv-${i}`,
-                            name,
-                            price: 0,
-                            duration: shop?.defaultServiceMin || 15
-                          }))
-                        ).map((srv, idx) => {
-                          const isSelected = selectedServicesList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
-                          const dur = srv.duration || srv.durationMin || 15;
-                          return (
-                            <button
-                              key={srv.id || idx}
-                              type="button"
-                              onClick={() => handleToggleServiceSelection(srv)}
-                              className={`text-[11px] px-3 py-1.5 rounded-xl transition-all border flex items-center gap-1.5 cursor-pointer active:scale-95 ${isSelected
-                                ? 'bg-[#176B65] text-white border-[#176B65] font-bold shadow-xs'
-                                : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65] font-semibold'
-                                }`}
-                            >
-                              <span className="font-bold">{isSelected ? '✓' : '+'}</span>
-                              <span>{srv.name}</span>
-                              <span className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                                ~{dur}m
-                              </span>
-                              {srv.price > 0 && (
-                                <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65] font-bold'
-                                  }`}>
-                                  ₹{srv.price}
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                      <span className="text-xs font-black text-[#176B65] shrink-0">Choose ▾</span>
+                    </button>
 
-                    {/* Custom Service Item Add Input */}
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder="Or type custom service / item (e.g. Hair Color, Shave...)"
-                        value={customServiceInput}
-                        onChange={(e) => setCustomServiceInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleAddCustomServiceToList();
-                          }
-                        }}
-                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#DCE9E3] focus:border-[#176B65] focus:outline-none text-xs text-[#283B3D] bg-slate-50"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddCustomServiceToList}
-                        disabled={!customServiceInput.trim()}
-                        className="px-3.5 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs shadow-xs transition-all disabled:opacity-40 cursor-pointer flex items-center gap-1 shrink-0"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add to List</span>
-                      </button>
-                    </div>
-
-                    {/* Selected Services Breakdown List */}
                     {selectedServicesList.length > 0 && (
-                      <div className="p-3.5 bg-[#F3F1E9]/70 rounded-2xl border border-[#DCE9E3] space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-black text-[#283B3D]">
-                          <span>Selected Services List ({selectedServicesList.length}):</span>
-                          <span className="text-[#176B65]">
-                            Estimated Total: ₹{selectedServicesList.reduce((s, i) => s + (i.price || 0), 0)}
-                          </span>
-                        </div>
-
-                        <div className="space-y-1">
-                          {selectedServicesList.map((item, sIdx) => (
-                            <div
-                              key={item.id || sIdx}
-                              className="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-[#DCE9E3] text-xs font-semibold text-[#283B3D]"
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {selectedServicesList.map((item, sIdx) => (
+                          <span
+                            key={item.id || sIdx}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-[#DCE9E3] text-[11px] font-bold text-[#283B3D]"
+                          >
+                            <span>{item.name}</span>
+                            {item.price > 0 && <span className="text-[#176B65]">₹{item.price}</span>}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveServiceFromList(item.id)}
+                              className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                              title="Remove"
                             >
-                              <div className="flex items-center gap-2">
-                                <span className="w-5 h-5 rounded-full bg-[#DCE9E3] text-[#176B65] text-[10px] font-bold flex items-center justify-center shrink-0">
-                                  {sIdx + 1}
-                                </span>
-                                <span>{item.name}</span>
-                              </div>
-
-                              <div className="flex items-center gap-2">
-                                <span className="text-[10px] text-slate-400 font-medium">
-                                  ~{item.duration || 15}m
-                                </span>
-                                <span className="text-[#176B65] font-bold">
-                                  {item.price > 0 ? `₹${item.price}` : '₹0'}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveServiceFromList(item.id)}
-                                  className="w-5 h-5 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer text-xs"
-                                  title="Remove item"
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+                              ✕
+                            </button>
+                          </span>
+                        ))}
                       </div>
                     )}
-
-
                   </div>
 
                   {/* 3. Companion Members Details (if groupSize > 1) */}
                   {effectiveGroupSize > 1 && (
-                    <div className="space-y-4 pt-3 border-t border-[#DCE9E3]">
+                    <div className="space-y-3 pt-3 border-t border-[#DCE9E3]">
                       <div className="flex items-center gap-2">
                         <UserPlus className="w-4 h-4 text-[#176B65]" />
                         <span className="text-xs font-bold text-[#176B65]">
-                          Companion Details ({effectiveGroupSize - 1} Members) — What services do they need?
+                          Companions ({effectiveGroupSize - 1})
                         </span>
                       </div>
 
-                      <div className="space-y-3">
+                      <div className="space-y-2.5">
                         {companionDetails.map((comp, idx) => {
                           const compSelected = Array.isArray(comp.selectedServices) ? comp.selectedServices : [];
-                          const compOptions = customServices.length > 0
-                            ? customServices
-                            : getCategoryServices(shop?.categoryName).map((name, i) => ({
-                              id: `comp-cat-${idx}-${i}`,
-                              name,
-                              price: 0,
-                              duration: shop?.defaultServiceMin || 15
-                            }));
                           const compTotal = compSelected.reduce((s, item) => s + (item.price || 0), 0);
                           const compDur = compSelected.reduce((s, item) => s + (item.duration || 15), 0);
 
                           return (
-                            <div key={idx} className="p-3.5 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3] space-y-2.5">
+                            <div key={idx} className="p-3 bg-[#F3F1E9]/60 rounded-2xl border border-[#DCE9E3] space-y-2">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-[11px] font-bold text-[#283B3D]">
-                                  Person #{idx + 2} Details:
+                                  Person {idx + 2}
                                 </span>
                                 {compSelected.length > 0 && (
-                                  <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2 py-0.5 rounded-lg border border-[#176B65]/20">
+                                  <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2 py-0.5 rounded-lg">
                                     {compSelected.length} Selected • ~{compDur}m{compTotal > 0 ? ` • ₹${compTotal}` : ''}
                                   </span>
                                 )}
@@ -2388,7 +2287,7 @@ export default function ShopDetailClient() {
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
                                   type="text"
-                                  placeholder={`Companion ${idx + 2} Name (Optional)`}
+                                  placeholder={`Person ${idx + 2} Name (Optional)`}
                                   value={comp.name}
                                   onChange={(e) => {
                                     const updated = [...companionDetails];
@@ -2398,87 +2297,20 @@ export default function ShopDetailClient() {
                                   className="w-full px-3 py-2 rounded-xl border border-[#DCE9E3] focus:border-[#176B65] focus:outline-none text-xs text-[#283B3D] bg-white"
                                 />
 
-                                <input
-                                  type="text"
-                                  placeholder="Selected / Custom Services..."
-                                  value={comp.purpose}
-                                  onChange={(e) => {
-                                    const updated = [...companionDetails];
-                                    updated[idx] = { ...updated[idx], purpose: e.target.value };
-                                    setCompanionDetails(updated);
-                                  }}
-                                  className="w-full px-3 py-2 rounded-xl border border-[#DCE9E3] focus:border-[#176B65] focus:outline-none text-xs text-[#283B3D] bg-white"
-                                />
-                              </div>
-
-                              {/* Multi-Service Selection Chips for Companion */}
-                              <div className="space-y-1">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                                  Select Multiple Services for Person #{idx + 2}:
-                                </span>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {compOptions.map((srv, sIdx) => {
-                                    const isSelected = compSelected.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
-                                    const dur = srv.duration || srv.durationMin || 15;
-                                    return (
-                                      <button
-                                        key={srv.id || sIdx}
-                                        type="button"
-                                        onClick={() => handleToggleCompanionService(idx, srv)}
-                                        className={`text-[11px] px-2.5 py-1 rounded-xl transition-all border flex items-center gap-1 cursor-pointer active:scale-95 ${isSelected
-                                          ? 'bg-[#176B65] text-white border-[#176B65] font-bold shadow-xs'
-                                          : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65] font-semibold'
-                                          }`}
-                                      >
-                                        <span className="font-bold">{isSelected ? '✓' : '+'}</span>
-                                        <span>{srv.name}</span>
-                                        <span className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                                          ~{dur}m
-                                        </span>
-                                        {srv.price > 0 && (
-                                          <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65] font-bold'
-                                            }`}>
-                                            ₹{srv.price}
-                                          </span>
-                                        )}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-
-                              {/* Custom Service Add Input for Companion */}
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  placeholder={`Add custom service for Person ${idx + 2}...`}
-                                  value={comp.customInput || ''}
-                                  onChange={(e) => {
-                                    const updated = [...companionDetails];
-                                    updated[idx] = { ...updated[idx], customInput: e.target.value };
-                                    setCompanionDetails(updated);
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      handleAddCompanionCustomService(idx);
-                                    }
-                                  }}
-                                  className="flex-1 px-3 py-1.5 rounded-xl border border-[#DCE9E3] focus:border-[#176B65] focus:outline-none text-xs text-[#283B3D] bg-white"
-                                />
                                 <button
                                   type="button"
-                                  onClick={() => handleAddCompanionCustomService(idx)}
-                                  disabled={!(comp.customInput || '').trim()}
-                                  className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-[11px] disabled:opacity-40 cursor-pointer shrink-0"
+                                  onClick={() => setServicePickerTarget(idx)}
+                                  className="w-full px-3 py-2 rounded-xl border border-[#DCE9E3] hover:border-[#176B65] bg-white text-left flex items-center justify-between gap-2 cursor-pointer text-xs font-bold"
                                 >
-                                  + Add
+                                  <span className={`truncate ${compSelected.length > 0 ? 'text-[#283B3D]' : 'text-slate-400'}`}>
+                                    {compSelected.length > 0 ? `${compSelected.length} Service(s)` : 'Select Services'}
+                                  </span>
+                                  <span className="text-[#176B65] shrink-0">▾</span>
                                 </button>
                               </div>
 
-                              {/* Companion Selected Services Removable Pills */}
                               {compSelected.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                <div className="flex flex-wrap gap-1.5 pt-0.5">
                                   {compSelected.map((item, cIdx) => (
                                     <span
                                       key={item.id || cIdx}
@@ -2761,6 +2593,136 @@ export default function ShopDetailClient() {
             </div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      {/* Full-Page Service Picker (For Main Customer & Companions) */}
+      <AnimatePresence>
+        {servicePickerTarget !== null && (() => {
+          const isMain = servicePickerTarget === 'MAIN';
+          const compIdx = isMain ? -1 : Number(servicePickerTarget);
+          const compObj = !isMain ? companionDetails[compIdx] : null;
+          const activeSelected = isMain
+            ? selectedServicesList
+            : (Array.isArray(compObj?.selectedServices) ? compObj.selectedServices : []);
+          const options = customServices.length > 0
+            ? customServices
+            : getCategoryServices(shop?.categoryName).map((name, i) => ({
+                id: `cat-srv-${i}`,
+                name,
+                price: 0,
+                duration: shop?.defaultServiceMin || 15
+              }));
+          const totalAmt = activeSelected.reduce((s, i) => s + (i.price || 0), 0);
+          const totalDur = activeSelected.reduce((s, i) => s + (i.duration || 15), 0);
+
+          return (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              className="fixed inset-0 z-[60] bg-[#FAF8F5] flex flex-col"
+            >
+              {/* Sticky Header */}
+              <div className="bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 py-3.5 shrink-0">
+                <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
+                      {isMain ? 'Select Services' : `Services for ${compObj?.name?.trim() || `Person ${compIdx + 2}`}`}
+                    </h3>
+                    {activeSelected.length > 0 && (
+                      <p className="text-[11px] font-bold text-[#176B65]">
+                        {activeSelected.length} Selected • ~{totalDur}m{totalAmt > 0 ? ` • ₹${totalAmt}` : ''}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setServicePickerTarget(null)}
+                    className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black cursor-pointer shrink-0"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Services List */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                <div className="max-w-2xl mx-auto space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {options.map((srv, idx) => {
+                      const isSelected = activeSelected.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
+                      const dur = srv.duration || srv.durationMin || 15;
+                      return (
+                        <button
+                          key={srv.id || idx}
+                          type="button"
+                          onClick={() => isMain ? handleToggleServiceSelection(srv) : handleToggleCompanionService(compIdx, srv)}
+                          className={`p-3.5 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98] ${isSelected
+                            ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
+                            : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                            }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                              {isSelected ? '✓' : '+'}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-black truncate">{srv.name}</div>
+                              <div className={`text-[10px] font-semibold ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
+                                ~{dur} min
+                              </div>
+                            </div>
+                          </div>
+                          {srv.price > 0 && (
+                            <span className={`text-xs font-black px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                              ₹{srv.price}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Custom Service Input Inside Full-Page Picker */}
+                  <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] space-y-2">
+                    <label className="block text-xs font-bold text-[#283B3D]">Add Custom Service</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Type custom service..."
+                        value={isMain ? customServiceInput : (compObj?.customInput || '')}
+                        onChange={(e) => {
+                          if (isMain) {
+                            setCustomServiceInput(e.target.value);
+                          } else {
+                            const updated = [...companionDetails];
+                            updated[compIdx] = { ...updated[compIdx], customInput: e.target.value };
+                            setCompanionDetails(updated);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            isMain ? handleAddCustomServiceToList() : handleAddCompanionCustomService(compIdx);
+                          }
+                        }}
+                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#DCE9E3] focus:border-[#176B65] focus:outline-none text-xs text-[#283B3D] bg-slate-50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => isMain ? handleAddCustomServiceToList() : handleAddCompanionCustomService(compIdx)}
+                        disabled={isMain ? !customServiceInput.trim() : !(compObj?.customInput || '').trim()}
+                        className="px-4 py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs disabled:opacity-40 cursor-pointer shrink-0"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
 
       {/* True Full-Screen Shop Photo Viewer with Fit / Full Fill Option */}
