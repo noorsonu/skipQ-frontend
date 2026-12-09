@@ -94,6 +94,39 @@ function getShopCategoryId(shop) {
   return 'retail';
 }
 
+function getShopCoverPhoto(shop) {
+  if (!shop) return null;
+  if (shop.imageUrl) return shop.imageUrl;
+
+  const extractFromList = (list) => {
+    if (!Array.isArray(list) || list.length === 0) return null;
+    const profile = list.find(p => p && p.type === 'PROFILE');
+    const chosen = profile || list[0];
+    return chosen ? (chosen.url || chosen.dataUrl || null) : null;
+  };
+
+  if (shop.photosJson) {
+    try {
+      const parsed = typeof shop.photosJson === 'string' ? JSON.parse(shop.photosJson) : shop.photosJson;
+      const found = extractFromList(parsed);
+      if (found) return found;
+    } catch (e) {}
+  }
+
+  if (typeof window !== 'undefined' && shop.slug) {
+    try {
+      const saved = localStorage.getItem(`ak_shop_photos_${shop.slug.toLowerCase()}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const found = extractFromList(parsed);
+        if (found) return found;
+      }
+    } catch (e) {}
+  }
+
+  return null;
+}
+
 function ShopsDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -956,6 +989,7 @@ function ShopsDirectoryContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {currentCategoryShops.map(shop => {
                 const isFav = favoriteSlugs.includes(shop.slug);
+                const coverPhoto = getShopCoverPhoto(shop);
                 return (
                   <Link
                     key={shop.id || shop.slug}
@@ -967,34 +1001,48 @@ function ShopsDirectoryContent() {
                         sessionStorage.setItem('ak_shops_last_shop', shop.slug);
                       }
                     }}
-                    className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-xs hover:shadow-lg hover:border-[#176B65]/40 transition-all flex flex-col justify-between group cursor-pointer"
+                    className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs hover:shadow-lg hover:border-[#176B65]/40 transition-all flex flex-col justify-between group cursor-pointer overflow-hidden"
                   >
-                    <div className="space-y-4">
-                      {/* Top Row: Category tag & Favorite Button */}
-                      <div className="flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-xl bg-[#DCE9E3]/70 text-[#176B65] font-black text-[10px] uppercase tracking-wider">
-                          {currentCatObj.name}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleFav(shop.slug, e)}
-                          className="p-2 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                          title="Save to favorites"
-                        >
-                          <Heart className={`w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : ''}`} />
-                        </button>
-                      </div>
-
-                      {/* Shop Name & Location (NO IMAGE) */}
-                      <div>
-                        <h3 className="text-xl font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors truncate">
-                          {shop.name}
-                        </h3>
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 font-medium">
-                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
+                    <div>
+                      {/* Shop Cover / Profile Photo Banner */}
+                      <div className="relative h-40 sm:h-44 w-full bg-gradient-to-br from-[#DCE9E3]/80 via-[#F3F1E9] to-[#DCE9E3]/50 overflow-hidden">
+                        {coverPhoto ? (
+                          <img
+                            src={coverPhoto}
+                            alt={shop.name || 'Shop Photo'}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <Store className="w-10 h-10 text-[#176B65]/35" />
+                          </div>
+                        )}
+                        <div className="absolute inset-x-0 top-0 p-3.5 flex items-center justify-between bg-gradient-to-b from-black/35 via-black/10 to-transparent">
+                          <span className="px-3 py-1 rounded-xl bg-white/95 backdrop-blur-xs text-[#176B65] font-black text-[10px] uppercase tracking-wider shadow-xs">
+                            {currentCatObj.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleToggleFav(shop.slug, e)}
+                            className="p-2 rounded-xl bg-white/90 hover:bg-white text-slate-500 hover:text-rose-600 transition-colors cursor-pointer shadow-xs"
+                            title="Save to favorites"
+                          >
+                            <Heart className={`w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : ''}`} />
+                          </button>
                         </div>
                       </div>
+
+                      <div className="p-5 sm:p-6 pb-0 space-y-4">
+                        {/* Shop Name & Location */}
+                        <div>
+                          <h3 className="text-xl font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors truncate">
+                            {shop.name}
+                          </h3>
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 font-medium">
+                            <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
+                          </div>
+                        </div>
 
                       {/* Verification & Rating Badges */}
                       <div className="flex items-center gap-2 text-xs flex-wrap">
@@ -1054,10 +1102,11 @@ function ShopsDirectoryContent() {
                           </div>
                         );
                       })()}
+                      </div>
                     </div>
 
                     {/* Action Button */}
-                    <div className="mt-5 pt-3 border-t border-[#DCE9E3]/70">
+                    <div className="p-5 sm:p-6 pt-4 mt-4 border-t border-[#DCE9E3]/70">
                       <div className="w-full py-2.5 rounded-xl bg-[#176B65] group-hover:bg-[#125550] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all">
                         <Ticket className="w-4 h-4 text-amber-300" />
                         <span>View Shop & Get Token</span>
@@ -1176,6 +1225,7 @@ function ShopsDirectoryContent() {
                   .map(shop => {
                     const isFav = favoriteSlugs.includes(shop.slug);
                     const catObj = findCategory(getShopCategoryId(shop));
+                    const coverPhoto = getShopCoverPhoto(shop);
                     return (
                       <Link
                         key={shop.id || shop.slug}
@@ -1187,32 +1237,47 @@ function ShopsDirectoryContent() {
                             sessionStorage.setItem('ak_shops_last_shop', shop.slug);
                           }
                         }}
-                        className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-xs hover:shadow-lg hover:border-[#176B65]/40 transition-all flex flex-col justify-between group cursor-pointer"
+                        className="bg-white rounded-3xl border border-[#DCE9E3] shadow-xs hover:shadow-lg hover:border-[#176B65]/40 transition-all flex flex-col justify-between group cursor-pointer overflow-hidden"
                       >
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between">
-                            <span className="px-3 py-1 rounded-xl bg-[#DCE9E3]/70 text-[#176B65] font-black text-[10px] uppercase tracking-wider">
-                              {catObj ? catObj.name : (shop.category || 'Local Place')}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleFav(shop.slug, e)}
-                              className="p-2 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                              title="Remove from favorites"
-                            >
-                              <Heart className={`w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : ''}`} />
-                            </button>
-                          </div>
-
-                          <div>
-                            <h3 className="text-xl font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors truncate">
-                              {shop.name}
-                            </h3>
-                            <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 font-medium">
-                              <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
+                        <div>
+                          {/* Shop Cover / Profile Photo Banner */}
+                          <div className="relative h-40 sm:h-44 w-full bg-gradient-to-br from-[#DCE9E3]/80 via-[#F3F1E9] to-[#DCE9E3]/50 overflow-hidden">
+                            {coverPhoto ? (
+                              <img
+                                src={coverPhoto}
+                                alt={shop.name || 'Shop Photo'}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Store className="w-10 h-10 text-[#176B65]/35" />
+                              </div>
+                            )}
+                            <div className="absolute inset-x-0 top-0 p-3.5 flex items-center justify-between bg-gradient-to-b from-black/35 via-black/10 to-transparent">
+                              <span className="px-3 py-1 rounded-xl bg-white/95 backdrop-blur-xs text-[#176B65] font-black text-[10px] uppercase tracking-wider shadow-xs">
+                                {catObj ? catObj.name : (shop.category || 'Local Place')}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => handleToggleFav(shop.slug, e)}
+                                className="p-2 rounded-xl bg-white/90 hover:bg-white text-slate-500 hover:text-rose-600 transition-colors cursor-pointer shadow-xs"
+                                title="Remove from favorites"
+                              >
+                                <Heart className={`w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : ''}`} />
+                              </button>
                             </div>
                           </div>
+
+                          <div className="p-5 sm:p-6 pb-0 space-y-4">
+                            <div>
+                              <h3 className="text-xl font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors truncate">
+                                {shop.name}
+                              </h3>
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 font-medium">
+                                <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
+                              </div>
+                            </div>
 
                           <div className="flex items-center gap-2 text-xs">
                             {(() => {
@@ -1261,9 +1326,10 @@ function ShopsDirectoryContent() {
                               </div>
                             );
                           })()}
+                          </div>
                         </div>
 
-                        <div className="mt-5 pt-3 border-t border-[#DCE9E3]/70">
+                        <div className="p-5 sm:p-6 pt-4 mt-4 border-t border-[#DCE9E3]/70">
                           <div className="w-full py-2.5 rounded-xl bg-[#176B65] group-hover:bg-[#125550] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all">
                             <Ticket className="w-4 h-4 text-amber-300" />
                             <span>View Shop & Get Token</span>
