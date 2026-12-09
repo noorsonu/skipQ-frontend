@@ -78,6 +78,7 @@ export default function MerchantRegisterPage() {
   const [gpsDetected, setGpsDetected] = useState(false);
   const [gpsError, setGpsError] = useState('');
   const [regPinMismatchError, setRegPinMismatchError] = useState('');
+  const [regAddressValid, setRegAddressValid] = useState(true);
   const [regResolvedPinInfo, setRegResolvedPinInfo] = useState(null);
   const [regPinLoading, setRegPinLoading] = useState(false);
   const [regPlaceSuggestions, setRegPlaceSuggestions] = useState([]);
@@ -746,6 +747,11 @@ export default function MerchantRegisterPage() {
 
     if (!composedAddress) {
       alert('Please enter your complete shop address or detect live GPS.');
+      return;
+    }
+
+    if (!regAddressValid && regPinMismatchError) {
+      alert(regPinMismatchError);
       return;
     }
 
@@ -1468,6 +1474,11 @@ export default function MerchantRegisterPage() {
               addressVal={address}
               latVal={gpsDetected ? gpsCoords.lat : null}
               lngVal={gpsDetected ? gpsCoords.lng : null}
+              onValidationChange={(v) => {
+                setRegAddressValid(Boolean(v?.valid));
+                setRegPinLoading(Boolean(v?.loading));
+                setRegPinMismatchError(v?.error || '');
+              }}
               onChangeFields={(patch) => {
                 if (patch.state !== undefined) setShopState(patch.state);
                 if (patch.city !== undefined) {
@@ -1486,7 +1497,8 @@ export default function MerchantRegisterPage() {
 
             <button
               type="submit"
-              className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-sm shadow-lg shadow-[#176B65]/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              disabled={!regAddressValid || regPinLoading}
+              className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-sm shadow-lg shadow-[#176B65]/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCircle2 className="w-5 h-5 text-[#F2A15A]" />
               <span>Complete Registration & Launch Counter</span>

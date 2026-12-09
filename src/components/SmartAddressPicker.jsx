@@ -34,6 +34,7 @@ export default function SmartAddressPicker({
   latVal = null,
   lngVal = null,
   onChangeFields,
+  onValidationChange,
   compact = false
 }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,6 +45,12 @@ export default function SmartAddressPicker({
   const [localityPool, setLocalityPool] = useState([]);
   const [showLocalityDropdown, setShowLocalityDropdown] = useState(false);
   const [localitySearching, setLocalitySearching] = useState(false);
+
+  const [citySuggestions, setCitySuggestions] = useState([]);
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
+  const [citySearching, setCitySearching] = useState(false);
+
+  const [showStateDropdown, setShowStateDropdown] = useState(false);
 
   const [houseNo, setHouseNo] = useState('');
   const [detectingGps, setDetectingGps] = useState(false);
@@ -148,19 +155,16 @@ export default function SmartAddressPicker({
           setLocalityPool(cleanPool);
         }
 
+        // Auto-update City and State whenever a new 6-digit pincode is entered
         const patch = {};
-        if (!cityVal?.trim() && info.city) patch.city = info.city;
-        if (!stateVal?.trim() && info.state) patch.state = info.state;
-        if (!localityVal?.trim() && (cleanPool[0] || info.locality)) patch.locality = cleanPool[0] || info.locality;
-        if (info.coords?.lat && info.coords?.lng && !latVal) {
+        if (info.city) patch.city = info.city;
+        if (info.state) patch.state = info.state;
+        if (!localityVal?.trim() && (cleanPool[0] || info.locality)) {
+          patch.locality = cleanPool[0] || info.locality;
+        }
+        if (info.coords?.lat && info.coords?.lng) {
           patch.lat = info.coords.lat;
           patch.lng = info.coords.lng;
-        }
-
-        if (cityVal?.trim() && info.city && !isLocationFieldMatch(cityVal, info.city)) {
-          setPinError(`Pincode ${cleanPin} belongs to ${info.city}, ${info.state}`);
-        } else {
-          setPinError('');
         }
 
         if (Object.keys(patch).length > 0) {
@@ -177,6 +181,50 @@ export default function SmartAddressPicker({
     return () => { cancelled = true; };
   }, [pincodeVal]);
 
+  const cleanPin6 = String(pincodeVal || '').replace(/\D/g, '').slice(0, 6);
+  const cityMismatch = Boolean(
+    cleanPin6.length === 6 &&
+    resolvedPinInfo?.city &&
+    cityVal?.trim() &&
+    !isLocationFieldMatch(cityVal, resolvedPinInfo.city)
+  );
+  const stateMismatch = Boolean(
+    cleanPin6.length === 6 &&
+    resolvedPinInfo?.state &&
+    stateVal?.trim() &&
+    !isLocationFieldMatch(stateVal, resolvedPinInfo.state)
+  );
+
+  // Real-time City + State mismatch verification whenever Pincode, City, or State changes
+  useEffect(() => {
+    if (cleanPin6.length !== 6) {
+      setPinError('');
+      return;
+    }
+    if (!resolvedPinInfo) return;
+
+    if (cityMismatch && stateMismatch) {
+      setPinError(`Pincode ${cleanPin6} belongs to ${resolvedPinInfo.city}, ${resolvedPinInfo.state} — City & State do not match.`);
+    } else if (cityMismatch) {
+      setPinError(`Pincode ${cleanPin6} belongs to ${resolvedPinInfo.city}, ${resolvedPinInfo.state} — City "${cityVal.trim()}" does not match.`);
+    } else if (stateMismatch) {
+      setPinError(`Pincode ${cleanPin6} belongs to ${resolvedPinInfo.city}, ${resolvedPinInfo.state} — State "${stateVal.trim()}" does not match.`);
+    } else {
+      setPinError('');
+    }
+  }, [cleanPin6, cityVal, stateVal, resolvedPinInfo, cityMismatch, stateMismatch]);
+
+  // Notify parent form of address validity so submit/save can be guarded
+  useEffect(() => {
+    if (typeof onValidationChange === 'function') {
+      onValidationChange({
+        valid: !pinError && !pinLoading,
+        error: pinError,
+        loading: pinLoading
+      });
+    }
+  }, [pinError, pinLoading, onValidationChange]);
+
   // Fetch locality pool when city changes without pincode
   useEffect(() => {
     const c = (cityVal || '').trim();
@@ -192,6 +240,95 @@ export default function SmartAddressPicker({
     }, 450);
     return () => clearTimeout(timer);
   }, [cityVal, stateVal, pincodeVal]);
+
+  // Real-time City autocomplete suggestions
+  useEffect(() => {
+    if (!showCityDropdown) return;
+    const q = (cityVal || '').trim();
+    if (q.length < 2) {
+      setCitySuggestions(
+        resolvedPinInfo?.city
+          ? [{
+              id: `pin-city-${resolvedPinInfo.city}`,
+              city: resolvedPinInfo.city,
+              state: resolvedPinInfo.state || stateVal,
+              pincode: pincodeVal,
+              lat: resolvedPinInfo.coords?.lat || null,
+              lng: resolvedPinInfo.coords?.lng || null
+            }]
+          : []
+      );
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setCitySearching(true);
+      try {
+        const results = await searchLocations({ query: q, state: stateVal });
+        if (cancelled) return;
+        const seen = new Set();
+        const list = [];
+        const addItem = (cName, sName, pin, lat, lng) => {
+          const cleanC = String(cName || '').trim();
+          const cleanS = String(sName || '').trim();
+          if (!cleanC) return;
+          const key = `${cleanC.toLowerCase()}|${cleanS.toLowerCase()}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          list.push({
+            id: `city-${key}`,
+            city: cleanC,
+            state: cleanS,
+            pincode: pin || '',
+            lat: lat || null,
+            lng: lng || null
+          });
+        };
+
+        if (resolvedPinInfo?.city && resolvedPinInfo.city.toLowerCase().includes(q.toLowerCase())) {
+          addItem(resolvedPinInfo.city, resolvedPinInfo.state, pincodeVal, resolvedPinInfo.coords?.lat, resolvedPinInfo.coords?.lng);
+        }
+        for (const item of results || []) {
+          const candidateCity = item.city || item.locality || '';
+          if (candidateCity.toLowerCase().includes(q.toLowerCase()) || q.length >= 3) {
+            addItem(candidateCity, item.state, item.pincode, item.lat, item.lng);
+          }
+        }
+        setCitySuggestions(list.slice(0, 6));
+      } catch (e) {
+        if (!cancelled) setCitySuggestions([]);
+      } finally {
+        if (!cancelled) setCitySearching(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cityVal, stateVal, pincodeVal, showCityDropdown, resolvedPinInfo]);
+
+  const filteredStates = INDIAN_STATES.filter((st) => {
+    const q = (stateVal || '').trim().toLowerCase();
+    return !q || st.toLowerCase().includes(q);
+  }).slice(0, 8);
+
+  const handleSelectCitySuggestion = (item) => {
+    if (!item) return;
+    updateFields({
+      city: item.city || cityVal,
+      state: item.state || stateVal,
+      ...(!pincodeVal?.trim() && item.pincode ? { pincode: item.pincode } : {}),
+      ...(item.lat && item.lng ? { lat: item.lat, lng: item.lng } : {})
+    });
+    setShowCityDropdown(false);
+  };
+
+  const handleSelectStateSuggestion = (st) => {
+    updateFields({ state: st });
+    setShowStateDropdown(false);
+  };
 
   // Live Area / Locality / Mohalla autocomplete suggestions
   useEffect(() => {
@@ -409,34 +546,90 @@ export default function SmartAddressPicker({
           />
         </div>
 
-        {/* City */}
-        <div className="space-y-1">
+        {/* City with Live Dropdown Suggestions */}
+        <div className="space-y-1 relative">
           <label className="block text-xs font-bold text-[#283B3D]">City</label>
           <input
             type="text"
             value={cityVal}
-            onChange={(e) => updateFields({ city: e.target.value })}
-            placeholder="City"
-            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+            onFocus={() => setShowCityDropdown(true)}
+            onBlur={() => setTimeout(() => setShowCityDropdown(false), 180)}
+            onChange={(e) => {
+              setShowCityDropdown(true);
+              updateFields({ city: e.target.value });
+            }}
+            placeholder="Type city for suggestions..."
+            className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${cityMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
+
+          {showCityDropdown && (citySearching || citySuggestions.length > 0) && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
+              {citySearching && citySuggestions.length === 0 ? (
+                <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
+                  <span>Finding cities...</span>
+                </div>
+              ) : (
+                citySuggestions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectCitySuggestion(item);
+                    }}
+                    className="w-full text-left p-2.5 hover:bg-[#F3F1E9]/80 transition-colors flex items-start gap-2 cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-[#283B3D] truncate">{item.city}</div>
+                      {(item.state || item.pincode) && (
+                        <div className="text-[10px] text-slate-500 font-medium truncate">
+                          {[item.state, item.pincode].filter(Boolean).join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
 
-        {/* State */}
-        <div className="space-y-1">
+        {/* State with Live Dropdown Suggestions */}
+        <div className="space-y-1 relative">
           <label className="block text-xs font-bold text-[#283B3D]">State</label>
           <input
             type="text"
-            list="skipq-smart-states"
             value={stateVal}
-            onChange={(e) => updateFields({ state: e.target.value })}
-            placeholder="State"
-            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+            onFocus={() => setShowStateDropdown(true)}
+            onBlur={() => setTimeout(() => setShowStateDropdown(false), 180)}
+            onChange={(e) => {
+              setShowStateDropdown(true);
+              updateFields({ state: e.target.value });
+            }}
+            placeholder="Type state for suggestions..."
+            className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${stateMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
-          <datalist id="skipq-smart-states">
-            {INDIAN_STATES.map((st) => (
-              <option key={st} value={st} />
-            ))}
-          </datalist>
+
+          {showStateDropdown && filteredStates.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
+              {filteredStates.map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelectStateSuggestion(st);
+                  }}
+                  className="w-full text-left px-3 py-2 hover:bg-[#F3F1E9]/80 transition-colors flex items-center gap-2 cursor-pointer text-xs font-bold text-[#283B3D]"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0" />
+                  <span className="truncate">{st}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Area / Locality / Mohalla with Live Dropdown Suggestions */}

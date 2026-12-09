@@ -23,7 +23,7 @@ import { downloadStandeePoster } from '@/lib/standeeGenerator';
 import { queueApi, reviewApi, shopApi } from '@/lib/api';
 import { playChime } from '@/lib/audioChime';
 import { enforceCleanSlate } from '@/lib/storageSync';
-import { deduplicateAddress, isShopWeeklyOffToday, parseWeeklyOffDays } from '@/lib/location';
+import { deduplicateAddress, isShopWeeklyOffToday, parseWeeklyOffDays, validatePincodeWithAddress } from '@/lib/location';
 import SmartAddressPicker from '@/components/SmartAddressPicker';
 
 export function parseCustomerAndServices(rawName, rawService) {
@@ -257,6 +257,8 @@ export default function MerchantDashboardPage() {
   const [pinTargetStaff, setPinTargetStaff] = useState(null);
   const [pinAction, setPinAction] = useState('SWITCH'); // 'SWITCH' | 'CLOCK_IN' | 'CLOCK_OUT' | 'BREAK' | 'OWNER_SETTINGS'
   const [pinError, setPinError] = useState('');
+  const [profileAddressValid, setProfileAddressValid] = useState(true);
+  const [profileAddressError, setProfileAddressError] = useState('');
   const [staffFeedbackMsg, setStaffFeedbackMsg] = useState('');
   const [ownerMasterPin, setOwnerMasterPin] = useState('9999');
   const [isOwnerUnlocked, setIsOwnerUnlocked] = useState(false);
@@ -2170,13 +2172,31 @@ export default function MerchantDashboardPage() {
     setProfileModalOpen(true);
   };
 
-  const handleSaveShopProfile = (e) => {
+  const handleSaveShopProfile = async (e) => {
     if (e) e.preventDefault();
     if (!activeShop) return;
 
     if (!editShopName.trim()) {
       alert('Shop Name cannot be empty');
       return;
+    }
+
+    if (!profileAddressValid && profileAddressError) {
+      alert(profileAddressError);
+      return;
+    }
+
+    if (editPincode.trim()) {
+      const pinCheck = await validatePincodeWithAddress({
+        pincode: editPincode,
+        city: editCity || editZone,
+        state: editState
+      });
+      if (!pinCheck.valid) {
+        setProfileAddressError(pinCheck.error);
+        alert(pinCheck.error);
+        return;
+      }
     }
 
     const cleanOpeningHours = `${editOpenTime} - ${editCloseTime}`;
@@ -8377,6 +8397,10 @@ export default function MerchantDashboardPage() {
                                         latVal={editLat}
                                         lngVal={editLng}
                                         compact
+                                        onValidationChange={(v) => {
+                                          setProfileAddressValid(Boolean(v?.valid));
+                                          setProfileAddressError(v?.error || '');
+                                        }}
                                         onChangeFields={(patch) => {
                                           if (patch.state !== undefined) setEditState(patch.state);
                                           if (patch.city !== undefined) {
@@ -8549,7 +8573,8 @@ export default function MerchantDashboardPage() {
                                 <div className="flex justify-end">
                                   <button
                                     type="submit"
-                                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                    disabled={!profileAddressValid}
+                                    className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
                                     <Save className="w-4 h-4 text-emerald-300" />
                                     <span>Save Shop Profile & Timings</span>
