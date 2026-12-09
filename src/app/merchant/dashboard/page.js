@@ -23,6 +23,7 @@ import { downloadStandeePoster } from '@/lib/standeeGenerator';
 import { queueApi, reviewApi, shopApi } from '@/lib/api';
 import { playChime } from '@/lib/audioChime';
 import { enforceCleanSlate } from '@/lib/storageSync';
+import { deduplicateAddress, isShopWeeklyOffToday, parseWeeklyOffDays } from '@/lib/location';
 
 export function parseCustomerAndServices(rawName, rawService) {
   let cleanName = (rawName || 'Customer').trim();
@@ -2107,7 +2108,7 @@ export default function MerchantDashboardPage() {
       setEditCategory(activeShop.categoryName || activeShop.categoryId || 'General Store');
       setEditPhone(activeShop.phone || '');
       setEditZone(activeShop.zone || 'Hazratganj Main Market');
-      setEditAddress(activeShop.address || '');
+      setEditAddress(deduplicateAddress(activeShop.address || ''));
 
       if (activeShop.openingHours && activeShop.openingHours.includes('-')) {
         const parts = activeShop.openingHours.split('-').map(s => s.trim());
@@ -2169,7 +2170,7 @@ export default function MerchantDashboardPage() {
       categoryName: editCategory,
       phone: editPhone.replace(/\D/g, '').slice(-10),
       zone: editZone,
-      address: editAddress.trim(),
+      address: deduplicateAddress(editAddress.trim()),
       openingHours: cleanOpeningHours,
       openTime: editOpenTime,
       closeTime: editCloseTime,
@@ -5104,7 +5105,7 @@ export default function MerchantDashboardPage() {
               <p className="text-xs text-[#283B3D]/70 font-medium flex items-center gap-1.5 mt-1 flex-wrap">
                 <MapPin className="w-3.5 h-3.5 text-[#F2A15A] shrink-0" />
                 <span className="truncate max-w-[220px] sm:max-w-none">
-                  {activeShop?.address || (activeShop?.city ? `${activeShop.city}${activeShop.state ? `, ${activeShop.state}` : ''}` : activeShop?.zone) || 'Location Not Set'}
+                  {deduplicateAddress(activeShop?.address) || (activeShop?.city ? `${activeShop.city}${activeShop.state ? `, ${activeShop.state}` : ''}` : activeShop?.zone) || 'Location Not Set'}
                 </span>
               </p>
             </div>
@@ -8237,7 +8238,11 @@ export default function MerchantDashboardPage() {
                                       <span>Weekly Off</span>
                                     </span>
                                     <div className="text-sm sm:text-base font-black text-[#283B3D]">
-                                      {activeShop?.weeklyOff && activeShop.weeklyOff !== 'None' ? `${activeShop.weeklyOff} Closed` : 'Open 7 Days'}
+                                      {(() => {
+                                        const offInfo = isShopWeeklyOffToday(activeShop?.weeklyOff);
+                                        if (offInfo.offDaysList.length === 0) return 'Open 7 Days';
+                                        return offInfo.isOffToday ? `${offInfo.formattedSummary} (Today Off)` : offInfo.formattedSummary;
+                                      })()}
                                     </div>
                                     <span className="text-[10px] text-[#283B3D]/60 font-semibold block">Official Holiday</span>
                                   </div>
@@ -8374,29 +8379,43 @@ export default function MerchantDashboardPage() {
                                           <label className="block text-xs font-bold text-[#283B3D]">
                                             Shop Address &amp; Landmark
                                           </label>
-                                          <button
-                                            type="button"
-                                            onClick={async () => {
-                                              try {
-                                                const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
-                                                const coords = await getCurrentGpsPosition();
-                                                const rev = await reverseGeocode(coords.lat, coords.lng);
-                                                if (rev.city || rev.locality) setEditZone(rev.city || rev.locality);
-                                                if (rev.fullAddress) setEditAddress(rev.fullAddress);
-                                              } catch (err) {
-                                                alert(err?.message || 'Unable to detect GPS location.');
-                                              }
-                                            }}
-                                            className="text-[11px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
-                                          >
-                                            <MapPin className="w-3 h-3" />
-                                            <span>Use Live GPS</span>
-                                          </button>
+                                          <div className="flex items-center gap-3">
+                                            {(editAddress || editZone) && (
+                                              <a
+                                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(deduplicateAddress(editAddress) || editZone)}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-[11px] font-bold text-slate-500 hover:text-[#176B65] flex items-center gap-1"
+                                              >
+                                                <ExternalLink className="w-3 h-3" />
+                                                <span>Maps</span>
+                                              </a>
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={async () => {
+                                                try {
+                                                  const { getCurrentGpsPosition, reverseGeocode } = await import('@/lib/location');
+                                                  const coords = await getCurrentGpsPosition();
+                                                  const rev = await reverseGeocode(coords.lat, coords.lng);
+                                                  if (rev.city || rev.locality) setEditZone(rev.city || rev.locality);
+                                                  if (rev.fullAddress) setEditAddress(deduplicateAddress(rev.fullAddress));
+                                                } catch (err) {
+                                                  alert(err?.message || 'Unable to detect GPS location.');
+                                                }
+                                              }}
+                                              className="text-[11px] font-bold text-[#176B65] hover:underline cursor-pointer flex items-center gap-1"
+                                            >
+                                              <MapPin className="w-3 h-3" />
+                                              <span>Use Live GPS</span>
+                                            </button>
+                                          </div>
                                         </div>
                                         <textarea
                                           rows={2}
                                           value={editAddress}
                                           onChange={(e) => setEditAddress(e.target.value)}
+                                          onBlur={() => setEditAddress(prev => deduplicateAddress(prev))}
                                           placeholder="Shop No., Market / Road, City, State, Pincode"
                                           className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                                         />
@@ -8405,15 +8424,12 @@ export default function MerchantDashboardPage() {
                                   </div>
 
                                   {/* PANEL 2: TIMINGS & OPERATING SCHEDULE (BRD FR-602) */}
-                                  <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
+                                  <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-4">
                                     <div className="flex items-center gap-2.5 border-b border-[#DCE9E3] pb-3">
-                                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
                                         <Clock className="w-4 h-4" />
                                       </div>
-                                      <div>
-                                        <h3 className="text-sm font-black text-[#283B3D]">Operating Hours & Schedule</h3>
-                                        <p className="text-[11px] text-[#283B3D]/60 font-semibold">Opening hours, weekly off day and rest periods</p>
-                                      </div>
+                                      <h3 className="text-sm font-black text-[#283B3D]">Operating Hours &amp; Schedule</h3>
                                     </div>
 
                                     <div className="space-y-4">
@@ -8462,47 +8478,77 @@ export default function MerchantDashboardPage() {
                                       {/* Weekly Off Day Selector */}
                                       <div className="space-y-1.5">
                                         <label className="block text-xs font-bold text-[#283B3D] uppercase tracking-wider">
-                                          Weekly Off Day (Closed Day)
+                                          Weekly Off Days
                                         </label>
-                                        <div className="grid grid-cols-4 sm:grid-cols-4 gap-1.5">
-                                          {['None', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day) => (
-                                            <button
-                                              key={day}
-                                              type="button"
-                                              onClick={() => setEditWeeklyOff(day)}
-                                              className={`py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${editWeeklyOff === day
-                                                ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                                                : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
-                                                }`}
-                                            >
-                                              {day === 'None' ? 'Open 7 Days' : day.slice(0, 3)}
-                                            </button>
-                                          ))}
-                                        </div>
+                                        {(() => {
+                                          const selectedOffDays = parseWeeklyOffDays(editWeeklyOff);
+                                          const isOpenAllDays = selectedOffDays.length === 0;
+                                          const allWeekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+                                          const toggleDay = (day) => {
+                                            if (day === 'None') {
+                                              setEditWeeklyOff('None');
+                                              return;
+                                            }
+                                            const exists = selectedOffDays.includes(day);
+                                            const nextDays = exists
+                                              ? selectedOffDays.filter(d => d !== day)
+                                              : allWeekDays.filter(d => d === day || selectedOffDays.includes(d));
+                                            setEditWeeklyOff(nextDays.length > 0 ? nextDays.join(', ') : 'None');
+                                          };
+
+                                          return (
+                                            <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+                                              <button
+                                                type="button"
+                                                onClick={() => toggleDay('None')}
+                                                className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-center border whitespace-nowrap ${isOpenAllDays
+                                                  ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                  : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                                                  }`}
+                                              >
+                                                Open 7 Days
+                                              </button>
+                                              {allWeekDays.map((day) => {
+                                                const isSelected = !isOpenAllDays && selectedOffDays.includes(day);
+                                                return (
+                                                  <button
+                                                    key={day}
+                                                    type="button"
+                                                    onClick={() => toggleDay(day)}
+                                                    className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer text-center border whitespace-nowrap ${isSelected
+                                                      ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                                                      : 'bg-[#F3F1E9]/60 hover:bg-[#DCE9E3] text-[#283B3D] border-[#DCE9E3]'
+                                                      }`}
+                                                  >
+                                                    {day.slice(0, 3)}
+                                                  </button>
+                                                );
+                                              })}
+                                            </div>
+                                          );
+                                        })()}
                                       </div>
 
                                       {/* Afternoon / Lunch Break Window */}
                                       <div className="space-y-1">
                                         <label className="block text-xs font-bold text-[#283B3D]">
-                                          Afternoon Break Window (Optional)
+                                          Afternoon Break Window
                                         </label>
                                         <input
                                           type="text"
                                           value={editLunchBreak}
                                           onChange={(e) => setEditLunchBreak(e.target.value)}
-                                          placeholder="e.g. 02:00 PM - 03:00 PM (or leave empty)"
+                                          placeholder="02:00 PM - 03:00 PM"
                                           className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                                         />
-                                        <span className="text-[10px] text-[#283B3D]/60 font-medium block">
-                                          Shown on customer pass so they know not to visit during lunch
-                                        </span>
                                       </div>
 
                                       {/* Summary Preview */}
-                                      <div className="p-3 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 font-semibold flex items-center justify-between">
+                                      <div className="p-3 rounded-2xl bg-amber-50/60 border border-amber-200 text-xs text-amber-900 font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                                         <span>Active Schedule:</span>
                                         <strong className="text-amber-800">
-                                          {editOpenTime} – {editCloseTime} ({editWeeklyOff === 'None' ? '7 Days' : `${editWeeklyOff} Off`})
+                                          {editOpenTime} – {editCloseTime} ({isShopWeeklyOffToday(editWeeklyOff).formattedSummary})
                                         </strong>
                                       </div>
 

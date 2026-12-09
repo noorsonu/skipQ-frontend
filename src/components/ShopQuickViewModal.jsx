@@ -11,6 +11,7 @@ import {
   Tag, Sparkles, Check, ChevronDown, ChevronUp, Search
 } from 'lucide-react';
 import { reviewApi } from '@/lib/api';
+import { deduplicateAddress, isShopWeeklyOffToday } from '@/lib/location';
 
 export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
   const [userRole, setUserRole] = useState('GUEST');
@@ -182,8 +183,9 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
 
   if (!isOpen || !shop) return null;
 
-  const isOpenNow = shop.status === 'OPEN';
-  const isBusy = shop.status === 'BUSY';
+  const weeklyOffInfo = isShopWeeklyOffToday(shop.weeklyOff);
+  const isOpenNow = !weeklyOffInfo.isOffToday && shop.status === 'OPEN';
+  const isBusy = !weeklyOffInfo.isOffToday && shop.status === 'BUSY';
   const reviewCount = reviewsList.length > 0 ? reviewsList.length : Number(shop.reviewCount || 0);
   const computedAvg = reviewsList.length > 0
     ? reviewsList.reduce((sum, r) => sum + (Number(r.stars) || 0), 0) / reviewsList.length
@@ -345,7 +347,7 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
               </span>
               <span className={`text-[11px] font-black uppercase px-3 py-1 rounded-full shadow-sm ${isOpenNow ? 'bg-emerald-600 text-white' : isBusy ? 'bg-amber-600 text-white' : 'bg-rose-600 text-white'
                 }`}>
-                {isOpenNow ? '● Open' : isBusy ? '● Heavy Crowd' : '● Closed'}
+                {isOpenNow ? '● Open' : isBusy ? '● Heavy Crowd' : weeklyOffInfo.isOffToday ? `● Weekly Off (${weeklyOffInfo.todayDayName})` : '● Closed'}
               </span>
             </div>
 

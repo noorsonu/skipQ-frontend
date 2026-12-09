@@ -57,6 +57,74 @@ export function getCurrentGpsPosition() {
   });
 }
 
+export function deduplicateAddress(rawAddress) {
+  if (!rawAddress || typeof rawAddress !== 'string') return '';
+  const parts = rawAddress
+    .split(',')
+    .map(p => p.trim())
+    .filter(Boolean);
+  const seen = new Set();
+  const unique = [];
+  for (const part of parts) {
+    const key = part.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(part);
+    }
+  }
+  return unique.join(', ');
+}
+
+const WEEKDAY_MAP = {
+  sun: 'Sunday',
+  sunday: 'Sunday',
+  mon: 'Monday',
+  monday: 'Monday',
+  tue: 'Tuesday',
+  tues: 'Tuesday',
+  tuesday: 'Tuesday',
+  wed: 'Wednesday',
+  wednesday: 'Wednesday',
+  thu: 'Thursday',
+  thur: 'Thursday',
+  thurs: 'Thursday',
+  thursday: 'Thursday',
+  fri: 'Friday',
+  friday: 'Friday',
+  sat: 'Saturday',
+  saturday: 'Saturday'
+};
+
+export function parseWeeklyOffDays(weeklyOff) {
+  if (!weeklyOff || typeof weeklyOff !== 'string') return [];
+  const trimmed = weeklyOff.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'open 7 days') {
+    return [];
+  }
+  const seen = new Set();
+  const days = [];
+  for (const raw of trimmed.split(',')) {
+    const norm = WEEKDAY_MAP[raw.trim().toLowerCase()];
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      days.push(norm);
+    }
+  }
+  return days;
+}
+
+export function isShopWeeklyOffToday(weeklyOff, date = new Date()) {
+  const offDaysList = parseWeeklyOffDays(weeklyOff);
+  const todayDayName = date.toLocaleDateString('en-US', { weekday: 'long' });
+  const isOffToday = offDaysList.includes(todayDayName);
+  return {
+    isOffToday,
+    todayDayName,
+    offDaysList,
+    formattedSummary: offDaysList.length > 0 ? `${offDaysList.map(d => d.slice(0, 3)).join(', ')} Off` : 'Open 7 Days'
+  };
+}
+
 function extractAddressParts(addr = {}, displayName = '') {
   const state = addr.state || addr.state_district || '';
   const city =
@@ -82,9 +150,11 @@ function extractAddressParts(addr = {}, displayName = '') {
     locality && locality !== addr.road ? locality : ''
   ].filter(Boolean);
 
-  const fullAddress =
+  const rawJoined =
     [...streetParts, city, state, pincode].filter(Boolean).join(', ') ||
     displayName;
+
+  const fullAddress = deduplicateAddress(rawJoined);
 
   return { state, city, pincode, locality, fullAddress };
 }

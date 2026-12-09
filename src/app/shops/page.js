@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { shopApi } from '@/lib/api';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { enforceCleanSlate } from '@/lib/storageSync';
-import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, fetchCityLocalities, isLocationFieldMatch, formatDistance } from '@/lib/location';
+import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, fetchCityLocalities, isLocationFieldMatch, formatDistance, deduplicateAddress, isShopWeeklyOffToday } from '@/lib/location';
 
 // Standard business categories with full aliases so home page & query params match perfectly
 const CATEGORIES = [
@@ -1128,7 +1128,7 @@ function ShopsDirectoryContent() {
                         </h3>
                         <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 font-medium">
                           <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span className="truncate">{shop.address || 'Verified Location'}</span>
+                          <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
                         </div>
                       </div>
 
@@ -1158,26 +1158,38 @@ function ShopsDirectoryContent() {
                       </div>
 
                       {/* Live Queue Radar Box */}
-                      <div className="p-3.5 bg-[#F8FAF9] rounded-2xl border border-[#DCE9E3] flex items-center justify-between text-xs">
-                        <div className="space-y-0.5">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Current Wait</span>
-                          <div className="flex items-center gap-1 font-black text-[#176B65] text-sm">
-                            <Clock className="w-3.5 h-3.5" />
-                            <span>
-                              {(shop.activeQueueCount ?? shop.queueLength ?? 0) === 0
-                                ? '0 Mins (No Wait)'
-                                : `~${shop.estimatedWaitMin ?? ((shop.activeQueueCount ?? shop.queueLength ?? 1) * (shop.avgWaitMin || shop.estimatedMinutesPerTurn || 12))} Mins`}
-                            </span>
-                          </div>
-                        </div>
+                      {(() => {
+                        const offInfo = isShopWeeklyOffToday(shop.weeklyOff);
+                        const isClosedNow = String(shop.status || '').toUpperCase() === 'CLOSED' || offInfo.isOffToday;
+                        return (
+                          <div className="p-3.5 bg-[#F8FAF9] rounded-2xl border border-[#DCE9E3] flex items-center justify-between text-xs">
+                            <div className="space-y-0.5">
+                              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                                {offInfo.isOffToday ? 'Weekly Off' : isClosedNow ? 'Status' : 'Current Wait'}
+                              </span>
+                              <div className={`flex items-center gap-1 font-black text-sm ${isClosedNow ? 'text-rose-600' : 'text-[#176B65]'}`}>
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>
+                                  {offInfo.isOffToday
+                                    ? `Closed (${offInfo.todayDayName})`
+                                    : isClosedNow
+                                      ? 'Closed Now'
+                                      : (shop.activeQueueCount ?? shop.queueLength ?? 0) === 0
+                                        ? '0 Mins (No Wait)'
+                                        : `~${shop.estimatedWaitMin ?? ((shop.activeQueueCount ?? shop.queueLength ?? 1) * (shop.avgWaitMin || shop.estimatedMinutesPerTurn || 12))} Mins`}
+                                </span>
+                              </div>
+                            </div>
 
-                        <div className="text-right space-y-0.5">
-                          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">In Line Now</span>
-                          <span className="font-token font-black text-sm text-[#283B3D]">
-                            {shop.activeQueueCount !== undefined ? shop.activeQueueCount : (shop.queueLength || 0)} People
-                          </span>
-                        </div>
-                      </div>
+                            <div className="text-right space-y-0.5">
+                              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">In Line Now</span>
+                              <span className="font-token font-black text-sm text-[#283B3D]">
+                                {shop.activeQueueCount !== undefined ? shop.activeQueueCount : (shop.queueLength || 0)} People
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Action Button */}
@@ -1334,7 +1346,7 @@ function ShopsDirectoryContent() {
                             </h3>
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 font-medium">
                               <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span className="truncate">{shop.address || 'Verified Location'}</span>
+                              <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
                             </div>
                           </div>
 
@@ -1356,23 +1368,35 @@ function ShopsDirectoryContent() {
                             </div>
                           </div>
 
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <div>
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Est. Wait</span>
-                              <span className="font-bold text-[#176B65]">
-                                {(shop.activeQueueCount ?? shop.queueLength ?? 0) === 0
-                                  ? '0 Mins (No Wait)'
-                                  : `~${shop.estimatedWaitMin ?? ((shop.activeQueueCount ?? shop.queueLength ?? 1) * (shop.avgWaitMin ?? shop.avgWaitMinutes ?? shop.defaultServiceMin ?? 12))} Mins`}
-                              </span>
-                            </div>
+                          {(() => {
+                            const offInfo = isShopWeeklyOffToday(shop.weeklyOff);
+                            const isClosedNow = String(shop.status || '').toUpperCase() === 'CLOSED' || offInfo.isOffToday;
+                            return (
+                              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                                <div>
+                                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                                    {offInfo.isOffToday ? 'Weekly Off' : isClosedNow ? 'Status' : 'Est. Wait'}
+                                  </span>
+                                  <span className={`font-bold ${isClosedNow ? 'text-rose-600' : 'text-[#176B65]'}`}>
+                                    {offInfo.isOffToday
+                                      ? `Closed (${offInfo.todayDayName})`
+                                      : isClosedNow
+                                        ? 'Closed Now'
+                                        : (shop.activeQueueCount ?? shop.queueLength ?? 0) === 0
+                                          ? '0 Mins (No Wait)'
+                                          : `~${shop.estimatedWaitMin ?? ((shop.activeQueueCount ?? shop.queueLength ?? 1) * (shop.avgWaitMin ?? shop.avgWaitMinutes ?? shop.defaultServiceMin ?? 12))} Mins`}
+                                  </span>
+                                </div>
 
-                            <div className="text-right space-y-0.5">
-                              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">In Line Now</span>
-                              <span className="font-token font-black text-sm text-[#283B3D]">
-                                {shop.activeQueueCount !== undefined ? shop.activeQueueCount : (shop.queueLength || 0)} People
-                              </span>
-                            </div>
-                          </div>
+                                <div className="text-right space-y-0.5">
+                                  <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">In Line Now</span>
+                                  <span className="font-token font-black text-sm text-[#283B3D]">
+                                    {shop.activeQueueCount !== undefined ? shop.activeQueueCount : (shop.queueLength || 0)} People
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         <div className="mt-5 pt-3 border-t border-[#DCE9E3]/70">

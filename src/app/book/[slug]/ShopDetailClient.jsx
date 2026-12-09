@@ -16,6 +16,7 @@ import { shareTokenPass } from '@/lib/shareToken';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
+import { deduplicateAddress, isShopWeeklyOffToday } from '@/lib/location';
 
 const resolveShopImage = (shop) => {
   if (shop?.imageUrl) return shop.imageUrl;
@@ -938,10 +939,17 @@ export default function ShopDetailClient() {
 
   const rawShopStatus = String(shop?.status || 'OPEN').toUpperCase();
   const rawSessionStatus = String(shop?.sessionStatus || '').toUpperCase();
-  const isShopClosed = rawShopStatus === 'CLOSED';
+  const weeklyOffInfo = isShopWeeklyOffToday(shop?.weeklyOff);
+  const isShopClosed = rawShopStatus === 'CLOSED' || weeklyOffInfo.isOffToday;
   const isShopBreak = !isShopClosed && (rawShopStatus === 'PAUSED' || rawShopStatus === 'BREAK' || rawSessionStatus === 'PAUSED');
   const isAcceptingTokens = !isShopClosed && !isShopBreak && (rawShopStatus === 'OPEN' || rawShopStatus === 'BUSY' || shop?.acceptingTokens !== false);
-  const displayStatusLabel = isShopClosed ? 'CLOSED' : isShopBreak ? 'BREAK' : (rawShopStatus || 'OPEN');
+  const displayStatusLabel = weeklyOffInfo.isOffToday
+    ? `OFF (${weeklyOffInfo.todayDayName.slice(0, 3).toUpperCase()})`
+    : isShopClosed
+      ? 'CLOSED'
+      : isShopBreak
+        ? 'BREAK'
+        : (rawShopStatus || 'OPEN');
   const statusBadgeClass = isShopClosed
     ? 'bg-rose-600 text-white'
     : isShopBreak
