@@ -65,16 +65,19 @@ export default function SmartAddressPicker({
         if (cleanDigits.length === 6 && q === cleanDigits) {
           const info = await lookupIndianPincode(cleanDigits);
           if (info) {
-            const list = (info.postOffices || [info.locality]).filter(Boolean).slice(0, 6).map((po, i) => ({
+            const rawNames = (Array.isArray(info.localities) && info.localities.length > 0)
+              ? info.localities
+              : (info.postOffices || []).map(po => typeof po === 'string' ? po : po?.locality);
+            const list = rawNames.filter(Boolean).slice(0, 6).map((poName, i) => ({
               id: `pin-${cleanDigits}-${i}`,
-              locality: po,
+              locality: poName,
               city: info.city,
               state: info.state,
               pincode: cleanDigits,
               lat: info.coords?.lat || null,
               lng: info.coords?.lng || null,
-              fullAddress: deduplicateAddress([po, info.city, info.state, cleanDigits].filter(Boolean).join(', ')),
-              displayName: `${po}, ${info.city}, ${info.state} - ${cleanDigits}`
+              fullAddress: deduplicateAddress([poName, info.city, info.state, cleanDigits].filter(Boolean).join(', ')),
+              displayName: `${poName}, ${info.city}, ${info.state} - ${cleanDigits}`
             }));
             setSuggestions(list);
             setSearching(false);
@@ -119,14 +122,18 @@ export default function SmartAddressPicker({
         }
 
         setResolvedPinInfo(info);
-        if (Array.isArray(info.postOffices) && info.postOffices.length > 0) {
-          setLocalityChips(info.postOffices.slice(0, 8));
+        const rawLocalities = Array.isArray(info.localities) && info.localities.length > 0
+          ? info.localities
+          : (info.postOffices || []).map(po => typeof po === 'string' ? po : po?.locality);
+        const cleanChips = [...new Set(rawLocalities.filter(Boolean))].slice(0, 8);
+        if (cleanChips.length > 0) {
+          setLocalityChips(cleanChips);
         }
 
         const patch = {};
         if (!cityVal?.trim() && info.city) patch.city = info.city;
         if (!stateVal?.trim() && info.state) patch.state = info.state;
-        if (!localityVal?.trim() && info.locality) patch.locality = info.locality;
+        if (!localityVal?.trim() && (cleanChips[0] || info.locality)) patch.locality = cleanChips[0] || info.locality;
         if (info.coords?.lat && info.coords?.lng && !latVal) {
           patch.lat = info.coords.lat;
           patch.lng = info.coords.lng;
@@ -160,7 +167,8 @@ export default function SmartAddressPicker({
       try {
         const locs = await fetchCityLocalities(c, stateVal);
         if (Array.isArray(locs) && locs.length > 0) {
-          setLocalityChips(locs.slice(0, 8));
+          const cleanChips = [...new Set(locs.map(l => typeof l === 'string' ? l : l?.locality).filter(Boolean))].slice(0, 8);
+          setLocalityChips(cleanChips);
         }
       } catch (e) { }
     }, 450);
