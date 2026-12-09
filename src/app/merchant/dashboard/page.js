@@ -14180,39 +14180,31 @@ export default function MerchantDashboardPage() {
                           </AnimatePresence>
 
                           {/* ========================================================= */}
-                          {/* MODAL 19: CUSTOMER REVIEW & FEEDBACK DETAILS MODAL         */}
+                          {/* FULL-PAGE CUSTOMER REVIEW & FEEDBACK DETAILS VIEW          */}
                           {/* ========================================================= */}
                           <AnimatePresence>
                             {customerReviewModalOpen && selectedCustomerForReview && (
-                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-                                <motion.div
-                                  initial={{ opacity: 0 }}
-                                  animate={{ opacity: 1 }}
-                                  exit={{ opacity: 0 }}
-                                  onClick={() => setCustomerReviewModalOpen(false)}
-                                  className="fixed inset-0"
-                                />
-
-                                <motion.div
-                                  initial={{ scale: 0.95, opacity: 0, y: 10 }}
-                                  animate={{ scale: 1, opacity: 1, y: 0 }}
-                                  exit={{ scale: 0.95, opacity: 0, y: 10 }}
-                                  className="relative w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-[#DCE9E3] space-y-5 z-10 max-h-[90vh] overflow-y-auto"
-                                >
-                                  {/* Modal Header */}
-                                  <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
-                                    <div className="flex items-center gap-3">
-                                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                              <motion.div
+                                initial={{ opacity: 0, y: 16 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 16 }}
+                                className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                              >
+                                {/* Sticky Full-Page Header */}
+                                <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 lg:px-8 py-4 shadow-2xs">
+                                  <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-[#176B65] to-[#283B3D] text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-sm shrink-0">
                                         {selectedCustomerForReview.customerName?.charAt(0) || 'C'}
                                       </div>
-                                      <div>
-                                        <h3 className="font-black text-lg text-[#283B3D] flex items-center gap-2">
-                                          <span>{selectedCustomerForReview.customerName}</span>
+                                      <div className="min-w-0">
+                                        <h3 className="font-black text-base sm:text-lg text-[#283B3D] flex items-center gap-2 flex-wrap">
+                                          <span className="truncate">{selectedCustomerForReview.customerName}</span>
                                           <span className="text-xs font-mono font-bold bg-[#F3F1E9] text-[#176B65] px-2 py-0.5 rounded-md border border-[#DCE9E3]">
                                             {selectedCustomerForReview.tokenNumber || selectedCustomerForReview.displayToken}
                                           </span>
                                         </h3>
-                                        <p className="text-xs text-slate-500 font-medium">
+                                        <p className="text-xs text-slate-500 font-medium truncate">
                                           {selectedCustomerForReview.customerPhone && selectedCustomerForReview.customerPhone !== 'Offline'
                                             ? (selectedCustomerForReview.customerPhone.startsWith('+') ? selectedCustomerForReview.customerPhone : `+91 ${selectedCustomerForReview.customerPhone}`)
                                             : 'Walk-in / In-Store Customer'}
@@ -14222,11 +14214,16 @@ export default function MerchantDashboardPage() {
                                     <button
                                       type="button"
                                       onClick={() => setCustomerReviewModalOpen(false)}
-                                      className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+                                      className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                      aria-label="Close"
                                     >
                                       <X className="w-4 h-4" />
                                     </button>
                                   </div>
+                                </div>
+
+                                <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
+                                  <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-5">
 
                                   {/* Service & Visit Info Summary */}
                                   <div className="grid grid-cols-3 gap-2 bg-[#F3F1E9]/70 p-3.5 rounded-2xl border border-[#DCE9E3] text-center text-xs">
@@ -14405,17 +14402,9 @@ export default function MerchantDashboardPage() {
                                     }
                                   })()}
 
-                                  <div className="pt-2 border-t border-[#DCE9E3] flex justify-end">
-                                    <button
-                                      type="button"
-                                      onClick={() => setCustomerReviewModalOpen(false)}
-                                      className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
-                                    >
-                                      Close
-                                    </button>
                                   </div>
-                                </motion.div>
-                              </div>
+                                </div>
+                              </motion.div>
                             )}
                           </AnimatePresence>
 

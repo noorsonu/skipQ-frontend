@@ -146,6 +146,7 @@ export default function ShopDetailClient() {
   const [newReviewComment, setNewReviewComment] = useState('');
   const [newReviewTags, setNewReviewTags] = useState(['ON_TIME', 'BEHAVIOUR']);
   const [newReviewSubmitting, setNewReviewSubmitting] = useState(false);
+  const [photoFitMode, setPhotoFitMode] = useState('CONTAIN'); // 'CONTAIN' | 'COVER'
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1448,11 +1449,24 @@ export default function ShopDetailClient() {
               return (
                 <div className="h-44 w-full relative overflow-hidden bg-gradient-to-br from-[#DCE9E3] via-[#F3F1E9] to-[#DCE9E3]">
                   {coverPhoto ? (
-                    <img
-                      src={coverPhoto}
-                      alt={shop.name}
-                      className="w-full h-full object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotoFitMode('CONTAIN');
+                        setPreviewPhoto({ url: coverPhoto, caption: shop.name || 'Shop Profile Photo' });
+                      }}
+                      className="w-full h-full block cursor-pointer group/cover relative focus:outline-none"
+                      title="Tap to view profile photo"
+                    >
+                      <img
+                        src={coverPhoto}
+                        alt={shop.name}
+                        className="w-full h-full object-cover group-hover/cover:scale-105 transition-transform duration-300"
+                      />
+                      <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-xs text-white text-[10px] font-bold">
+                        Tap to view
+                      </span>
+                    </button>
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#176B65]/70">
                       <div className="w-12 h-12 rounded-2xl bg-white/80 border border-[#DCE9E3] flex items-center justify-center shadow-2xs">
@@ -2623,36 +2637,40 @@ export default function ShopDetailClient() {
         )}
       </AnimatePresence>
 
-      {/* Interactive Write Review & Comment Modal (Direct Customer & Guest Feedback) */}
+      {/* Full-Page Write Review & Comment View (Direct Customer & Guest Feedback) */}
       <AnimatePresence>
         {writeReviewModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-[#DCE9E3] space-y-5"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center font-bold">
-                    <Star className="w-5 h-5 fill-[#176B65]" />
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed inset-0 z-50 bg-[#FAF8F5] overflow-y-auto"
+          >
+            {/* Sticky Full-Page Header */}
+            <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 py-3.5">
+              <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center shrink-0">
+                    <Star className="w-4 h-4 fill-[#176B65]" />
                   </div>
-                  <div>
-                    <h3 className="font-black text-base text-[#283B3D]">Write Review / Comment</h3>
-                    <p className="text-[11px] text-slate-500 font-medium">For {shop?.name || 'this shop'}</p>
+                  <div className="min-w-0">
+                    <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">Write Review / Comment</h3>
+                    <p className="text-[11px] text-slate-500 font-medium truncate">For {shop?.name || 'this shop'}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setWriteReviewModalOpen(false)}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0 font-bold"
+                  aria-label="Close"
                 >
                   ✕
                 </button>
               </div>
+            </div>
 
-              <form onSubmit={handleSubmitDirectReview} className="space-y-4">
+            <div className="max-w-xl mx-auto p-4 sm:p-6">
+              <form onSubmit={handleSubmitDirectReview} className="bg-white rounded-3xl p-5 sm:p-7 border border-[#DCE9E3] shadow-xs space-y-5">
                 {/* 1-5 Star Rating Picker */}
                 <div className="text-center space-y-1 py-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase">Rate your Experience</span>
@@ -2714,7 +2732,7 @@ export default function ShopDetailClient() {
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-[#283B3D] block">Your Comment / Feedback</label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={newReviewComment}
                     onChange={(e) => setNewReviewComment(e.target.value)}
                     placeholder="How was the service and wait time? Share your feedback..."
@@ -2740,32 +2758,51 @@ export default function ShopDetailClient() {
                   </button>
                 </div>
               </form>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Full-Screen Shop Photo Preview Modal */}
+      {/* True Full-Screen Shop Photo Viewer with Fit / Full Fill Option */}
       {previewPhoto && (
         <div
-          onClick={() => setPreviewPhoto(null)}
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md cursor-pointer"
+          className="fixed inset-0 z-[70] bg-black w-screen h-screen flex flex-col"
         >
-          <div className="max-w-2xl w-full space-y-3" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between text-white">
-              <span className="text-sm font-bold">{previewPhoto.caption || 'Shop Photo'}</span>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 bg-black/75 backdrop-blur-md border-b border-white/10 text-white shrink-0">
+            <span className="text-xs sm:text-sm font-bold truncate">
+              {previewPhoto.caption && !/^\d+$/.test(String(previewPhoto.caption).trim())
+                ? previewPhoto.caption
+                : (shop?.name || 'Shop Photo')}
+            </span>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPhotoFitMode(prev => prev === 'CONTAIN' ? 'COVER' : 'CONTAIN')}
+                className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer transition-colors"
+              >
+                {photoFitMode === 'CONTAIN' ? 'Full Screen Fill' : 'Fit Screen'}
+              </button>
               <button
                 type="button"
                 onClick={() => setPreviewPhoto(null)}
-                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center cursor-pointer text-white"
+                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/35 flex items-center justify-center cursor-pointer text-white font-bold"
+                aria-label="Close"
               >
                 ✕
               </button>
             </div>
+          </div>
+
+          <div
+            onClick={() => setPreviewPhoto(null)}
+            className="flex-1 w-full h-full overflow-hidden flex items-center justify-center cursor-pointer"
+          >
             <img
               src={previewPhoto.url || previewPhoto.dataUrl}
               alt="Full preview"
-              className="w-full max-h-[75vh] object-contain rounded-2xl border border-white/20"
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full h-full ${photoFitMode === 'COVER' ? 'object-cover' : 'object-contain'}`}
             />
           </div>
         </div>
