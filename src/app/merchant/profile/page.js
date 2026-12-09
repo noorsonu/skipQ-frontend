@@ -28,11 +28,13 @@ import {
   Send,
   Smartphone,
   Navigation,
-  ExternalLink
+  ExternalLink,
+  Camera
 } from 'lucide-react';
 import { shopApi } from '@/lib/api';
 import { enforceCleanSlate } from '@/lib/storageSync';
 import { INDIAN_STATES, getCurrentGpsPosition, reverseGeocode, searchLocations, lookupIndianPincode, isLocationFieldMatch, validatePincodeWithAddress, deduplicateAddress } from '@/lib/location';
+import ShopPhotosUploader from '@/components/ShopPhotosUploader';
 
 export default function MerchantProfilePage() {
   const router = useRouter();
@@ -62,6 +64,8 @@ export default function MerchantProfilePage() {
   const [tokenCap, setTokenCap] = useState(100);
   const [activeCounters, setActiveCounters] = useState(1);
   const [avgWaitTime, setAvgWaitTime] = useState(12);
+  const [shopPhotos, setShopPhotos] = useState([]);
+  const [photosUploading, setPhotosUploading] = useState(false);
 
   // Phone Change Modal State (OTP sent to registered Email)
   const [phoneModalOpen, setPhoneModalOpen] = useState(false);
@@ -142,6 +146,19 @@ export default function MerchantProfilePage() {
     setActiveCounters(initialCounters);
     setAvgWaitTime(initialPace);
 
+    // Load saved shop photos from localStorage / activeShop
+    try {
+      const slugKey = `ak_shop_photos_${(activeShop?.slug || 'shop').toLowerCase()}`;
+      const savedPhotosStr = localStorage.getItem(slugKey);
+      if (savedPhotosStr) {
+        const parsed = JSON.parse(savedPhotosStr);
+        if (Array.isArray(parsed)) setShopPhotos(parsed);
+      } else if (activeShop?.photosJson) {
+        const parsed = typeof activeShop.photosJson === 'string' ? JSON.parse(activeShop.photosJson) : activeShop.photosJson;
+        if (Array.isArray(parsed)) setShopPhotos(parsed);
+      }
+    } catch (e) {}
+
     // Fetch fresh details from backend
     const phoneToFetch = activeShop?.phone || storedPhone;
     if (phoneToFetch) {
@@ -167,6 +184,15 @@ export default function MerchantProfilePage() {
             if (matched.state) setShopState(matched.state);
             const pinMatch = String(matched.pincode || matched.address || '').match(/\b\d{6}\b/);
             if (pinMatch) setShopPincode(pinMatch[0]);
+            if (matched.photosJson) {
+              try {
+                const parsedPhotos = typeof matched.photosJson === 'string' ? JSON.parse(matched.photosJson) : matched.photosJson;
+                if (Array.isArray(parsedPhotos) && parsedPhotos.length > 0) {
+                  setShopPhotos(parsedPhotos);
+                  localStorage.setItem(`ak_shop_photos_${(matched.slug || 'shop').toLowerCase()}`, JSON.stringify(parsedPhotos));
+                }
+              } catch (e) {}
+            }
           }
         })
         .catch(() => {})
@@ -226,7 +252,34 @@ export default function MerchantProfilePage() {
         if (!cancelled) setPinLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    const handleProfilePhotosChange = async (next, meta = {}) => {
+    setPhotosUploading(true);
+    try {
+      setShopPhotos(next);
+      if (shop) {
+        try {
+          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
+          localStorage.setItem(slugKey, JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {}
+        if (shop.id && String(shop.id).includes('-')) {
+          await shopApi.updatePhotos(shop.id, next).catch(() => {});
+        }
+      }
+      if (meta.action === 'PROFILE_UPDATED') {
+        setSaveSuccessMsg('Shop Profile Photo updated!');
+      } else if (meta.action === 'WORK_ADDED') {
+        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
+      } else if (meta.action === 'REMOVED') {
+        setSaveSuccessMsg('Photo removed.');
+      }
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } finally {
+      setPhotosUploading(false);
+    }
+  };
+
+  return () => { cancelled = true; };
   }, [shopPincode, shopCity, isEditing]);
 
   // Auto-fill State when City is typed (when editing)
@@ -242,7 +295,34 @@ export default function MerchantProfilePage() {
         }
       } catch (e) { }
     }, 450);
-    return () => clearTimeout(timer);
+    const handleProfilePhotosChange = async (next, meta = {}) => {
+    setPhotosUploading(true);
+    try {
+      setShopPhotos(next);
+      if (shop) {
+        try {
+          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
+          localStorage.setItem(slugKey, JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {}
+        if (shop.id && String(shop.id).includes('-')) {
+          await shopApi.updatePhotos(shop.id, next).catch(() => {});
+        }
+      }
+      if (meta.action === 'PROFILE_UPDATED') {
+        setSaveSuccessMsg('Shop Profile Photo updated!');
+      } else if (meta.action === 'WORK_ADDED') {
+        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
+      } else if (meta.action === 'REMOVED') {
+        setSaveSuccessMsg('Photo removed.');
+      }
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } finally {
+      setPhotosUploading(false);
+    }
+  };
+
+  return () => clearTimeout(timer);
   }, [shopCity, shopPincode, isEditing]);
 
   // Real-time Maps matching suggestions when editing address
@@ -270,7 +350,34 @@ export default function MerchantProfilePage() {
         if (!cancelled) setMapSuggestions([]);
       }
     }, 300);
-    return () => {
+    const handleProfilePhotosChange = async (next, meta = {}) => {
+    setPhotosUploading(true);
+    try {
+      setShopPhotos(next);
+      if (shop) {
+        try {
+          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
+          localStorage.setItem(slugKey, JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {}
+        if (shop.id && String(shop.id).includes('-')) {
+          await shopApi.updatePhotos(shop.id, next).catch(() => {});
+        }
+      }
+      if (meta.action === 'PROFILE_UPDATED') {
+        setSaveSuccessMsg('Shop Profile Photo updated!');
+      } else if (meta.action === 'WORK_ADDED') {
+        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
+      } else if (meta.action === 'REMOVED') {
+        setSaveSuccessMsg('Photo removed.');
+      }
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } finally {
+      setPhotosUploading(false);
+    }
+  };
+
+  return () => {
       cancelled = true;
       clearTimeout(timer);
     };
@@ -521,7 +628,34 @@ export default function MerchantProfilePage() {
   };
 
   if (loading) {
-    return (
+    const handleProfilePhotosChange = async (next, meta = {}) => {
+    setPhotosUploading(true);
+    try {
+      setShopPhotos(next);
+      if (shop) {
+        try {
+          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
+          localStorage.setItem(slugKey, JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {}
+        if (shop.id && String(shop.id).includes('-')) {
+          await shopApi.updatePhotos(shop.id, next).catch(() => {});
+        }
+      }
+      if (meta.action === 'PROFILE_UPDATED') {
+        setSaveSuccessMsg('Shop Profile Photo updated!');
+      } else if (meta.action === 'WORK_ADDED') {
+        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
+      } else if (meta.action === 'REMOVED') {
+        setSaveSuccessMsg('Photo removed.');
+      }
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } finally {
+      setPhotosUploading(false);
+    }
+  };
+
+  return (
       <div className="min-h-screen bg-[#F3F1E9] flex items-center justify-center py-20 px-4">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-3 border-[#176B65] border-t-transparent rounded-full animate-spin mx-auto" />
@@ -532,7 +666,34 @@ export default function MerchantProfilePage() {
   }
 
   if (!shop && !ownerPhone) {
-    return (
+    const handleProfilePhotosChange = async (next, meta = {}) => {
+    setPhotosUploading(true);
+    try {
+      setShopPhotos(next);
+      if (shop) {
+        try {
+          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
+          localStorage.setItem(slugKey, JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {}
+        if (shop.id && String(shop.id).includes('-')) {
+          await shopApi.updatePhotos(shop.id, next).catch(() => {});
+        }
+      }
+      if (meta.action === 'PROFILE_UPDATED') {
+        setSaveSuccessMsg('Shop Profile Photo updated!');
+      } else if (meta.action === 'WORK_ADDED') {
+        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
+      } else if (meta.action === 'REMOVED') {
+        setSaveSuccessMsg('Photo removed.');
+      }
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } finally {
+      setPhotosUploading(false);
+    }
+  };
+
+  return (
       <div className="min-h-screen bg-[#F3F1E9] flex items-center justify-center py-20 px-4">
         <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#DCE9E3] shadow-lg text-center space-y-5">
           <div className="w-16 h-16 rounded-3xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
@@ -558,13 +719,40 @@ export default function MerchantProfilePage() {
     );
   }
 
+  const handleProfilePhotosChange = async (next, meta = {}) => {
+    setPhotosUploading(true);
+    try {
+      setShopPhotos(next);
+      if (shop) {
+        try {
+          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
+          localStorage.setItem(slugKey, JSON.stringify(next));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {}
+        if (shop.id && String(shop.id).includes('-')) {
+          await shopApi.updatePhotos(shop.id, next).catch(() => {});
+        }
+      }
+      if (meta.action === 'PROFILE_UPDATED') {
+        setSaveSuccessMsg('Shop Profile Photo updated!');
+      } else if (meta.action === 'WORK_ADDED') {
+        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
+      } else if (meta.action === 'REMOVED') {
+        setSaveSuccessMsg('Photo removed.');
+      }
+      setTimeout(() => setSaveSuccessMsg(''), 4000);
+    } finally {
+      setPhotosUploading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F3F1E9] pb-24 pt-4 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-5">
 
-        {/* Clean Sleek Header Bar */}
-        <div className="flex items-center justify-between py-2">
-          <div className="flex items-center gap-3">
+        {/* Clean Sleek Responsive Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 py-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/merchant/dashboard"
               className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#176B65]/20 text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0"
@@ -572,31 +760,26 @@ export default function MerchantProfilePage() {
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <div>
-              <h1 className="text-lg sm:text-xl font-black text-[#283B3D] tracking-tight">
-                Store & Owner Profile
-              </h1>
-              <p className="text-[11px] text-[#283B3D]/60 font-medium">
-                Manage and update your registered store credentials
-              </p>
-            </div>
+            <h1 className="text-base sm:text-xl font-black text-[#283B3D] tracking-tight truncate">
+              Store &amp; Owner Profile
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             {isEditing ? (
               <button
                 type="button"
                 onClick={handleSaveProfile}
-                className="py-2 px-3.5 rounded-xl bg-[#176B65] text-white hover:bg-[#135954] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98"
+                className="py-2 px-3 rounded-xl bg-[#176B65] text-white hover:bg-[#135954] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5 text-[#F2A15A]" />
-                <span>Save Changes</span>
+                <span>Save</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="py-2 px-3.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#176B65]/30 text-[#176B65] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98"
+                className="py-2 px-3 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#176B65]/30 text-[#176B65] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 whitespace-nowrap"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
@@ -605,7 +788,8 @@ export default function MerchantProfilePage() {
 
             <Link
               href="/merchant/dashboard"
-              className="py-2 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#283B3D] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+              className="py-2 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#283B3D] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer whitespace-nowrap"
+              title="Dashboard"
             >
               <Store className="w-3.5 h-3.5 text-[#176B65]" />
               <span className="hidden sm:inline">Dashboard</span>
@@ -636,24 +820,16 @@ export default function MerchantProfilePage() {
         )}
 
         {/* Section 1: Shopkeeper / Owner Details */}
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center font-black">
-                <User className="w-5 h-5" />
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#DCE9E3] text-[#176B65] flex items-center justify-center font-black shrink-0">
+                <User className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <h2 className="text-sm sm:text-base font-black text-[#283B3D]">
-                  Shopkeeper / Owner Details
-                </h2>
-                <p className="text-[11px] text-[#283B3D]/60 font-medium">
-                  Primary account holder credentials
-                </p>
-              </div>
+              <h2 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
+                Shopkeeper / Owner Details
+              </h2>
             </div>
-            <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3]/60 px-2.5 py-0.5 rounded-lg">
-              Owner Console
-            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -741,25 +917,20 @@ export default function MerchantProfilePage() {
         </div>
 
         {/* Section 2: Store / Business Details (Editable) */}
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-[#176B65] flex items-center justify-center font-black">
-                <Store className="w-5 h-5" />
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-[#176B65] flex items-center justify-center font-black shrink-0">
+                <Store className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <h2 className="text-sm sm:text-base font-black text-[#283B3D]">
-                  Store & Counter Details
-                </h2>
-                <p className="text-[11px] text-[#283B3D]/60 font-medium">
-                  Public store information & counter configurations
-                </p>
-              </div>
+              <h2 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
+                Store &amp; Counter Details
+              </h2>
             </div>
 
             {isEditing && (
-              <span className="text-[10px] font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-md border border-amber-300">
-                Editing Mode Active
+              <span className="text-[10px] font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-md border border-amber-300 shrink-0">
+                Editing
               </span>
             )}
           </div>
@@ -1042,6 +1213,30 @@ export default function MerchantProfilePage() {
               )}
             </div>
           </div>
+        </div>
+
+        {/* Section 3: Shop Profile & Showcase Photos (Camera & Gallery) */}
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0">
+                <Camera className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <h2 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
+                Shop Photos &amp; Gallery
+              </h2>
+            </div>
+            <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+              {shopPhotos.length} Uploaded
+            </span>
+          </div>
+
+          <ShopPhotosUploader
+            photos={shopPhotos}
+            onChangePhotos={handleProfilePhotosChange}
+            maxWorkPhotos={5}
+            externalUploading={photosUploading}
+          />
         </div>
 
       </div>
