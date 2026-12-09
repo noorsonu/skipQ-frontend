@@ -628,34 +628,7 @@ export default function MerchantProfilePage() {
   };
 
   if (loading) {
-    const handleProfilePhotosChange = async (next, meta = {}) => {
-    setPhotosUploading(true);
-    try {
-      setShopPhotos(next);
-      if (shop) {
-        try {
-          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
-          localStorage.setItem(slugKey, JSON.stringify(next));
-          window.dispatchEvent(new Event('storage'));
-        } catch (e) {}
-        if (shop.id && String(shop.id).includes('-')) {
-          await shopApi.updatePhotos(shop.id, next).catch(() => {});
-        }
-      }
-      if (meta.action === 'PROFILE_UPDATED') {
-        setSaveSuccessMsg('Shop Profile Photo updated!');
-      } else if (meta.action === 'WORK_ADDED') {
-        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
-      } else if (meta.action === 'REMOVED') {
-        setSaveSuccessMsg('Photo removed.');
-      }
-      setTimeout(() => setSaveSuccessMsg(''), 4000);
-    } finally {
-      setPhotosUploading(false);
-    }
-  };
-
-  return (
+    return (
       <div className="min-h-screen bg-[#F3F1E9] flex items-center justify-center py-20 px-4">
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-3 border-[#176B65] border-t-transparent rounded-full animate-spin mx-auto" />
@@ -666,34 +639,7 @@ export default function MerchantProfilePage() {
   }
 
   if (!shop && !ownerPhone) {
-    const handleProfilePhotosChange = async (next, meta = {}) => {
-    setPhotosUploading(true);
-    try {
-      setShopPhotos(next);
-      if (shop) {
-        try {
-          const slugKey = `ak_shop_photos_${(shop.slug || 'shop').toLowerCase()}`;
-          localStorage.setItem(slugKey, JSON.stringify(next));
-          window.dispatchEvent(new Event('storage'));
-        } catch (e) {}
-        if (shop.id && String(shop.id).includes('-')) {
-          await shopApi.updatePhotos(shop.id, next).catch(() => {});
-        }
-      }
-      if (meta.action === 'PROFILE_UPDATED') {
-        setSaveSuccessMsg('Shop Profile Photo updated!');
-      } else if (meta.action === 'WORK_ADDED') {
-        setSaveSuccessMsg(`${meta.addedCount || 1} Shop Photo(s) uploaded!`);
-      } else if (meta.action === 'REMOVED') {
-        setSaveSuccessMsg('Photo removed.');
-      }
-      setTimeout(() => setSaveSuccessMsg(''), 4000);
-    } finally {
-      setPhotosUploading(false);
-    }
-  };
-
-  return (
+    return (
       <div className="min-h-screen bg-[#F3F1E9] flex items-center justify-center py-20 px-4">
         <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#DCE9E3] shadow-lg text-center space-y-5">
           <div className="w-16 h-16 rounded-3xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
@@ -750,27 +696,22 @@ export default function MerchantProfilePage() {
     <div className="min-h-screen bg-[#F3F1E9] pb-24 pt-4 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-5">
 
-        {/* Clean Sleek Responsive Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 py-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link
-              href="/merchant/dashboard"
-              className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#176B65]/20 text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0"
-              title="Back to Dashboard"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <h1 className="text-base sm:text-xl font-black text-[#283B3D] tracking-tight truncate">
-              Store &amp; Owner Profile
-            </h1>
-          </div>
+        {/* Clean Single-Row Responsive Action Bar */}
+        <div className="flex items-center justify-between gap-2 py-1">
+          <Link
+            href="/merchant/dashboard"
+            className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#176B65]/20 text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0"
+            title="Back to Dashboard"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
 
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="flex items-center gap-2 shrink-0">
             {isEditing ? (
               <button
                 type="button"
                 onClick={handleSaveProfile}
-                className="py-2 px-3 rounded-xl bg-[#176B65] text-white hover:bg-[#135954] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 whitespace-nowrap"
+                className="py-2 px-3.5 rounded-xl bg-[#176B65] text-white hover:bg-[#135954] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5 text-[#F2A15A]" />
                 <span>Save</span>
@@ -779,21 +720,12 @@ export default function MerchantProfilePage() {
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="py-2 px-3 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#176B65]/30 text-[#176B65] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 whitespace-nowrap"
+                className="py-2 px-3.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 border border-[#176B65]/30 text-[#176B65] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-98 whitespace-nowrap"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
               </button>
             )}
-
-            <Link
-              href="/merchant/dashboard"
-              className="py-2 px-2.5 sm:px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[#283B3D] text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer whitespace-nowrap"
-              title="Dashboard"
-            >
-              <Store className="w-3.5 h-3.5 text-[#176B65]" />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
 
             <button
               type="button"
@@ -853,8 +785,8 @@ export default function MerchantProfilePage() {
             </div>
 
             {/* Mobile Number (Protected: Change requires OTP to registered Email) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                 <div className="flex items-center gap-1.5">
                   <Phone className="w-3 h-3 text-emerald-600" />
                   <span>Mobile Number</span>
@@ -881,8 +813,8 @@ export default function MerchantProfilePage() {
             </div>
 
             {/* Email Address (Protected: Change requires OTP to registered Phone) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1 sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 sm:col-span-2 lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                 <div className="flex items-center gap-1.5">
                   <Mail className="w-3 h-3 text-blue-600" />
                   <span>Email Address</span>
