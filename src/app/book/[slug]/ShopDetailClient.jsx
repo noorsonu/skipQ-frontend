@@ -105,6 +105,8 @@ export default function ShopDetailClient() {
   const [booking, setBooking] = useState(false);
   const [bookedToken, setBookedToken] = useState(null);
   const [showTokenServices, setShowTokenServices] = useState(false);
+  const [activeTokenMemberIdx, setActiveTokenMemberIdx] = useState(null);
+  const [tokenCustomServiceInput, setTokenCustomServiceInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   // OTP Verification State
@@ -154,7 +156,7 @@ export default function ShopDetailClient() {
   // Lock background page scroll whenever a full-page view/overlay is open
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const isOverlayOpen = servicePickerTarget !== null || writeReviewModalOpen || Boolean(previewPhoto) || showOtpModal;
+    const isOverlayOpen = servicePickerTarget !== null || writeReviewModalOpen || Boolean(previewPhoto) || showOtpModal || activeTokenMemberIdx !== null;
     if (!isOverlayOpen) return;
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
@@ -164,7 +166,7 @@ export default function ShopDetailClient() {
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
     };
-  }, [servicePickerTarget, writeReviewModalOpen, previewPhoto, showOtpModal]);
+  }, [servicePickerTarget, writeReviewModalOpen, previewPhoto, showOtpModal, activeTokenMemberIdx]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1251,90 +1253,188 @@ export default function ShopDetailClient() {
 
   // SUCCESS CONFIRMATION VIEW
   if (bookedToken) {
+    const cleanTokenNum = (val) => String(val || '').replace(/^#+/, '').trim();
     const isGroup = (bookedToken.allTokens?.length > 1) || (bookedToken.groupSize > 1) || (bookedToken.companions?.length > 0);
-    const hasServices = Boolean(
-      customerPurpose ||
-      bookedToken.allTokens?.some(t => t.service) ||
-      bookedToken.companions?.some(c => c.purpose)
-    );
+
+    // Normalize members list for both single and group bookings
+    const tokenMembers = bookedToken.allTokens && bookedToken.allTokens.length > 0
+      ? bookedToken.allTokens.map((t, idx) => ({
+          idx,
+          displayToken: cleanTokenNum(t.displayToken),
+          name: t.customerName || `Person ${idx + 1}`,
+          isPrimary: idx === 0,
+          service: t.service || (idx === 0 ? customerPurpose : '') || 'General Service'
+        }))
+      : [
+          {
+            idx: 0,
+            displayToken: cleanTokenNum(bookedToken.displayToken),
+            name: customerName || 'Customer',
+            isPrimary: true,
+            service: customerPurpose || bookedToken.service || 'General Service'
+          },
+          ...(bookedToken.companions || []).map((c, cIdx) => ({
+            idx: cIdx + 1,
+            displayToken: cleanTokenNum(bookedToken.displayToken),
+            name: c.name || `Person ${cIdx + 2}`,
+            isPrimary: false,
+            service: c.purpose || 'General Service'
+          }))
+        ];
+
+    const parseMemberServices = (srvStr) => {
+      if (!srvStr || srvStr === 'General Service') return [];
+      const mainPart = String(srvStr).split('• Total:')[0].trim();
+      return mainPart
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(item => item.replace(/\s*\(₹\d+\)\s*$/, '').trim());
+    };
+
+    const availableServiceOptions = customServices.length > 0
+      ? customServices
+      : getCategoryServices(shop?.categoryName).map((name, i) => ({
+          id: `cat-srv-${i}`,
+          name,
+          price: 0,
+          duration: shop?.defaultServiceMin || 15
+        }));
+
+    const handleToggleBookedMemberService = (memberIdx, srvObj) => {
+      const targetMember = tokenMembers[memberIdx];
+      if (!targetMember) return;
+      const currentNames = parseMemberServices(targetMember.service);
+      const exists = currentNames.some(n => n.toLowerCase() === srvObj.name.toLowerCase());
+      const nextNames = exists
+        ? currentNames.filter(n => n.toLowerCase() !== srvObj.name.toLowerCase())
+        : [...currentNames, srvObj.name];
+
+      let nextServiceStr = 'General Service';
+      if (nextNames.length > 0) {
+        let totalAmt = 0;
+        let totalDur = 0;
+        const formattedItems = nextNames.map(name => {
+          const matched = availableServiceOptions.find(o => o.name.toLowerCase() === name.toLowerCase());
+          const price = matched?.price || 0;
+          const dur = matched?.duration || matched?.durationMin || shop?.defaultServiceMin || 15;
+          totalAmt += price;
+          totalDur += dur;
+          return price > 0 ? `${name} (₹${price})` : name;
+        });
+        nextServiceStr = `${formattedItems.join(', ')}${totalAmt > 0 ? ` • Total: ₹${totalAmt}` : ''} • ~${totalDur}m`;
+      }
+
+      if (memberIdx === 0) {
+        setCustomerPurpose(nextServiceStr === 'General Service' ? '' : nextServiceStr);
+      }
+
+      setBookedToken(prev => {
+        if (!prev) return prev;
+        const nextAllTokens = prev.allTokens?.map((t, i) =>
+          i === memberIdx ? { ...t, service: nextServiceStr } : t
+        );
+        const nextCompanions = prev.companions?.map((c, i) =>
+          i + 1 === memberIdx ? { ...c, purpose: nextServiceStr } : c
+        );
+        const updatedToken = {
+          ...prev,
+          ...(memberIdx === 0 ? { service: nextServiceStr } : {}),
+          ...(nextAllTokens ? { allTokens: nextAllTokens } : {}),
+          ...(nextCompanions ? { companions: nextCompanions } : {})
+        };
+
+        if (typeof window !== 'undefined') {
+          try {
+            const existing = JSON.parse(localStorage.getItem('ak_customer_tokens') || '[]');
+            const updatedList = existing.map(item =>
+              String(item.id) === String(prev.id) ? { ...item, ...updatedToken } : item
+            );
+            localStorage.setItem('ak_customer_tokens', JSON.stringify(updatedList));
+            window.dispatchEvent(new Event('storage'));
+          } catch (e) { }
+        }
+        return updatedToken;
+      });
+    };
+
+    const activeMember = activeTokenMemberIdx !== null ? tokenMembers[activeTokenMemberIdx] : null;
+    const activeMemberServiceNames = activeMember ? parseMemberServices(activeMember.service) : [];
 
     return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.45, ease: "easeOut" }}
-        className="max-w-lg mx-auto py-6 sm:py-10 px-4 text-center space-y-5"
-      >
-        <div>
-          <div className="w-14 h-14 bg-[#DCE9E3] border border-[#176B65]/30 text-[#176B65] rounded-2xl flex items-center justify-center mx-auto shadow-xs mb-3">
-            <CheckCircle2 className="w-8 h-8" />
+      <>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="max-w-lg mx-auto py-6 sm:py-10 px-4 text-center space-y-5"
+        >
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#283B3D]">Token Confirmed</h2>
+            <p className="text-sm text-slate-500 mt-0.5 font-semibold">{bookedToken.shopName || shop.name}</p>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#283B3D]">Token Confirmed</h2>
-          <p className="text-sm text-slate-500 mt-0.5 font-semibold">{bookedToken.shopName || shop.name}</p>
-        </div>
 
-        {/* Digital Ticket in Fresh Urban Theme */}
-        <div className="relative overflow-hidden bg-[#176B65] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-[#DCE9E3]/30 space-y-5 text-left">
+          {/* Digital Ticket in Fresh Urban Theme */}
+          <div className="relative overflow-hidden bg-[#176B65] text-white rounded-3xl p-5 sm:p-6 shadow-xl border border-[#DCE9E3]/30 space-y-5 text-left">
 
-          <div className="flex items-center justify-between border-b border-white/15 pb-3.5 gap-3">
-            <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold tracking-widest text-[#DCE9E3] block">
-                {isGroup
-                  ? `Group (${bookedToken.allTokens?.length || bookedToken.groupSize} Persons)`
-                  : 'Single Token'}
+            <div className="flex items-center justify-between border-b border-white/15 pb-3.5 gap-3">
+              <div className="min-w-0">
+                <span className="text-[10px] uppercase font-bold tracking-widest text-[#DCE9E3] block">
+                  {isGroup
+                    ? `Group (${bookedToken.allTokens?.length || bookedToken.groupSize} Persons)`
+                    : 'Single Token'}
+                </span>
+                <p className="text-lg font-bold text-white truncate">{customerName || 'Customer'}</p>
+              </div>
+              <Ticket className="w-7 h-7 text-[#DCE9E3] shrink-0" />
+            </div>
+
+            <div className="text-center space-y-2.5">
+              <span className="text-[11px] uppercase font-extrabold text-[#DCE9E3] tracking-widest block">
+                {bookedToken.allTokens?.length > 1 ? 'Live Tokens' : 'Live Token'}
               </span>
-              <p className="text-lg font-bold text-white truncate">{customerName || 'Customer'}</p>
-            </div>
-            <Ticket className="w-7 h-7 text-[#DCE9E3] shrink-0" />
-          </div>
-
-          <div className="text-center space-y-2.5">
-            <span className="text-[11px] uppercase font-extrabold text-[#DCE9E3] tracking-widest block">
-              {bookedToken.allTokens?.length > 1 ? 'Live Tokens' : 'Live Token'}
-            </span>
-            {bookedToken.allTokens?.length > 1 ? (
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-stretch">
-                {bookedToken.allTokens.map((t, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white/15 border border-white/25 rounded-2xl px-3 py-3 text-center shadow-sm backdrop-blur-xs flex flex-col justify-between min-w-0"
-                  >
-                    <span className="block text-[10px] uppercase font-black tracking-wider text-[#DCE9E3] truncate">
-                      {idx === 0 ? 'Member 1 • Primary' : `Member ${idx + 1}`}
-                    </span>
-                    <div className="font-token text-3xl sm:text-4xl font-black text-white tracking-tight my-1">
-                      {t.displayToken}
+              {bookedToken.allTokens?.length > 1 ? (
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-stretch">
+                  {bookedToken.allTokens.map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white/15 border border-white/25 rounded-2xl px-3 py-3 text-center shadow-sm backdrop-blur-xs flex flex-col justify-between min-w-0"
+                    >
+                      <span className="block text-[10px] uppercase font-black tracking-wider text-[#DCE9E3] truncate">
+                        {idx === 0 ? 'Member 1 • Primary' : `Member ${idx + 1}`}
+                      </span>
+                      <div className="font-token text-3xl sm:text-4xl font-black text-white tracking-tight my-1">
+                        {cleanTokenNum(t.displayToken)}
+                      </div>
+                      <span className="block text-xs font-bold text-white/90 truncate">
+                        {t.customerName || `Person ${idx + 1}`}
+                      </span>
                     </div>
-                    <span className="block text-xs font-bold text-white/90 truncate">
-                      {t.customerName || `Person ${idx + 1}`}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="font-token text-6xl font-bold tracking-tight text-white">
-                {bookedToken.displayToken}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="font-token text-6xl font-bold tracking-tight text-white">
+                  {cleanTokenNum(bookedToken.displayToken)}
+                </div>
+              )}
+            </div>
 
-          <div className="grid grid-cols-3 gap-2 bg-black/15 rounded-2xl p-3.5 text-center border border-white/10">
-            <div>
-              <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Ahead</span>
-              <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.peopleAhead ?? 0}</span>
+            <div className="grid grid-cols-3 gap-2 bg-black/15 rounded-2xl p-3.5 text-center border border-white/10">
+              <div>
+                <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Ahead</span>
+                <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.peopleAhead ?? 0}</span>
+              </div>
+              <div>
+                <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Est. Wait</span>
+                <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.estimatedWaitMin ?? 0} min</span>
+              </div>
+              <div>
+                <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Status</span>
+                <span className="text-xs font-bold text-emerald-300">ACTIVE</span>
+              </div>
             </div>
-            <div>
-              <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Est. Wait</span>
-              <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.estimatedWaitMin ?? 0} min</span>
-            </div>
-            <div>
-              <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Status</span>
-              <span className="text-xs font-bold text-emerald-300">ACTIVE</span>
-            </div>
-          </div>
 
-          {/* Collapsible Dropdown for Selected Services */}
-          {hasServices && (
+            {/* Dropdown: Click Selected Services -> Customer List -> Click Customer -> Full-Page Services */}
             <div className="pt-1 border-t border-white/15">
               <button
                 type="button"
@@ -1350,105 +1450,200 @@ export default function ShopDetailClient() {
               </button>
 
               {showTokenServices && (
-                <div className="mt-2 space-y-2">
-                  {bookedToken.allTokens && bookedToken.allTokens.length > 1 ? (
-                    bookedToken.allTokens.map((t, idx) => (
-                      <div key={idx} className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10 space-y-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-mono font-extrabold text-emerald-300 text-xs bg-black/30 px-2 py-0.5 rounded-md shrink-0">
-                            {t.displayToken}
-                          </span>
-                          <span className="text-xs font-bold text-white truncate">
-                            {t.customerName || `Person ${idx + 1}`}{idx === 0 ? ' (Primary)' : ''}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
-                          {t.service || 'General Service'}
-                        </p>
-                      </div>
-                    ))
-                  ) : bookedToken.companions && bookedToken.companions.length > 0 ? (
-                    <>
-                      <div className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10 space-y-1">
-                        <span className="text-xs font-bold text-white block truncate">
-                          1. {customerName || 'Customer'} (Primary)
+                <div className="mt-2 space-y-1.5">
+                  {tokenMembers.map((member) => (
+                    <button
+                      key={member.idx}
+                      type="button"
+                      onClick={() => setActiveTokenMemberIdx(member.idx)}
+                      className="w-full bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl border border-white/10 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono font-extrabold text-emerald-300 text-xs bg-black/30 px-2 py-0.5 rounded-md shrink-0">
+                          {member.displayToken}
                         </span>
-                        <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
-                          {customerPurpose || 'General Service'}
-                        </p>
+                        <span className="text-xs font-bold text-white truncate">
+                          {member.name}{member.isPrimary ? ' (Primary)' : ''}
+                        </span>
                       </div>
-                      {bookedToken.companions.map((comp, idx) => (
-                        <div key={idx} className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10 space-y-1">
-                          <span className="text-xs font-bold text-white block truncate">
-                            {idx + 2}. {comp.name || `Person ${idx + 2}`}
-                          </span>
-                          <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
-                            {comp.purpose || 'General Service'}
-                          </p>
-                        </div>
-                      ))}
-                    </>
-                  ) : (
-                    <div className="bg-white/10 px-3 py-2.5 rounded-xl border border-white/10">
-                      <p className="text-[11px] text-[#DCE9E3] font-medium leading-relaxed break-words">
-                        {customerPurpose}
-                      </p>
-                    </div>
-                  )}
+                      <ChevronRight className="w-4 h-4 text-[#DCE9E3] shrink-0" />
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <Link
+              href="/tokens"
+              className="flex-1 py-3.5 px-5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-center"
+            >
+              <span>My Tokens</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => shareTokenPass(bookedToken)}
+              className="py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 text-center cursor-pointer active:scale-98"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>Share</span>
+            </button>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((bookedToken.address || shop.address || '') + ' ' + (bookedToken.shopName || shop.name || ''))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="py-3.5 px-5 rounded-2xl bg-white border border-[#DCE9E3] text-[#176B65] font-bold text-sm hover:bg-[#DCE9E3]/40 transition-all flex items-center justify-center gap-2 text-center cursor-pointer shadow-xs"
+            >
+              <Navigation className="w-4 h-4" />
+              <span>Directions</span>
+              <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
+            </a>
+          </div>
+
+          {/* Book Another Token */}
+          <div className="flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                setBookedToken(null);
+                setShowTokenServices(false);
+                setActiveTokenMemberIdx(null);
+                setCustomerName('');
+                setCustomerPurpose('');
+                setCompanionDetails([]);
+                setEffectiveGroupSize(1);
+              }}
+              className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-[#DCE9E3] hover:bg-[#cbe0d7] text-[#176B65] font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Book Another Token</span>
+            </button>
+          </div>
+        </motion.div>
+
+        {/* Full-Page Customer Services View (Not a Popup) */}
+        <AnimatePresence>
+          {activeMember && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              className="fixed inset-0 z-[60] bg-[#FAF8F5] flex flex-col overflow-hidden overscroll-contain"
+            >
+              <div className="bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 py-3.5 shrink-0">
+                <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTokenMemberIdx(null)}
+                      className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#176B65] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                      aria-label="Back"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <div className="min-w-0">
+                      <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
+                        Token {activeMember.displayToken} • {activeMember.name}
+                      </h3>
+                      <p className="text-[11px] font-bold text-[#176B65]">
+                        {activeMemberServiceNames.length > 0
+                          ? `${activeMemberServiceNames.length} Selected`
+                          : 'No services selected'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTokenMemberIdx(null)}
+                    className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black cursor-pointer shrink-0"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                <div className="max-w-2xl mx-auto space-y-5">
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">
+                      Select or Add Services
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {availableServiceOptions.map((srv, idx) => {
+                        const isSelected = activeMemberServiceNames.some(n => n.toLowerCase() === srv.name.toLowerCase());
+                        const dur = srv.duration || srv.durationMin || 15;
+                        return (
+                          <button
+                            key={srv.id || idx}
+                            type="button"
+                            onClick={() => handleToggleBookedMemberService(activeMember.idx, srv)}
+                            className={`p-3.5 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98] ${isSelected
+                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
+                              : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                              }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                                {isSelected ? '✓' : '+'}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-xs font-black truncate">{srv.name}</div>
+                                <div className={`text-[10px] font-semibold ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
+                                  ~{dur} min
+                                </div>
+                              </div>
+                            </div>
+                            {srv.price > 0 && (
+                              <span className={`text-xs font-black px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                                ₹{srv.price}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Add Custom Service */}
+                  <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] space-y-2">
+                    <label className="block text-xs font-bold text-[#283B3D]">Add Custom Service</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={tokenCustomServiceInput}
+                        onChange={(e) => setTokenCustomServiceInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && tokenCustomServiceInput.trim()) {
+                            e.preventDefault();
+                            handleToggleBookedMemberService(activeMember.idx, { name: tokenCustomServiceInput.trim(), price: 0, duration: 15 });
+                            setTokenCustomServiceInput('');
+                          }
+                        }}
+                        placeholder="Type service name..."
+                        className="flex-1 bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-[#176B65]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!tokenCustomServiceInput.trim()) return;
+                          handleToggleBookedMemberService(activeMember.idx, { name: tokenCustomServiceInput.trim(), price: 0, duration: 15 });
+                          setTokenCustomServiceInput('');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black cursor-pointer shrink-0"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
           )}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-          <Link
-            href="/tokens"
-            className="flex-1 py-3.5 px-5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-center"
-          >
-            <span>My Tokens</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => shareTokenPass(bookedToken)}
-            className="py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 text-center cursor-pointer active:scale-98"
-          >
-            <Share2 className="w-4 h-4" />
-            <span>Share</span>
-          </button>
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((bookedToken.address || shop.address || '') + ' ' + (bookedToken.shopName || shop.name || ''))}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-3.5 px-5 rounded-2xl bg-white border border-[#DCE9E3] text-[#176B65] font-bold text-sm hover:bg-[#DCE9E3]/40 transition-all flex items-center justify-center gap-2 text-center cursor-pointer shadow-xs"
-          >
-            <Navigation className="w-4 h-4" />
-            <span>Directions</span>
-            <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
-          </a>
-        </div>
-
-        {/* Book Another Token */}
-        <div className="flex items-center justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              setBookedToken(null);
-              setShowTokenServices(false);
-              setCustomerName('');
-              setCustomerPurpose('');
-              setCompanionDetails([]);
-              setEffectiveGroupSize(1);
-            }}
-            className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-[#DCE9E3] hover:bg-[#cbe0d7] text-[#176B65] font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Book Another Token</span>
-          </button>
-        </div>
-      </motion.div>
+        </AnimatePresence>
+      </>
     );
   }
 
