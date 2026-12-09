@@ -490,24 +490,32 @@ export default function MyTokensPage() {
         localTokens = updatedLocalAll;
       }
 
-      // Merge backend active tokens with remaining scopedLocal
+      // Merge backend active tokens with remaining scopedLocal, deduplicating by (shop, tokenNumber)
+      const getDedupeKey = (t) => {
+        const shopKey = String(t?.shopSlug || t?.shopId || t?.shopName || '').trim().toLowerCase();
+        const numKey = String(t?.tokenNumber || t?.displayToken || '').replace(/\D/g, '') || String(t?.id || '');
+        return `${shopKey}__${numKey}`;
+      };
       const mergedMap = new Map();
-      backendActiveTokens.forEach(t => mergedMap.set(String(t.id), t));
+      backendActiveTokens.forEach(t => mergedMap.set(getDedupeKey(t), t));
       remainingScopedLocal.forEach(t => {
-        if (!mergedMap.has(String(t.id))) {
-          mergedMap.set(String(t.id), t);
+        const k = getDedupeKey(t);
+        if (!mergedMap.has(k)) {
+          mergedMap.set(k, t);
         } else {
-          // If local state has been marked SERVING or CALLED by merchant, preserve real-time status & desk
-          const existing = mergedMap.get(String(t.id));
-          if (t.status === 'SERVING' || t.status === 'CALLED') {
-            existing.status = t.status;
-            existing.peopleAhead = 0;
-            existing.estimatedWaitMin = 0;
-            existing.assignedStation = t.assignedStation || existing.assignedStation;
-          }
-          if (t.delayMinutes && !existing.delayMinutes) {
-            mergedMap.set(String(t.id), { ...existing, ...t });
-          }
+          const existing = mergedMap.get(k);
+          mergedMap.set(k, {
+            ...t,
+            ...existing,
+            customerPurpose: existing.customerPurpose || t.customerPurpose,
+            shopAddress: existing.shopAddress || t.shopAddress,
+            groupId: existing.groupId || t.groupId,
+            groupMemberIndex: existing.groupMemberIndex || t.groupMemberIndex,
+            totalGroupSize: existing.totalGroupSize || t.totalGroupSize,
+            ...(t.status === 'SERVING' || t.status === 'CALLED'
+              ? { status: t.status, peopleAhead: 0, estimatedWaitMin: 0, assignedStation: t.assignedStation || existing.assignedStation }
+              : {})
+          });
         }
       });
 
@@ -1548,8 +1556,12 @@ export default function MyTokensPage() {
                   const hasDelay = !!token.delayMinutes;
                   const shopBroadcast = getActiveShopBroadcast(token.shopSlug, token.shopName);
                   const extraDelay = shopBroadcast?.delayMinutes || 0;
-                  const finalWaitMin = Math.max(0, (token.estimatedWaitMin ?? 0) + extraDelay);
-                  const allPartyTokens = token.allTokens || (
+                  const aheadCount = Math.max(0, Number(token.peopleAhead ?? 0));
+                  const baseWait = (isServing || aheadCount === 0)
+                    ? 0
+                    : (Number(token.estimatedWaitMin) > 0 ? Number(token.estimatedWaitMin) : aheadCount * (Number(token.avgWaitMin) || 12));
+                  const finalWaitMin = Math.max(0, baseWait + extraDelay);
+                  const rawPartyTokens = token.allTokens || (
                     (token.groupId || (token.groupSize > 1 && token.customerPhone))
                       ? tokens.filter(sibling => (token.groupId && sibling.groupId === token.groupId) || (token.groupSize > 1 && sibling.customerPhone === token.customerPhone && sibling.shopSlug === token.shopSlug)).map((s, sIdx) => ({
                         displayToken: String(s.displayToken || s.tokenNumber || '').replace(/^#+/, ''),
@@ -1557,6 +1569,13 @@ export default function MyTokensPage() {
                       }))
                       : []
                   );
+                  const seenPartyNums = new Set();
+                  const allPartyTokens = rawPartyTokens.filter(pt => {
+                    const numKey = String(pt.displayToken || '').replace(/\D/g, '') || pt.displayToken;
+                    if (seenPartyNums.has(numKey)) return false;
+                    seenPartyNums.add(numKey);
+                    return true;
+                  });
 
                   return (
                     <motion.div
@@ -1602,27 +1621,27 @@ export default function MyTokensPage() {
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h3 className="font-black text-[#283B3D] text-lg tracking-tight line-clamp-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="font-black text-[#283B3D] text-lg tracking-tight truncate">
                               {token.shopName || 'Partner Store'}
                             </h3>
-                            <p className="text-xs text-[#283B3D]/60 font-semibold mt-0.5">
+                            <p className="text-xs text-[#283B3D]/60 font-semibold mt-0.5 truncate">
                               {token.customerName || 'Customer'}
                             </p>
                             {token.customerPurpose && (
-                              <span className="inline-block text-[11px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2 py-0.5 rounded-md mt-1">
-                                Service: {token.customerPurpose}
+                              <span className="inline-block text-[11px] font-bold text-[#176B65] bg-[#DCE9E3]/70 px-2.5 py-1 rounded-lg mt-1.5 break-words">
+                                {token.customerPurpose}
                               </span>
                             )}
                           </div>
-                          <div className="text-right">
-                            <span className={`font-token text-4xl font-bold tracking-tight ${isServing ? 'text-emerald-700' : isSkipped ? 'text-amber-700' : 'text-[#176B65]'
+                          <div className="text-right shrink-0">
+                            <span className={`font-token text-4xl font-bold tracking-tight block leading-none ${isServing ? 'text-emerald-700' : isSkipped ? 'text-amber-700' : 'text-[#176B65]'
                               }`}>
                               {String(token.displayToken || token.tokenNumber || '1').replace(/^#+/, '')}
                             </span>
-                            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                              {token.groupMemberIndex ? `Pass (Person ${token.groupMemberIndex})` : 'Your Token'}
+                            <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-1 whitespace-nowrap">
+                              {token.groupMemberIndex ? `Person ${token.groupMemberIndex}` : 'Your Token'}
                             </span>
                           </div>
                         </div>
@@ -1630,17 +1649,19 @@ export default function MyTokensPage() {
                         {/* All Group / Party Passes Display */}
                         {allPartyTokens && allPartyTokens.length > 1 && (
                           <div className="p-3 bg-[#F3F1E9]/80 rounded-2xl border border-[#DCE9E3] space-y-1.5">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
                               <span className="text-[10px] font-black uppercase text-[#176B65] tracking-wider block">
-                                🎟️ Party Passes ({allPartyTokens.length} Tokens Issued):
+                                Group Passes ({allPartyTokens.length})
                               </span>
-                              <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3] px-2 py-0.5 rounded-md">
-                                Current Pass: {token.displayToken}
+                              <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3] px-2 py-0.5 rounded-md whitespace-nowrap">
+                                Current: {String(token.displayToken || token.tokenNumber || '').replace(/^#+/, '')}
                               </span>
                             </div>
                             <div className="flex flex-wrap gap-1.5 pt-0.5">
                               {allPartyTokens.map((gt, gIdx) => {
-                                const isCurrent = String(gt.displayToken) === String(token.displayToken);
+                                const cleanGt = String(gt.displayToken || '').replace(/^#+/, '');
+                                const cleanTok = String(token.displayToken || token.tokenNumber || '').replace(/^#+/, '');
+                                const isCurrent = cleanGt === cleanTok;
                                 return (
                                   <span
                                     key={gIdx}
@@ -1649,7 +1670,7 @@ export default function MyTokensPage() {
                                       : 'bg-white text-[#283B3D] border-[#DCE9E3]'
                                       }`}
                                   >
-                                    {gt.displayToken}: {gt.customerName || `Person ${gIdx + 1}`}
+                                    {cleanGt}: {gt.customerName || `Person ${gIdx + 1}`}
                                   </span>
                                 );
                               })}
@@ -1760,8 +1781,7 @@ export default function MyTokensPage() {
                             <div className="flex items-center gap-2">
                               <MapPin className="w-4 h-4 text-[#176B65] shrink-0" />
                               <div className="text-xs">
-                                <span className="font-bold text-[#283B3D]">Arrived at the shop?</span>
-                                <p className="text-[10px] text-[#283B3D]/70">Notify counter desk you're inside</p>
+                                <span className="font-bold text-[#283B3D]">At the shop?</span>
                               </div>
                             </div>
                             <button
@@ -1896,36 +1916,24 @@ export default function MyTokensPage() {
 
                       {/* Status Note & Action Buttons */}
                       <div className="pt-3.5 border-t border-[#DCE9E3] space-y-3">
-                        <div className="text-xs font-bold">
-                          {isServing ? (
-                            <span className="text-emerald-700 flex items-center gap-1.5 font-bold">
-                              <BellRing className="w-4 h-4 text-emerald-600 animate-bounce" />
-                              <span>It&apos;s your turn! Please step up to {typeof token.assignedStation === 'object' ? token.assignedStation.name : (token.assignedStation || 'the service counter')}.</span>
-                            </span>
-                          ) : (token.peopleAhead ?? 0) <= 1 ? (
-                            <span className="text-[#176B65] flex items-center gap-1.5 font-bold">
-                              <Zap className="w-3.5 h-3.5 fill-[#176B65] shrink-0" />
-                              <span>Your turn is very close! Please head to the counter.</span>
-                            </span>
-                          ) : (
-                            <span className="text-[#283B3D]/70 font-medium">
-                              Relax! Live updates & audio chime are active on this device.
-                            </span>
-                          )}
-                        </div>
+                        {(isServing || (token.peopleAhead ?? 0) <= 1) && (
+                          <div className="text-xs font-bold">
+                            {isServing ? (
+                              <span className="text-emerald-700 flex items-center gap-1.5 font-bold">
+                                <BellRing className="w-4 h-4 text-emerald-600 animate-bounce shrink-0" />
+                                <span>Your turn now! Proceed to {typeof token.assignedStation === 'object' ? token.assignedStation.name : (token.assignedStation || 'counter')}.</span>
+                              </span>
+                            ) : (
+                              <span className="text-[#176B65] flex items-center gap-1.5 font-bold">
+                                <Zap className="w-3.5 h-3.5 fill-[#176B65] shrink-0" />
+                                <span>You&apos;re next! Please head to the counter.</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
 
-                        {/* Action Buttons: Customer Completed Service / Rate + Running Late + Cancel Token */}
+                        {/* Action Buttons: Running Late + Cancel Token (No premature review before completion) */}
                         <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCompleteAndRate(token)}
-                            className="col-span-2 py-2.5 px-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs active:scale-98"
-                            title="Service completed? Tap to rate and review this shop"
-                          >
-                            <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
-                            <span>Service Ho Gayi? Rating Dein ⭐</span>
-                          </button>
-
                           <button
                             onClick={() => handleOpenDelayModal(token)}
                             className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98 ${hasDelay
@@ -1933,7 +1941,7 @@ export default function MyTokensPage() {
                               : 'border-[#DCE9E3] bg-white text-[#283B3D] hover:bg-[#DCE9E3]/40'
                               }`}
                           >
-                            <Hourglass className="w-3.5 h-3.5 text-[#176B65]" />
+                            <Hourglass className="w-3.5 h-3.5 text-[#176B65] shrink-0" />
                             <span>{hasDelay ? `+${token.delayMinutes}m Late` : 'Running Late?'}</span>
                           </button>
 
@@ -1941,7 +1949,7 @@ export default function MyTokensPage() {
                             onClick={() => handleOpenCancelModal(token)}
                             className="py-2 px-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
+                            <XCircle className="w-3.5 h-3.5 shrink-0" />
                             <span>Cancel Token</span>
                           </button>
                         </div>
