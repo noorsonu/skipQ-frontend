@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Store, Users, Clock, CheckCircle2, AlertCircle, Play, Pause,
-  Power, ArrowRight, UserPlus, Phone, Volume2, VolumeX, QrCode, Printer,
+  Power, ArrowLeft, ArrowRight, UserPlus, Phone, Volume2, VolumeX, QrCode, Printer,
   Sparkles, RefreshCw, ChevronRight, ChevronDown, X, UserCheck, ShieldCheck, Ticket, MessageCircle, MapPin,
   LogOut, PlusCircle, Lock, Megaphone, BarChart3, TrendingUp, Calendar, Download, Flame, Zap, Award, FileSpreadsheet,
   Search, Filter, IndianRupee, Receipt, CreditCard, Banknote, FileText, Check, Plus,
@@ -5843,51 +5843,51 @@ export default function MerchantDashboardPage() {
             </div>
           </div>
 
-          {/* DAILY QUEUE CAPACITY & TOKEN CAP BAR (BRD FR-314) */}
+          {/* DAILY QUEUE CAPACITY & TOKEN CAP BAR */}
           <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#DCE9E3] shadow-xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${isCapReached ? 'bg-rose-100 text-rose-700' : capPercent >= 80 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-[#176B65]'
                   }`}>
                   <Gauge className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-black text-[#283B3D]">Daily Token Capacity Limit</span>
+                    <span className="text-xs sm:text-sm font-black text-[#283B3D]">Daily Token Limit</span>
                     {isCapEnabled ? (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${isCapReached
-                        ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isCapReached
+                        ? 'bg-rose-100 text-rose-700 animate-pulse'
+                        : 'bg-emerald-100 text-emerald-800'
                         }`}>
-                        {isCapReached ? '● CAP FULL' : '● ACTIVE'}
+                        {isCapReached ? 'Full' : 'Active'}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
-                        Unlimited (Disabled)
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                        Off
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#283B3D]/70 font-semibold mt-0.5">
+                  <p className="text-xs text-[#283B3D]/70 font-semibold mt-0.5">
                     {isCapEnabled ? (
                       <>
-                        <span className="font-black text-[#283B3D]">{todayIssuedCount} tokens issued</span> out of <span className="font-black text-[#176B65]">{dailyTokenCap} daily limit</span> ({tokensRemainingToday} slots left today)
+                        <span className="font-black text-[#176B65]">{todayIssuedCount} / {dailyTokenCap}</span> tokens today
                       </>
                     ) : (
-                      'Daily token limit is currently disabled. Tokens can be issued without restriction.'
+                      'Unlimited tokens'
                     )}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
                 {isCapEnabled && (
                   <button
                     type="button"
                     onClick={() => handleQuickExpandCap(10)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800 transition-colors flex items-center gap-1 cursor-pointer active:scale-95"
-                    title="Quickly add 10 more tokens for today"
+                    className="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-800 transition-colors flex items-center gap-1 cursor-pointer active:scale-95"
+                    title="Add 10 more tokens for today"
                   >
-                    <span>+10 Tokens</span>
+                    <span>+10</span>
                   </button>
                 )}
                 <button
@@ -5896,18 +5896,18 @@ export default function MerchantDashboardPage() {
                     setTempCapInput(dailyTokenCap);
                     setCapModalOpen(true);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] border border-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5 text-[#176B65]" />
-                  <span>Configure Cap</span>
+                  <span>Edit Limit</span>
                 </button>
               </div>
             </div>
 
             {/* Capacity Progress Bar */}
             {isCapEnabled && (
-              <div className="space-y-1.5 pt-1">
-                <div className="h-2.5 w-full bg-[#F3F1E9] rounded-full overflow-hidden p-0.5 border border-[#DCE9E3]">
+              <div className="space-y-1.5 pt-0.5">
+                <div className="h-2 w-full bg-[#F3F1E9] rounded-full overflow-hidden border border-[#DCE9E3]">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${capPercent >= 100
                       ? 'bg-rose-500'
@@ -5918,12 +5918,11 @@ export default function MerchantDashboardPage() {
                     style={{ width: `${Math.min(capPercent, 100)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-bold text-[#283B3D]/60">
-                  <span>0 Issued</span>
-                  <span className={capPercent >= 80 ? 'text-amber-700 font-black' : ''}>
-                    {capPercent}% Utilized
+                <div className="flex items-center justify-between text-[11px] font-bold text-[#283B3D]/60">
+                  <span>{todayIssuedCount} issued</span>
+                  <span className={capPercent >= 80 ? 'text-amber-700 font-black' : 'text-[#176B65]'}>
+                    {tokensRemainingToday} left
                   </span>
-                  <span>Cap: {dailyTokenCap} max</span>
                 </div>
               </div>
             )}
@@ -11530,142 +11529,124 @@ export default function MerchantDashboardPage() {
                           </AnimatePresence>
 
                           {/* ========================================================= */}
-                          {/* MODAL 5: DAILY TOKEN CAP LIMIT MODAL (BRD FR-314)         */}
+                          {/* FULL-PAGE VIEW: DAILY TOKEN LIMIT SETTINGS                */}
                           {/* ========================================================= */}
                           <AnimatePresence>
                             {capModalOpen && (
-                              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-                                <motion.div
-                                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                                  className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-6 shadow-2xl border border-[#DCE9E3] relative"
-                                >
-                                  {/* Header */}
-                                  <div className="flex items-start justify-between">
-                                    <div className="flex items-center gap-3">
-                                      <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-[#176B65]">
-                                        <Gauge className="w-6 h-6" />
-                                      </div>
+                              <motion.div
+                                initial={{ opacity: 0, y: 12 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 12 }}
+                                className="fixed inset-0 z-50 bg-[#FDFBF7] overflow-y-auto"
+                              >
+                                {/* Sticky Top Header */}
+                                <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs border-b border-[#DCE9E3]">
+                                  <div className="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => setCapModalOpen(false)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-xs font-bold text-[#283B3D] cursor-pointer transition-colors"
+                                    >
+                                      <ArrowLeft className="w-4 h-4" />
+                                      <span>Back</span>
+                                    </button>
+                                    <div className="flex items-center gap-2">
+                                      <Gauge className="w-4 h-4 text-[#176B65]" />
+                                      <h3 className="text-sm sm:text-base font-black text-[#283B3D]">Daily Token Limit</h3>
+                                    </div>
+                                    <div className="w-14" />
+                                  </div>
+                                </div>
+
+                                {/* Full-Page Content */}
+                                <div className="max-w-xl mx-auto px-4 py-6 sm:py-10">
+                                  <div className="bg-white rounded-3xl p-5 sm:p-7 space-y-5 shadow-xs border border-[#DCE9E3]">
+                                    {/* Toggle Switch */}
+                                    <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3]">
                                       <div>
-                                        <div className="flex items-center gap-2">
-                                          <h3 className="text-base font-black text-[#283B3D]">Daily Token Cap Limit</h3>
-                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-[#176B65]">
-                                            FR-314
-                                          </span>
-                                        </div>
-                                        <p className="text-xs text-[#283B3D]/70 font-semibold">
-                                          Control maximum token capacity to prevent crowd congestion.
-                                        </p>
+                                        <span className="text-xs sm:text-sm font-black text-[#283B3D] block">Daily Limit</span>
+                                        <span className="text-[11px] text-[#283B3D]/60 font-semibold">
+                                          {isCapEnabled ? 'Active' : 'Unlimited'}
+                                        </span>
                                       </div>
-                                    </div>
-                                    <button
-                                      onClick={() => setCapModalOpen(false)}
-                                      className="w-8 h-8 rounded-full bg-[#F3F1E9] text-[#283B3D]/70 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </div>
-
-                                  {/* Cap Toggle Switch */}
-                                  <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3]">
-                                    <div>
-                                      <span className="text-xs font-black text-[#283B3D] block">Enable Daily Token Limit</span>
-                                      <span className="text-[11px] text-[#283B3D]/60 font-semibold">
-                                        {isCapEnabled ? 'Limit is enforced on online token generation' : 'Unlimited tokens allowed per day'}
-                                      </span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => setIsCapEnabled(!isCapEnabled)}
-                                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isCapEnabled ? 'bg-[#176B65]' : 'bg-slate-300'
-                                        }`}
-                                    >
-                                      <span
-                                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isCapEnabled ? 'translate-x-5' : 'translate-x-0'
+                                      <button
+                                        type="button"
+                                        onClick={() => setIsCapEnabled(!isCapEnabled)}
+                                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${isCapEnabled ? 'bg-[#176B65]' : 'bg-slate-300'
                                           }`}
-                                      />
-                                    </button>
-                                  </div>
-
-                                  {/* Stepper + Number */}
-                                  {isCapEnabled && (
-                                    <div className="space-y-3">
-                                      <label className="block text-xs font-bold text-[#283B3D]">
-                                        Maximum Tokens Allowed Per Day
-                                      </label>
-                                      <div className="flex items-center justify-center gap-4 bg-[#F3F1E9]/50 p-3 rounded-2xl border border-[#DCE9E3]">
-                                        <button
-                                          type="button"
-                                          onClick={() => setTempCapInput(Math.max(5, tempCapInput - 5))}
-                                          className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-lg font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
-                                        >
-                                          -5
-                                        </button>
-                                        <div className="text-center">
-                                          <span className="text-3xl font-token font-bold text-[#176B65]">
-                                            {tempCapInput}
-                                          </span>
-                                          <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 block">tokens / day</span>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setTempCapInput(Math.min(500, tempCapInput + 5))}
-                                          className="w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-lg font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
-                                        >
-                                          +5
-                                        </button>
-                                      </div>
-
-                                      {/* Presets */}
-                                      <div className="space-y-1.5">
-                                        <span className="text-[10px] uppercase font-bold text-[#283B3D]/60">Quick Presets</span>
-                                        <div className="grid grid-cols-5 gap-1.5">
-                                          {[25, 40, 50, 75, 100].map((preset) => (
-                                            <button
-                                              key={preset}
-                                              type="button"
-                                              onClick={() => setTempCapInput(preset)}
-                                              className={`py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${tempCapInput === preset
-                                                ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
-                                                : 'bg-white hover:bg-[#F3F1E9] text-[#283B3D] border-[#DCE9E3]'
-                                                }`}
-                                            >
-                                              {preset}
-                                            </button>
-                                          ))}
-                                        </div>
-                                      </div>
-
-                                      {/* Real-time Math Preview */}
-                                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-between">
-                                        <span>Tokens Issued Today: <strong>{todayIssuedCount}</strong></span>
-                                        <span>Remaining Slots: <strong className="text-emerald-700">{Math.max(0, tempCapInput - todayIssuedCount)}</strong></span>
-                                      </div>
+                                      >
+                                        <span
+                                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isCapEnabled ? 'translate-x-5' : 'translate-x-0'
+                                            }`}
+                                        />
+                                      </button>
                                     </div>
-                                  )}
 
-                                  {/* Save & Cancel */}
-                                  <div className="space-y-2 pt-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSaveCap(tempCapInput, isCapEnabled)}
-                                      className="w-full py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-                                    >
-                                      <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                                      <span>Save Capacity Settings</span>
-                                    </button>
+                                    {/* Stepper + Number */}
+                                    {isCapEnabled && (
+                                      <div className="space-y-4">
+                                        <label className="block text-xs font-bold text-[#283B3D]">
+                                          Tokens per day
+                                        </label>
+                                        <div className="flex items-center justify-between sm:justify-center gap-4 sm:gap-8 bg-[#F3F1E9]/50 p-4 rounded-2xl border border-[#DCE9E3]">
+                                          <button
+                                            type="button"
+                                            onClick={() => setTempCapInput(Math.max(5, tempCapInput - 5))}
+                                            className="w-12 h-12 rounded-2xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
+                                          >
+                                            -5
+                                          </button>
+                                          <div className="text-center min-w-[80px]">
+                                            <span className="text-4xl font-token font-bold text-[#176B65]">
+                                              {tempCapInput}
+                                            </span>
+                                            <span className="text-[11px] font-bold text-[#283B3D]/60 block mt-0.5">tokens</span>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => setTempCapInput(Math.min(500, tempCapInput + 5))}
+                                            className="w-12 h-12 rounded-2xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
+                                          >
+                                            +5
+                                          </button>
+                                        </div>
 
-                                    <button
-                                      type="button"
-                                      onClick={() => setCapModalOpen(false)}
-                                      className="w-full py-2.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs transition-colors cursor-pointer text-center"
-                                    >
-                                      Cancel
-                                    </button>
+                                        {/* Issued vs Left */}
+                                        <div className="grid grid-cols-2 gap-3">
+                                          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                                            <span className="text-[10px] uppercase font-bold text-slate-500 block">Issued</span>
+                                            <strong className="text-sm font-black text-[#283B3D]">{todayIssuedCount}</strong>
+                                          </div>
+                                          <div className="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-center">
+                                            <span className="text-[10px] uppercase font-bold text-emerald-700 block">Left</span>
+                                            <strong className="text-sm font-black text-emerald-700">{Math.max(0, tempCapInput - todayIssuedCount)}</strong>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    {/* Save & Cancel */}
+                                    <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSaveCap(tempCapInput, isCapEnabled)}
+                                        className="flex-1 py-3.5 rounded-2xl bg-[#176B65] hover:bg-[#135853] text-white font-black text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                                        <span>Save</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setCapModalOpen(false)}
+                                        className="sm:w-32 py-3.5 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs sm:text-sm transition-colors cursor-pointer text-center"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
                                   </div>
-                                </motion.div>
-                              </div>
+                                </div>
+                              </motion.div>
                             )}
                           </AnimatePresence>
 
