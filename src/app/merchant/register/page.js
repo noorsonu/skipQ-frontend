@@ -52,6 +52,70 @@ export default function MerchantRegisterPage() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginConfirmationResult, setLoginConfirmationResult] = useState(null);
   const [regConfirmationResult, setRegConfirmationResult] = useState(null);
+  const [incompleteProfileData, setIncompleteProfileData] = useState(null);
+  const [resumedFromIncomplete, setResumedFromIncomplete] = useState(false);
+
+  const resumeIncompleteProfile = (profile) => {
+    if (profile?.name) setOwnerName(profile.name);
+    if (profile?.phone) setOwnerPhone(profile.phone);
+    if (profile?.email) setOwnerEmail(profile.email);
+    setIsPhoneVerified(true);
+    setResumedFromIncomplete(true);
+    setLoginError('');
+    setAuthError('');
+    setStep(2);
+  };
+
+  const resetIncompleteSession = () => {
+    setIncompleteProfileData(null);
+    setResumedFromIncomplete(false);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('ak_token');
+      localStorage.removeItem('ak_logged_in');
+      localStorage.removeItem('ak_role');
+      localStorage.removeItem('ak_active_merchant_shop');
+    }
+  };
+
+  const renderIncompleteProfileBanner = (subtitle) => {
+    if (!incompleteProfileData) return null;
+    const identityLabel = incompleteProfileData.phone
+      ? ` (+91 ${incompleteProfileData.phone})`
+      : incompleteProfileData.email
+        ? ` (${incompleteProfileData.email})`
+        : '';
+
+    return (
+      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5 shadow-2xs">
+        <div className="flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-black text-amber-900">Profile Incomplete</p>
+            <p className="text-[11px] font-medium text-amber-800 leading-snug mt-0.5">
+              Your account{identityLabel} {subtitle}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={() => resumeIncompleteProfile(incompleteProfileData)}
+            className="px-3.5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-98"
+          >
+            <span>Complete Your Profile</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#F2A15A]" />
+          </button>
+          <button
+            type="button"
+            onClick={resetIncompleteSession}
+            className="px-3 py-2 rounded-xl bg-white border border-amber-200 hover:bg-amber-100/60 text-amber-900 text-[11px] font-bold cursor-pointer transition-all"
+          >
+            Use another account
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   // Step 1: Owner Auth
   const [ownerName, setOwnerName] = useState('');
@@ -295,22 +359,63 @@ export default function MerchantRegisterPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (sessionStorage.getItem('ak_google_redirect_context') !== 'merchant') return;
+    if (sessionStorage.getItem('ak_google_redirect_context') === 'merchant') {
+      (async () => {
+        try {
+          const redirectUser = await consumeGoogleRedirectResult();
+          sessionStorage.removeItem('ak_google_redirect_context');
+          if (redirectUser) {
+            setLoginLoading(true);
+            await completeMerchantGoogleAuth(redirectUser);
+          }
+        } catch (err) {
+          const msg = err?.response?.data?.message || err.message || 'Google Sign-In failed. Please try again.';
+          setAuthError(msg);
+          setLoginError(msg);
+        } finally {
+          setLoginLoading(false);
+        }
+      })();
+      return;
+    }
+
+    // Detect an existing authenticated merchant session whose shop profile is still incomplete
+    const existingToken = localStorage.getItem('ak_token');
+    const existingRole = localStorage.getItem('ak_role');
+    const existingShopStr = localStorage.getItem('ak_active_merchant_shop');
+    if (!existingToken || existingRole !== 'MERCHANT' || existingShopStr) return;
+
+    const savedPhone = (localStorage.getItem('ak_phone') || '').replace(/\D/g, '').slice(-10);
+    const savedName = localStorage.getItem('ak_customer_name') || '';
+    const savedEmail = localStorage.getItem('ak_email') || '';
+
     (async () => {
       try {
-        const redirectUser = await consumeGoogleRedirectResult();
-        sessionStorage.removeItem('ak_google_redirect_context');
-        if (redirectUser) {
-          setLoginLoading(true);
-          await completeMerchantGoogleAuth(redirectUser);
+        let matchedShop = null;
+        try {
+          const myRes = await shopApi.getMyShops();
+          if (Array.isArray(myRes?.data?.data) && myRes.data.data.length > 0) {
+            matchedShop = myRes.data.data[0];
+          }
+        } catch (e) { }
+
+        if (!matchedShop && savedPhone.length === 10) {
+          try {
+            const pRes = await shopApi.getShopsByPhone(savedPhone);
+            if (Array.isArray(pRes?.data?.data) && pRes.data.data.length > 0) {
+              matchedShop = pRes.data.data[0];
+            }
+          } catch (e) { }
         }
-      } catch (err) {
-        const msg = err?.response?.data?.message || err.message || 'Google Sign-In failed. Please try again.';
-        setAuthError(msg);
-        setLoginError(msg);
-      } finally {
-        setLoginLoading(false);
-      }
+
+        if (!matchedShop) {
+          const profile = { name: savedName, phone: savedPhone, email: savedEmail };
+          setIncompleteProfileData(profile);
+          if (savedName) setOwnerName(savedName);
+          if (savedPhone) setOwnerPhone(savedPhone);
+          if (savedEmail) setOwnerEmail(savedEmail);
+        }
+      } catch (e) { }
     })();
   }, []);
 
@@ -389,9 +494,75 @@ export default function MerchantRegisterPage() {
       localStorage.setItem('ak_phone', clean);
       localStorage.setItem('ak_email', ownerEmail.trim());
       localStorage.setItem('ak_customer_name', ownerName.trim());
+      setIncompleteProfileData({ name: ownerName.trim(), phone: clean, email: ownerEmail.trim() });
+      setResumedFromIncomplete(false);
     } catch (err) {
+      // Account may already exist from an incomplete Step 1 attempt — verify via login
+      let loginRes = null;
+      try {
+        loginRes = await authApi.directLogin({
+          action: 'login',
+          phone: clean,
+          password: ownerPassword.trim(),
+          role: 'SHOP_OWNER'
+        });
+      } catch (phoneLoginErr) {
+        try {
+          loginRes = await authApi.directLogin({
+            action: 'login',
+            email: ownerEmail.trim().toLowerCase(),
+            password: ownerPassword.trim(),
+            role: 'SHOP_OWNER'
+          });
+        } catch (emailLoginErr) {
+          loginRes = null;
+        }
+      }
+
+      if (loginRes?.data?.data?.token) {
+        const userData = loginRes.data.data;
+        const resolvedPhone = (userData.phone || clean).replace(/\D/g, '').slice(-10);
+        const resolvedEmail = userData.email || ownerEmail.trim();
+        const resolvedName = userData.name || ownerName.trim();
+
+        localStorage.setItem('ak_logged_in', 'true');
+        localStorage.setItem('ak_token', userData.token);
+        localStorage.setItem('ak_role', 'MERCHANT');
+        if (resolvedPhone) localStorage.setItem('ak_phone', resolvedPhone);
+        if (resolvedEmail) localStorage.setItem('ak_email', resolvedEmail);
+        if (resolvedName) localStorage.setItem('ak_customer_name', resolvedName);
+
+        let existingShopMatch = null;
+        try {
+          const myRes = await shopApi.getMyShops();
+          if (Array.isArray(myRes?.data?.data) && myRes.data.data.length > 0) {
+            existingShopMatch = myRes.data.data[0];
+          }
+        } catch (e) { }
+        if (!existingShopMatch && resolvedPhone.length === 10) {
+          try {
+            const pRes = await shopApi.getShopsByPhone(resolvedPhone);
+            if (Array.isArray(pRes?.data?.data) && pRes.data.data.length > 0) {
+              existingShopMatch = pRes.data.data[0];
+            }
+          } catch (e) { }
+        }
+
+        if (existingShopMatch) {
+          setExistingShopDetectedOnPhone(existingShopMatch);
+          setAuthError('This account already has a registered shop. Please log in to open your dashboard.');
+          return;
+        }
+
+        // Account exists but shop profile is incomplete — resume Step 2 directly
+        const profile = { name: resolvedName, phone: resolvedPhone, email: resolvedEmail };
+        setIncompleteProfileData(profile);
+        resumeIncompleteProfile(profile);
+        return;
+      }
+
       console.warn("Direct register merchant error:", err);
-      const msg = err.response?.data?.message || err.message || 'Registration failed. Mobile or email may already be registered.';
+      const msg = err.response?.data?.message || err.message || 'An account with this mobile or email already exists. Please log in or use your existing password.';
       setAuthError(msg);
       return;
     }
@@ -438,6 +609,7 @@ export default function MerchantRegisterPage() {
 
     // 1. Authenticate password with Backend
     let userPhone = cleanPhone;
+    let userEmail = cleanEmail || '';
     let userName = '';
     try {
       const authRes = await authApi.directLogin(payload);
@@ -448,7 +620,8 @@ export default function MerchantRegisterPage() {
         localStorage.setItem('ak_phone', userPhone);
       }
       if (authRes?.data?.data?.email) {
-        localStorage.setItem('ak_email', authRes.data.data.email);
+        userEmail = authRes.data.data.email;
+        localStorage.setItem('ak_email', userEmail);
       }
       if (authRes?.data?.data?.name) {
         userName = authRes.data.data.name;
@@ -457,9 +630,9 @@ export default function MerchantRegisterPage() {
     } catch (authErr) {
       setLoginLoading(false);
       const rawMsg = authErr.response?.data?.message || authErr.message || '';
-      let msg = 'Account not found with this mobile number or email.';
+      let msg = rawMsg || 'Account not found with this mobile number or email.';
       const lower = String(rawMsg).toLowerCase();
-      if (lower.includes('bad credentials') || lower.includes('invalid password') || lower.includes('wrong password') || lower.includes('unauthorized')) {
+      if (lower.includes('incorrect password') || lower.includes('bad credentials') || lower.includes('invalid password') || lower.includes('wrong password') || lower.includes('unauthorized')) {
         msg = 'Incorrect password. Please try again.';
       } else if (lower.includes('not found') || lower.includes('no account') || lower.includes('user not found')) {
         msg = 'Account not found with this mobile number or email.';
@@ -468,13 +641,20 @@ export default function MerchantRegisterPage() {
       return;
     }
 
-    // 2. Check if a shop is registered with this phone number
+    // 2. Check if a shop is registered for this merchant (by JWT first, then phone)
     let shopExists = null;
-    let backendChecked = false;
-    if (userPhone) {
+    try {
+      const myRes = await shopApi.getMyShops();
+      if (Array.isArray(myRes?.data?.data) && myRes.data.data.length > 0) {
+        shopExists = myRes.data.data[0];
+      }
+    } catch (err) {
+      console.warn("Backend my-shops lookup error:", err?.message);
+    }
+
+    if (!shopExists && userPhone) {
       try {
         const res = await shopApi.getShopsByPhone(userPhone);
-        backendChecked = true;
         if (res?.data?.data && res.data.data.length > 0) {
           shopExists = res.data.data[0];
         }
@@ -486,7 +666,19 @@ export default function MerchantRegisterPage() {
     setLoginLoading(false);
 
     if (!shopExists) {
-      setLoginError('No business profile found with this account.');
+      localStorage.setItem('ak_logged_in', 'true');
+      localStorage.setItem('ak_role', 'MERCHANT');
+      const cleanResolvedPhone = (userPhone || '').replace(/\D/g, '').slice(-10);
+      const profile = {
+        name: userName || localStorage.getItem('ak_customer_name') || '',
+        phone: cleanResolvedPhone,
+        email: userEmail || localStorage.getItem('ak_email') || ''
+      };
+      setIncompleteProfileData(profile);
+      if (profile.name) setOwnerName(profile.name);
+      if (profile.phone) setOwnerPhone(profile.phone);
+      if (profile.email) setOwnerEmail(profile.email);
+      setLoginError('');
       return;
     }
 
@@ -1146,6 +1338,8 @@ export default function MerchantRegisterPage() {
           ) : isLoginTab ? (
             /* Quick Login View */
             <div className="space-y-4 max-w-lg">
+              {renderIncompleteProfileBanner('is verified, but your shop profile is not completed yet.')}
+
               {loginError && (
                 <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700 flex items-center gap-2 shadow-2xs">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -1270,6 +1464,8 @@ export default function MerchantRegisterPage() {
           ) : (
             /* New Registration Step 1 Form */
             <div className="space-y-4 max-w-lg">
+              {renderIncompleteProfileBanner('is already created, but your shop details are pending.')}
+
               {authError && (
                 <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700 flex items-center gap-2 shadow-2xs">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -1388,6 +1584,15 @@ export default function MerchantRegisterPage() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full bg-white rounded-3xl p-5 sm:p-8 border border-[#DCE9E3] shadow-sm space-y-5"
         >
+          {resumedFromIncomplete && (
+            <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+              <div className="text-xs text-amber-900 leading-snug">
+                <span className="font-black">Profile Incomplete:</span> Your account is verified{ownerName ? ` (${ownerName})` : ''}. Complete your shop &amp; location details below to launch your counter.
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
             <div>
               <h2 className="text-xl font-black text-[#283B3D]">Step 2: Place & Location Details</h2>
