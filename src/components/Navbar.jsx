@@ -42,6 +42,7 @@ export default function Navbar() {
   const [activeWorkerName, setActiveWorkerName] = useState('');
   const [merchantDropdownOpen, setMerchantDropdownOpen] = useState(false);
   const [guestMerchantDropdownOpen, setGuestMerchantDropdownOpen] = useState(false);
+  const [accountRole, setAccountRole] = useState('');
 
   // Helper: Extract Clean First Name (handles names with spaces/gaps, strictly rejects phone numbers)
   const extractFirstName = (rawName, fallback = 'User') => {
@@ -142,12 +143,14 @@ export default function Navbar() {
   const syncProfile = () => {
     if (typeof window !== 'undefined') {
       const role = localStorage.getItem('ak_role') || '';
+      const storedAccountRole = localStorage.getItem('ak_account_role') || '';
       const phone = localStorage.getItem('ak_phone') || '';
       const name = localStorage.getItem('ak_customer_name') || '';
       const age = localStorage.getItem('ak_customer_age') || '';
       const token = localStorage.getItem('ak_token') || '';
       const email = localStorage.getItem('ak_email') || '';
       const isLoggedInFlag = localStorage.getItem('ak_logged_in') === 'true';
+      setAccountRole(storedAccountRole);
 
       // Check merchant shop
       let merchantShop = null;
@@ -183,17 +186,8 @@ export default function Navbar() {
         new URLSearchParams(window.location.search).get('tab') === 'login';
       const isCustomerLoginRoute = typeof window !== 'undefined' && window.location.pathname === '/login';
 
-      // 1. Merchant Session: Priority if merchantShop exists with a name (or role is MERCHANT) AND not explicitly on the login tab
-      if ((merchantShop?.name || role === 'MERCHANT') && !isMerchantLoginTab) {
-        setUserRole('MERCHANT');
-        setIsShopkeeperLoggedIn(true);
-        setIsCustomerLoggedIn(false);
-        setCustomerName('Guest');
-        setCustomerPhone('');
-        setCustomerAge('');
-      }
-      // 2. Customer Persistent Session: Only on customer routes, when role is CUSTOMER, and user is logged in with valid token
-      else if (!isMerchantRoute && !isCustomerLoginRoute && role === 'CUSTOMER' && isLoggedInFlag && token) {
+      // 1. Customer Persistent Session: Respect explicit CUSTOMER mode on non-merchant routes
+      if (!isMerchantRoute && !isCustomerLoginRoute && role === 'CUSTOMER' && isLoggedInFlag && token) {
         setUserRole('CUSTOMER');
         setIsCustomerLoggedIn(true);
         setIsShopkeeperLoggedIn(false);
@@ -208,6 +202,15 @@ export default function Navbar() {
         } else {
           setCustomerName('Customer');
         }
+      }
+      // 2. Merchant Session: When role is MERCHANT (or fallback when merchantShop exists with no explicit customer mode)
+      else if ((role === 'MERCHANT' || (!role && merchantShop?.name)) && !isMerchantLoginTab) {
+        setUserRole('MERCHANT');
+        setIsShopkeeperLoggedIn(true);
+        setIsCustomerLoggedIn(false);
+        setCustomerName('Guest');
+        setCustomerPhone('');
+        setCustomerAge('');
       }
       // 3. Guest: When not logged in as worker or customer, or on login/register pages without active authenticated session
       else {
@@ -899,6 +902,7 @@ export default function Navbar() {
         localStorage.removeItem('ak_customer_name');
         localStorage.removeItem('ak_customer_age');
         localStorage.removeItem('ak_role');
+        localStorage.removeItem('ak_account_role');
         localStorage.removeItem('ak_active_merchant_shop');
         window.dispatchEvent(new Event('storage'));
         window.location.href = '/';
@@ -923,6 +927,7 @@ export default function Navbar() {
         localStorage.removeItem('ak_logged_in');
         localStorage.removeItem('ak_active_merchant_shop');
         localStorage.removeItem('ak_role');
+        localStorage.removeItem('ak_account_role');
         localStorage.removeItem('ak_phone');
         localStorage.removeItem('ak_email');
         localStorage.removeItem('ak_token');
@@ -1116,10 +1121,31 @@ export default function Navbar() {
 
             {/* ======================================================== */}
             {/* STATE 2: SHOPKEEPER LOGGED IN                            */}
-            {/* Customer button is HIDDEN. Only Shopkeeper Pill & Logout */}
+            {/* Shopkeeper Pill + 1-Click Switch to Customer Mode        */}
             {/* ======================================================== */}
             {!isAdminRoute && userRole === 'MERCHANT' && (
-              <div className="relative flex items-center gap-2">
+              <div className="relative flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      localStorage.setItem('ak_role', 'CUSTOMER');
+                      localStorage.setItem('ak_logged_in', 'true');
+                      if (!localStorage.getItem('ak_account_role')) {
+                        localStorage.setItem('ak_account_role', 'SHOP_OWNER');
+                      }
+                      window.dispatchEvent(new Event('storage'));
+                    }
+                    setProfileOpen(false);
+                    router.push('/shops');
+                  }}
+                  title="Switch to Customer Mode to book tokens"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl border border-[#DCE9E3] bg-white hover:bg-[#F3F1E9] text-[#176B65] text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-98"
+                >
+                  <Ticket className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden md:inline">Book Token</span>
+                </button>
+
                 <Link
                   href="/merchant/profile"
                   className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/30 text-[#283B3D]"
@@ -1318,6 +1344,28 @@ export default function Navbar() {
                           </div>
                           <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
                         </Link>
+
+                        {(accountRole === 'SHOP_OWNER' || registeredMerchantShop?.name) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (typeof window !== 'undefined') {
+                                localStorage.setItem('ak_role', 'MERCHANT');
+                                localStorage.setItem('ak_logged_in', 'true');
+                                window.dispatchEvent(new Event('storage'));
+                              }
+                              setProfileOpen(false);
+                              router.push(registeredMerchantShop?.name ? '/merchant/dashboard' : '/merchant/register');
+                            }}
+                            className="w-full py-2.5 px-3 rounded-xl bg-[#176B65]/10 hover:bg-[#176B65]/20 border border-[#176B65]/25 text-xs font-black flex items-center justify-between text-[#176B65] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Store className="w-4 h-4 text-[#176B65]" />
+                              <span>{registeredMerchantShop?.name ? 'Switch to Shopkeeper Mode' : 'Complete Shopkeeper Profile'}</span>
+                            </div>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#176B65]" />
+                          </button>
+                        )}
                       </div>
 
                       {/* Logout Button */}

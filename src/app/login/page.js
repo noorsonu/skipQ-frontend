@@ -9,7 +9,7 @@ import {
   LogIn, UserPlus
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { authApi, userApi } from '@/lib/api';
+import { authApi, userApi, shopApi } from '@/lib/api';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 
 function LoginContent() {
@@ -88,13 +88,24 @@ function LoginContent() {
     const userPhone = res?.data?.data?.phone || '';
 
     if (typeof window !== 'undefined') {
+      const accountRole = res?.data?.data?.role || 'CUSTOMER';
       localStorage.setItem('ak_logged_in', 'true');
       localStorage.setItem('ak_token', token);
       localStorage.setItem('ak_customer_name', name);
       localStorage.setItem('ak_role', 'CUSTOMER');
+      localStorage.setItem('ak_account_role', accountRole);
       if (googleUser.email) localStorage.setItem('ak_email', googleUser.email);
       if (userAge) localStorage.setItem('ak_customer_age', userAge);
       if (userPhone) localStorage.setItem('ak_phone', userPhone);
+      if (accountRole === 'SHOP_OWNER') {
+        shopApi.getMyShops().then((sRes) => {
+          const shops = sRes?.data?.data;
+          if (Array.isArray(shops) && shops.length > 0) {
+            localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shops[0]));
+            window.dispatchEvent(new Event('storage'));
+          }
+        }).catch(() => { });
+      }
     }
 
     if (!userPhone) {
@@ -271,13 +282,24 @@ function LoginContent() {
       const finalAge = res?.data?.data?.age ? String(res.data.data.age) : age;
 
       if (typeof window !== 'undefined') {
+        const accountRole = res?.data?.data?.role || 'CUSTOMER';
         localStorage.setItem('ak_logged_in', 'true');
         localStorage.setItem('ak_token', token);
         if (returnedPhone) localStorage.setItem('ak_phone', returnedPhone);
         if (returnedEmail) localStorage.setItem('ak_email', returnedEmail);
         localStorage.setItem('ak_role', 'CUSTOMER');
+        localStorage.setItem('ak_account_role', accountRole);
         localStorage.setItem('ak_customer_name', finalName);
         if (finalAge) localStorage.setItem('ak_customer_age', finalAge);
+        if (accountRole === 'SHOP_OWNER') {
+          shopApi.getMyShops().then((sRes) => {
+            const shops = sRes?.data?.data;
+            if (Array.isArray(shops) && shops.length > 0) {
+              localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shops[0]));
+              window.dispatchEvent(new Event('storage'));
+            }
+          }).catch(() => { });
+        }
         window.dispatchEvent(new Event('storage'));
       }
 
@@ -333,10 +355,12 @@ function LoginContent() {
       const token = res?.data?.data?.token || 'mock-jwt-' + Date.now();
       const name = res?.data?.data?.name || 'Customer';
       if (typeof window !== 'undefined') {
+        const accountRole = res?.data?.data?.role || 'CUSTOMER';
         localStorage.setItem('ak_logged_in', 'true');
         localStorage.setItem('ak_token', token);
         localStorage.setItem('ak_phone', cleanPhone);
         localStorage.setItem('ak_role', 'CUSTOMER');
+        localStorage.setItem('ak_account_role', accountRole);
         localStorage.setItem('ak_customer_name', name);
         localStorage.setItem('ak_email', forgotEmail.trim());
         window.dispatchEvent(new Event('storage'));

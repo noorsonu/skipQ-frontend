@@ -313,6 +313,7 @@ export default function MerchantRegisterPage() {
 
     localStorage.setItem('ak_token', token);
     localStorage.setItem('ak_role', 'MERCHANT');
+    localStorage.setItem('ak_account_role', 'SHOP_OWNER');
     if (googleUser.email) {
       localStorage.setItem('ak_email', googleUser.email);
       setOwnerEmail(googleUser.email);
@@ -491,6 +492,7 @@ export default function MerchantRegisterPage() {
       localStorage.setItem('ak_logged_in', 'true');
       localStorage.setItem('ak_token', token);
       localStorage.setItem('ak_role', 'MERCHANT');
+      localStorage.setItem('ak_account_role', 'SHOP_OWNER');
       localStorage.setItem('ak_phone', clean);
       localStorage.setItem('ak_email', ownerEmail.trim());
       localStorage.setItem('ak_customer_name', ownerName.trim());
@@ -686,6 +688,7 @@ export default function MerchantRegisterPage() {
     localStorage.setItem('ak_logged_in', 'true');
     localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shopExists));
     localStorage.setItem('ak_role', 'MERCHANT');
+    localStorage.setItem('ak_account_role', 'SHOP_OWNER');
     if (userPhone) localStorage.setItem('ak_phone', userPhone);
     if (shopExists.name) localStorage.setItem('ak_shop_name', shopExists.name);
     const candidateOwner = shopExists.ownerName || userName || '';
