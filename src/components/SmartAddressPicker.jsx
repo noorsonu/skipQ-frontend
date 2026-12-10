@@ -62,6 +62,7 @@ export default function SmartAddressPicker({
   const [pinError, setPinError] = useState('');
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
   const lastPinLookedUpRef = useRef('');
+  const manualAddressEditedRef = useRef(false);
 
   const updateFields = (patch) => {
     if (typeof onChangeFields === 'function') {
@@ -82,7 +83,7 @@ export default function SmartAddressPicker({
   // Debounced Blinkit/Flipkart style top search bar
   useEffect(() => {
     const q = searchQuery.trim();
-    if (q.length < 3) {
+    if (q.length < 2) {
       setSuggestions([]);
       return;
     }
@@ -112,17 +113,17 @@ export default function SmartAddressPicker({
             return;
           }
         }
-        const results = await searchLocations({ query: q, city: cityVal, state: stateVal, pincode: pincodeVal });
+        const results = await searchLocations({ query: q });
         setSuggestions((results || []).slice(0, 6));
       } catch (e) {
         setSuggestions([]);
       } finally {
         setSearching(false);
       }
-    }, 350);
+    }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, cityVal, stateVal, pincodeVal]);
+  }, [searchQuery]);
 
   // 6-digit Indian Pincode auto-lookup
   useEffect(() => {
@@ -158,13 +159,24 @@ export default function SmartAddressPicker({
           setLocalityPool(cleanPool);
         }
 
-        // Auto-update City and State whenever a new 6-digit pincode is entered
+        // Auto-update City, State, Locality & Full Address whenever a new 6-digit pincode is entered
+        const nextCity = info.city || cityVal;
+        const nextState = info.state || stateVal;
+        const currentLoc = (localityVal || '').trim();
+        const isCurrentLocInPool = currentLoc && cleanPool.some(
+          (name) => name.toLowerCase() === currentLoc.toLowerCase()
+        );
+        const nextLocality = isCurrentLocInPool
+          ? currentLoc
+          : (cleanPool[0] || info.locality || '');
+
+        manualAddressEditedRef.current = false;
         const patch = {};
         if (info.city) patch.city = info.city;
         if (info.state) patch.state = info.state;
-        if (!localityVal?.trim() && (cleanPool[0] || info.locality)) {
-          patch.locality = cleanPool[0] || info.locality;
-        }
+        if (nextLocality) patch.locality = nextLocality;
+        const syncedFull = composeCleanAddress(houseNo, nextLocality, nextCity, nextState, cleanPin);
+        if (syncedFull) patch.fullAddress = syncedFull;
         if (info.coords?.lat && info.coords?.lng) {
           patch.lat = info.coords.lat;
           patch.lng = info.coords.lng;
@@ -324,17 +336,30 @@ export default function SmartAddressPicker({
 
   const handleSelectCitySuggestion = (item) => {
     if (!item) return;
-    updateFields({
-      city: item.city || cityVal,
-      state: item.state || stateVal,
+    const nextCity = item.city || cityVal;
+    const nextState = item.state || stateVal;
+    const nextPin = (!pincodeVal?.trim() && item.pincode) ? item.pincode : pincodeVal;
+    const patch = {
+      city: nextCity,
+      state: nextState,
       ...(!pincodeVal?.trim() && item.pincode ? { pincode: item.pincode } : {}),
       ...(item.lat && item.lng ? { lat: item.lat, lng: item.lng } : {})
-    });
+    };
+    if (!manualAddressEditedRef.current) {
+      const syncedFull = composeCleanAddress(houseNo, localityVal, nextCity, nextState, nextPin);
+      if (syncedFull) patch.fullAddress = syncedFull;
+    }
+    updateFields(patch);
     setShowCityDropdown(false);
   };
 
   const handleSelectStateSuggestion = (st) => {
-    updateFields({ state: st });
+    const patch = { state: st };
+    if (!manualAddressEditedRef.current) {
+      const syncedFull = composeCleanAddress(houseNo, localityVal, cityVal, st, pincodeVal);
+      if (syncedFull) patch.fullAddress = syncedFull;
+    }
+    updateFields(patch);
     setShowStateDropdown(false);
   };
 
@@ -423,6 +448,7 @@ export default function SmartAddressPicker({
         locality: nextLocality,
         fullAddress: cleanFull || addressVal
       };
+      manualAddressEditedRef.current = false;
       updateFields(gpsPatch);
       if (typeof onGpsDetected === 'function') {
         onGpsDetected({ ...gpsPatch, rev });
@@ -463,6 +489,7 @@ export default function SmartAddressPicker({
       fullAddress: cleanFull || addressVal,
       ...(loc.lat && loc.lng ? { lat: loc.lat, lng: loc.lng } : {})
     };
+    manualAddressEditedRef.current = false;
     updateFields(patch);
     if (typeof onSuggestionSelected === 'function') {
       onSuggestionSelected({ ...loc, ...patch });
@@ -746,10 +773,26 @@ export default function SmartAddressPicker({
             <button
               type="button"
               onClick={() => {
+                const nextCity = resolvedPinInfo.city || cityVal;
+                const nextState = resolvedPinInfo.state || stateVal;
+                const currentLoc = (localityVal || '').trim();
+                const isLocValid = currentLoc && localityPool.some(
+                  (name) => name.toLowerCase() === currentLoc.toLowerCase()
+                );
+                const nextLocality = isLocValid
+                  ? currentLoc
+                  : (resolvedPinInfo.locality || localityPool[0] || currentLoc);
+
+                manualAddressEditedRef.current = false;
+                const syncedFull = composeCleanAddress(houseNo, nextLocality, nextCity, nextState, pincodeVal);
                 updateFields({
-                  city: resolvedPinInfo.city || cityVal,
-                  state: resolvedPinInfo.state || stateVal,
-                  locality: resolvedPinInfo.locality || localityVal
+                  city: nextCity,
+                  state: nextState,
+                  locality: nextLocality,
+                  ...(syncedFull ? { fullAddress: syncedFull } : {}),
+                  ...(resolvedPinInfo.coords?.lat && resolvedPinInfo.coords?.lng
+                    ? { lat: resolvedPinInfo.coords.lat, lng: resolvedPinInfo.coords.lng }
+                    : {})
                 });
                 setPinError('');
               }}
@@ -796,7 +839,10 @@ export default function SmartAddressPicker({
               rows={2}
               autoComplete="chrome-off"
               value={addressVal}
-              onChange={(e) => updateFields({ fullAddress: e.target.value })}
+              onChange={(e) => {
+                manualAddressEditedRef.current = true;
+                updateFields({ fullAddress: e.target.value });
+              }}
               onBlur={() => updateFields({ fullAddress: deduplicateAddress(addressVal) })}
               placeholder="Street / Road, Area, City, State, Pincode"
               className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
