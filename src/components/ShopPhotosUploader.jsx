@@ -272,9 +272,6 @@ export default function ShopPhotosUploader({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Add up to {maxWorkPhotos} photos of your shop interior, chairs, or work for customers.
-            </p>
           </div>
           <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-[#DCE9E3]/70 text-[#176B65]">
             {workPhotos.length} / {maxWorkPhotos}
