@@ -70,6 +70,12 @@ export default function SmartAddressPicker({
     }
   };
 
+  const resetPinValidation = () => {
+    setResolvedPinInfo(null);
+    setPinError('');
+    lastPinLookedUpRef.current = '';
+  };
+
   // Helper to compose full address cleanly with optional Shop/House No.
   const composeCleanAddress = (hNo, baseAddrOrLoc, city, state, pin) => {
     return deduplicateAddress(
@@ -284,7 +290,7 @@ export default function SmartAddressPicker({
     const timer = setTimeout(async () => {
       setCitySearching(true);
       try {
-        const results = await searchLocations({ query: q, state: stateVal });
+        const results = await searchLocations({ query: q });
         if (cancelled) return;
         const seen = new Set();
         const list = [];
@@ -334,32 +340,64 @@ export default function SmartAddressPicker({
     return INDIAN_STATES.filter((st) => st.toLowerCase().includes(q)).slice(0, 8);
   })();
 
+  const handleCityInputChange = (val) => {
+    setShowCityDropdown(val.trim().length > 0);
+    resetPinValidation();
+    setLocalityPool([]);
+    manualAddressEditedRef.current = false;
+    const nextFull = composeCleanAddress(houseNo, '', val, stateVal, '');
+    updateFields({
+      city: val,
+      pincode: '',
+      locality: '',
+      fullAddress: nextFull
+    });
+  };
+
   const handleSelectCitySuggestion = (item) => {
     if (!item) return;
     const nextCity = item.city || cityVal;
     const nextState = item.state || stateVal;
-    const nextPin = (!pincodeVal?.trim() && item.pincode) ? item.pincode : pincodeVal;
-    const patch = {
+    resetPinValidation();
+    setLocalityPool([]);
+    manualAddressEditedRef.current = false;
+    const syncedFull = composeCleanAddress(houseNo, '', nextCity, nextState, '');
+    updateFields({
       city: nextCity,
       state: nextState,
-      ...(!pincodeVal?.trim() && item.pincode ? { pincode: item.pincode } : {}),
+      pincode: '',
+      locality: '',
+      fullAddress: syncedFull,
       ...(item.lat && item.lng ? { lat: item.lat, lng: item.lng } : {})
-    };
-    if (!manualAddressEditedRef.current) {
-      const syncedFull = composeCleanAddress(houseNo, localityVal, nextCity, nextState, nextPin);
-      if (syncedFull) patch.fullAddress = syncedFull;
-    }
-    updateFields(patch);
+    });
     setShowCityDropdown(false);
   };
 
+  const handleStateInputChange = (val) => {
+    setShowStateDropdown(val.trim().length > 0);
+    resetPinValidation();
+    setLocalityPool([]);
+    manualAddressEditedRef.current = false;
+    updateFields({
+      state: val,
+      city: '',
+      pincode: '',
+      locality: '',
+      fullAddress: ''
+    });
+  };
+
   const handleSelectStateSuggestion = (st) => {
-    const patch = { state: st };
-    if (!manualAddressEditedRef.current) {
-      const syncedFull = composeCleanAddress(houseNo, localityVal, cityVal, st, pincodeVal);
-      if (syncedFull) patch.fullAddress = syncedFull;
-    }
-    updateFields(patch);
+    resetPinValidation();
+    setLocalityPool([]);
+    manualAddressEditedRef.current = false;
+    updateFields({
+      state: st,
+      city: '',
+      pincode: '',
+      locality: '',
+      fullAddress: ''
+    });
     setShowStateDropdown(false);
   };
 
@@ -624,11 +662,7 @@ export default function SmartAddressPicker({
               if ((cityVal || '').trim().length > 0) setShowCityDropdown(true);
             }}
             onBlur={() => setTimeout(() => setShowCityDropdown(false), 180)}
-            onChange={(e) => {
-              const val = e.target.value;
-              setShowCityDropdown(val.trim().length > 0);
-              updateFields({ city: val });
-            }}
+            onChange={(e) => handleCityInputChange(e.target.value)}
             placeholder="Type city for suggestions..."
             className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${cityMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
@@ -678,11 +712,7 @@ export default function SmartAddressPicker({
               if ((stateVal || '').trim().length > 0) setShowStateDropdown(true);
             }}
             onBlur={() => setTimeout(() => setShowStateDropdown(false), 180)}
-            onChange={(e) => {
-              const val = e.target.value;
-              setShowStateDropdown(val.trim().length > 0);
-              updateFields({ state: val });
-            }}
+            onChange={(e) => handleStateInputChange(e.target.value)}
             placeholder="Type state for suggestions..."
             className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${stateMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
