@@ -248,9 +248,13 @@ export default function SmartAddressPicker({
   useEffect(() => {
     if (!showCityDropdown) return;
     const q = (cityVal || '').trim();
+    if (!q) {
+      setCitySuggestions([]);
+      return;
+    }
     if (q.length < 2) {
       setCitySuggestions(
-        resolvedPinInfo?.city
+        resolvedPinInfo?.city && resolvedPinInfo.city.toLowerCase().includes(q.toLowerCase())
           ? [{
               id: `pin-city-${resolvedPinInfo.city}`,
               city: resolvedPinInfo.city,
@@ -312,10 +316,11 @@ export default function SmartAddressPicker({
     };
   }, [cityVal, stateVal, pincodeVal, showCityDropdown, resolvedPinInfo]);
 
-  const filteredStates = INDIAN_STATES.filter((st) => {
+  const filteredStates = (() => {
     const q = (stateVal || '').trim().toLowerCase();
-    return !q || st.toLowerCase().includes(q);
-  }).slice(0, 8);
+    if (!q) return [];
+    return INDIAN_STATES.filter((st) => st.toLowerCase().includes(q)).slice(0, 8);
+  })();
 
   const handleSelectCitySuggestion = (item) => {
     if (!item) return;
@@ -337,9 +342,13 @@ export default function SmartAddressPicker({
   useEffect(() => {
     if (!showLocalityDropdown) return;
     const q = (localityVal || '').trim();
+    if (!q) {
+      setLocalitySuggestions([]);
+      return;
+    }
 
     const poolMatches = localityPool
-      .filter(name => !q || name.toLowerCase().includes(q.toLowerCase()))
+      .filter(name => name.toLowerCase().includes(q.toLowerCase()))
       .slice(0, 5)
       .map((name, i) => ({
         id: `pool-${i}-${name}`,
@@ -502,6 +511,7 @@ export default function SmartAddressPicker({
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            autoComplete="chrome-off"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search area, street, landmark or pincode..."
@@ -567,6 +577,7 @@ export default function SmartAddressPicker({
           <input
             type="text"
             inputMode="numeric"
+            autoComplete="chrome-off"
             maxLength={6}
             value={pincodeVal}
             onChange={(e) => updateFields({ pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
@@ -580,12 +591,16 @@ export default function SmartAddressPicker({
           <label className="block text-xs font-bold text-[#283B3D]">City</label>
           <input
             type="text"
+            autoComplete="chrome-off"
             value={cityVal}
-            onFocus={() => setShowCityDropdown(true)}
+            onFocus={() => {
+              if ((cityVal || '').trim().length > 0) setShowCityDropdown(true);
+            }}
             onBlur={() => setTimeout(() => setShowCityDropdown(false), 180)}
             onChange={(e) => {
-              setShowCityDropdown(true);
-              updateFields({ city: e.target.value });
+              const val = e.target.value;
+              setShowCityDropdown(val.trim().length > 0);
+              updateFields({ city: val });
             }}
             placeholder="Type city for suggestions..."
             className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${cityMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
@@ -630,12 +645,16 @@ export default function SmartAddressPicker({
           <label className="block text-xs font-bold text-[#283B3D]">State</label>
           <input
             type="text"
+            autoComplete="chrome-off"
             value={stateVal}
-            onFocus={() => setShowStateDropdown(true)}
+            onFocus={() => {
+              if ((stateVal || '').trim().length > 0) setShowStateDropdown(true);
+            }}
             onBlur={() => setTimeout(() => setShowStateDropdown(false), 180)}
             onChange={(e) => {
-              setShowStateDropdown(true);
-              updateFields({ state: e.target.value });
+              const val = e.target.value;
+              setShowStateDropdown(val.trim().length > 0);
+              updateFields({ state: val });
             }}
             placeholder="Type state for suggestions..."
             className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${stateMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
@@ -666,12 +685,16 @@ export default function SmartAddressPicker({
           <label className="block text-xs font-bold text-[#283B3D]">Area / Locality / Mohalla</label>
           <input
             type="text"
+            autoComplete="chrome-off"
             value={localityVal}
-            onFocus={() => setShowLocalityDropdown(true)}
+            onFocus={() => {
+              if ((localityVal || '').trim().length > 0) setShowLocalityDropdown(true);
+            }}
             onBlur={() => setTimeout(() => setShowLocalityDropdown(false), 180)}
             onChange={(e) => {
-              setShowLocalityDropdown(true);
-              updateFields({ locality: e.target.value });
+              const val = e.target.value;
+              setShowLocalityDropdown(val.trim().length > 0);
+              updateFields({ locality: val });
             }}
             placeholder="Type area or mohalla for suggestions..."
             className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
@@ -745,6 +768,7 @@ export default function SmartAddressPicker({
             <label className="block text-xs font-bold text-[#283B3D]">Shop / House No. &amp; Building (Optional)</label>
             <input
               type="text"
+              autoComplete="chrome-off"
               value={houseNo}
               onChange={(e) => handleHouseNoChange(e.target.value)}
               placeholder="Shop No. / House No. / Floor / Building Name"
@@ -770,6 +794,7 @@ export default function SmartAddressPicker({
             </div>
             <textarea
               rows={2}
+              autoComplete="chrome-off"
               value={addressVal}
               onChange={(e) => updateFields({ fullAddress: e.target.value })}
               onBlur={() => updateFields({ fullAddress: deduplicateAddress(addressVal) })}
