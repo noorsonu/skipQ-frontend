@@ -128,7 +128,10 @@ export default function AdminUsersPage() {
 
   // Filtered users calculation
   const filteredUsers = users.filter((u) => {
-    const matchesRole = roleFilter === 'ALL' || u.role === roleFilter;
+    const matchesRole =
+      roleFilter === 'ALL' ||
+      (roleFilter === 'CUSTOMER' && (u.role === 'CUSTOMER' || u.role === 'SHOP_OWNER')) ||
+      (roleFilter === 'SHOP_OWNER' && u.role === 'SHOP_OWNER');
     const q = searchQuery.toLowerCase().trim();
     const matchesSearch = !q || 
       (u.name && u.name.toLowerCase().includes(q)) ||
@@ -137,7 +140,7 @@ export default function AdminUsersPage() {
     return matchesRole && matchesSearch;
   });
 
-  const totalCustomers = users.filter(u => u.role === 'CUSTOMER').length;
+  const totalCustomers = users.filter(u => u.role === 'CUSTOMER' || u.role === 'SHOP_OWNER').length;
   const totalOwners = users.filter(u => u.role === 'SHOP_OWNER').length;
 
   // -------------------------------------------------------------
@@ -405,7 +408,7 @@ export default function AdminUsersPage() {
                       </div>
 
                       <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-sm font-bold text-[#283B3D]">
                             {user.name || 'Unnamed Account'}
                           </span>
@@ -416,6 +419,11 @@ export default function AdminUsersPage() {
                           }`}>
                             {isOwner ? 'Worker / Owner' : 'Customer'}
                           </span>
+                          {isOwner && (
+                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                              Customer
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 font-medium">
