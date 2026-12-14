@@ -537,7 +537,7 @@ export default function MerchantProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F1E9] pb-24 pt-4 px-3 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F3F1E9] pb-6 pt-4 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-5">
 
         {/* Clean Single-Row Responsive Action Bar */}

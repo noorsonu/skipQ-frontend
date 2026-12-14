@@ -9440,23 +9440,6 @@ export default function MerchantDashboardPage() {
                                             ))}
                                           </div>
                                         </div>
-
-                                        {/* Separate Tokens Info Banner when Party Size > 1 */}
-                                        {walkinGroupSize > 1 && (
-                                          <div className="mt-3 p-3 bg-[#DCE9E3]/40 border border-[#176B65]/20 rounded-2xl flex items-center justify-between gap-2 flex-wrap">
-                                            <div className="min-w-0">
-                                              <span className="block text-xs font-black text-[#176B65]">
-                                                🎫 {walkinGroupSize} Separate Tokens
-                                              </span>
-                                              <span className="block text-[10px] text-slate-600 font-medium mt-0.5">
-                                                1 token per person (called sequentially)
-                                              </span>
-                                            </div>
-                                            <span className="text-[10px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-md border border-amber-300 shrink-0">
-                                              Consecutive Turns
-                                            </span>
-                                          </div>
-                                        )}
                                       </div>
 
                                       {(() => {
@@ -9652,6 +9635,181 @@ export default function MerchantDashboardPage() {
                                 </div>
                               </motion.div>
                             )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* FULL-PAGE VIEW MORE SERVICES & CUSTOM SERVICE PICKER      */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {walkinServicePickerOpen && (() => {
+                              const activeWalkinList = walkinActivePersonIdx === 'ALL'
+                                ? walkinSelectedServices
+                                : (walkinPersonServices[walkinActivePersonIdx] || []);
+                              const activeRateCards = shopServicesList.filter(s => s.active);
+                              const searchQ = walkinServiceSearch.trim().toLowerCase();
+                              const filteredRateCards = activeRateCards.filter(s =>
+                                !searchQ || String(s.name || '').toLowerCase().includes(searchQ)
+                              );
+                              const activeTotal = activeWalkinList.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+                              const activeDur = activeWalkinList.reduce((sum, s) => sum + (Number(s.durationMin) || 15), 0);
+
+                              return (
+                                <motion.div
+                                  initial={{ opacity: 0, y: 12 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: 12 }}
+                                  className="fixed inset-0 z-[60] bg-[#FDFBF7] flex flex-col overflow-hidden"
+                                >
+                                  {/* Sticky Header */}
+                                  <div className="bg-white/95 backdrop-blur-md border-b border-[#DCE9E3] px-4 sm:px-6 py-3 shrink-0">
+                                    <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <button
+                                          type="button"
+                                          onClick={() => setWalkinServicePickerOpen(false)}
+                                          className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"
+                                        >
+                                          <ArrowLeft className="w-4 h-4" />
+                                          <span>Back</span>
+                                        </button>
+                                        <div className="min-w-0">
+                                          <h3 className="font-black text-sm sm:text-base text-[#283B3D] truncate">
+                                            Select Services
+                                          </h3>
+                                          {activeWalkinList.length > 0 && (
+                                            <p className="text-[11px] font-bold text-[#176B65]">
+                                              {activeWalkinList.length} Selected{activeDur > 0 ? ` • ~${activeDur}m` : ''}{activeTotal > 0 ? ` • ₹${activeTotal}` : ''}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setWalkinServicePickerOpen(false)}
+                                        className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black cursor-pointer shrink-0"
+                                      >
+                                        Done
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Top Search + Full Services List + Custom Service */}
+                                  <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                                    <div className="max-w-3xl mx-auto space-y-4">
+                                      {/* Top Search Bar */}
+                                      <div className="relative">
+                                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                        <input
+                                          type="text"
+                                          placeholder="Search services..."
+                                          value={walkinServiceSearch}
+                                          onChange={(e) => setWalkinServiceSearch(e.target.value)}
+                                          className="w-full bg-white border border-[#DCE9E3] rounded-2xl pl-10 pr-9 py-3 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] shadow-2xs"
+                                        />
+                                        {walkinServiceSearch && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setWalkinServiceSearch('')}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                          >
+                                            <X className="w-4 h-4" />
+                                          </button>
+                                        )}
+                                      </div>
+
+                                      {/* Services Grid */}
+                                      {filteredRateCards.length > 0 ? (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                          {filteredRateCards.map((srv) => {
+                                            const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
+                                            const dur = srv.durationMin || srv.duration || 15;
+                                            return (
+                                              <button
+                                                key={srv.id}
+                                                type="button"
+                                                onClick={() => handleToggleWalkinService(srv)}
+                                                className={`p-3.5 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.98] ${isSelected
+                                                  ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
+                                                  : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:border-[#176B65]'
+                                                  }`}
+                                              >
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                  <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                                                    {isSelected ? '✓' : '+'}
+                                                  </span>
+                                                  <div className="min-w-0">
+                                                    <div className="text-xs font-black truncate">{srv.name}</div>
+                                                    <div className={`text-[10px] font-semibold ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
+                                                      ~{dur} min
+                                                    </div>
+                                                  </div>
+                                                </div>
+                                                {srv.price > 0 && (
+                                                  <span className={`text-xs font-black px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-white/20 text-white' : 'bg-[#F3F1E9] text-[#176B65]'}`}>
+                                                    ₹{srv.price}
+                                                  </span>
+                                                )}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      ) : (
+                                        <div className="p-4 rounded-2xl bg-white border border-[#DCE9E3] text-center text-xs font-semibold text-slate-500">
+                                          No matching service found. Add it as a custom service below.
+                                        </div>
+                                      )}
+
+                                      {/* Custom Service with Name, Price & Time */}
+                                      <div className="bg-white rounded-2xl p-4 border border-[#DCE9E3] space-y-3">
+                                        <label className="block text-xs font-black text-[#283B3D]">
+                                          Add Custom Service
+                                        </label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                          <input
+                                            type="text"
+                                            placeholder="Service name (e.g. Hair Color)"
+                                            value={walkinCustomServiceInput}
+                                            onChange={(e) => setWalkinCustomServiceInput(e.target.value)}
+                                            className="sm:col-span-6 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                          <div className="sm:col-span-3 relative">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              max={500000}
+                                              placeholder="Price"
+                                              value={walkinCustomServicePrice}
+                                              onChange={(e) => setWalkinCustomServicePrice(e.target.value)}
+                                              className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-7 pr-2.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                            />
+                                          </div>
+                                          <div className="sm:col-span-3 relative">
+                                            <input
+                                              type="number"
+                                              min={1}
+                                              max={480}
+                                              placeholder="Time (min)"
+                                              value={walkinCustomServiceDuration}
+                                              onChange={(e) => setWalkinCustomServiceDuration(e.target.value)}
+                                              className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                            />
+                                          </div>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={handleAddCustomWalkinService}
+                                          disabled={!walkinCustomServiceInput.trim()}
+                                          className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black disabled:opacity-40 cursor-pointer"
+                                        >
+                                          + Add Custom Service
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </motion.div>
+                              );
+                            })()}
                           </AnimatePresence>
 
                           {/* ========================================================= */}
