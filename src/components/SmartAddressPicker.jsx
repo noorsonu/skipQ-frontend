@@ -1116,7 +1116,16 @@ export default function SmartAddressPicker({
 
               <button
                 type="button"
-                onClick={() => setShowPinMap(false)}
+                onClick={() => {
+                  const confirmedAddress = deduplicateAddress(
+                    (addressVal || composeCleanAddress(houseNo, localityVal, cityVal, stateVal, pincodeVal)).trim()
+                  );
+                  if (confirmedAddress) {
+                    setHouseNo(confirmedAddress);
+                    updateFields({ fullAddress: confirmedAddress });
+                  }
+                  setShowPinMap(false);
+                }}
                 className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-98"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-300" />
