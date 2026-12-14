@@ -6950,6 +6950,39 @@ export default function MerchantDashboardPage() {
                                 className="w-14 text-center bg-white/80 border border-[#DCE9E3] focus:border-[#176B65] rounded-lg px-1.5 py-1 text-[10px] font-black tracking-wider text-[#176B65] focus:outline-none"
                                 title="4-digit Chair PIN for staff login"
                               />
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const idx = stationsList.findIndex(s => s.id === station.id);
+                                  const cleanPhone = String(station.staffPhone || '').replace(/\D/g, '').slice(-10);
+                                  const finalPin = String(station.pin || (1001 + Math.max(0, idx))).trim();
+                                  if (cleanPhone.length !== 10) {
+                                    alert('Please enter a valid 10-digit staff mobile number.');
+                                    return;
+                                  }
+                                  if (finalPin.length !== 4) {
+                                    alert('Please enter a 4-digit PIN.');
+                                    return;
+                                  }
+                                  const next = stationsList.map(s =>
+                                    s.id === station.id ? { ...s, staffPhone: cleanPhone, pin: finalPin } : s
+                                  );
+                                  saveStationsList(next);
+                                  if (activeShop?.id && String(activeShop.id).includes('-')) {
+                                    try {
+                                      await shopApi.updateStations(activeShop.id, next);
+                                      setAnnouncementMsg(`Saved login for ${station.name}: +91 ${cleanPhone} (PIN: ${finalPin})`);
+                                    } catch (err) {
+                                      alert(err?.response?.data?.message || 'Could not save to server. Please try again.');
+                                    }
+                                  } else {
+                                    setAnnouncementMsg(`Saved login locally for ${station.name}: +91 ${cleanPhone} (PIN: ${finalPin})`);
+                                  }
+                                }}
+                                className="px-2 py-1 rounded-lg bg-[#176B65] hover:bg-[#125550] text-white text-[10px] font-black cursor-pointer"
+                              >
+                                Save
+                              </button>
                             </div>
                           </div>
                         </div>
