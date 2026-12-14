@@ -536,13 +536,15 @@ export default function MerchantProfilePage() {
       <div className="max-w-4xl mx-auto space-y-5">
 
         {/* Clean Single-Row Responsive Action Bar */}
-        <div className="flex items-center justify-between gap-2 py-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-1">
           <Link
             href="/merchant/dashboard"
-            className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#176B65]/20 text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-xs shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-[#DCE9E3]/60 border border-[#176B65]/25 text-[#176B65] text-xs font-black shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
             title="Back to Dashboard"
+            aria-label="Back to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
           </Link>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -603,7 +605,7 @@ export default function MerchantProfilePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {/* Name */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 min-w-0">
               <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">

@@ -160,16 +160,32 @@ function extractAddressParts(addr = {}, displayName = '') {
   return { state, city, pincode, locality, houseNo, fullAddress };
 }
 
+function hasDevanagari(str) {
+  return /[\u0900-\u097F]/.test(String(str || ''));
+}
+
 export async function reverseGeocode(lat, lng) {
-  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1`;
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' }
-  });
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1&namedetails=1&accept-language=en`;
+  const res = await fetchWithTimeout(url, {
+    headers: { Accept: 'application/json', 'Accept-Language': 'en' }
+  }, 4500);
   if (!res.ok) {
     throw new Error('Could not resolve address from GPS coordinates.');
   }
   const data = await res.json();
-  return extractAddressParts(data.address || {}, data.display_name || '');
+  const parsed = extractAddressParts(data.address || {}, data.display_name || '');
+  const enName = data?.namedetails?.['name:en'] || '';
+  if (hasDevanagari(parsed.locality) && enName && !hasDevanagari(enName)) {
+    parsed.locality = enName;
+  }
+  if (hasDevanagari(parsed.fullAddress)) {
+    parsed.fullAddress = deduplicateAddress(
+      [parsed.houseNo, parsed.locality, parsed.city, parsed.state, parsed.pincode]
+        .filter((v) => v && !hasDevanagari(v))
+        .join(', ')
+    );
+  }
+  return parsed;
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
@@ -202,10 +218,13 @@ export async function lookupIndianPincode(pincode) {
           pincode: cleanPin
         })).filter((po) => po.locality);
         const localities = postOffices.map((po) => po.locality);
-        // Also resolve coordinates via Nominatim
+        // Resolve coordinates quickly in the background/with short timeout so Pincode doesn't hang
         let coords = null;
         try {
-          const geo = await searchLocations({ pincode: cleanPin, city, state });
+          const geo = await Promise.race([
+            searchLocations({ pincode: cleanPin, city, state }),
+            new Promise((resolve) => setTimeout(() => resolve([]), 2200))
+          ]);
           if (geo.length > 0) coords = { lat: geo[0].lat, lng: geo[0].lng };
         } catch (e) { }
         return { pincode: cleanPin, state, city, localities, postOffices, coords };
@@ -333,18 +352,19 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
     .filter(Boolean);
   const photonQ = photonParts.join(' ');
 
-  const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`;
+  const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&namedetails=1&accept-language=en&limit=6&q=${encodeURIComponent(q)}`;
   const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(photonQ)}&limit=6&lang=en&bbox=68.1,6.5,97.4,35.5`;
 
   const [nomRes, phoRes] = await Promise.allSettled([
-    fetchWithTimeout(nominatimUrl, { headers: { Accept: 'application/json' } }, 6500).then((r) => (r.ok ? r.json() : [])),
-    fetchWithTimeout(photonUrl, { headers: { Accept: 'application/json' } }, 6500).then((r) => (r.ok ? r.json() : null))
+    fetchWithTimeout(nominatimUrl, { headers: { Accept: 'application/json', 'Accept-Language': 'en' } }, 4500).then((r) => (r.ok ? r.json() : [])),
+    fetchWithTimeout(photonUrl, { headers: { Accept: 'application/json', 'Accept-Language': 'en' } }, 4500).then((r) => (r.ok ? r.json() : null))
   ]);
 
   const combined = [];
   const seen = new Set();
   const pushUnique = (item) => {
     if (!item || !item.lat || !item.lng) return;
+    if (hasDevanagari(item.locality) || hasDevanagari(item.city)) return;
     const key = `${item.lat.toFixed(3)}|${item.lng.toFixed(3)}|${(item.locality || item.city || '').toLowerCase()}`;
     if (seen.has(key)) return;
     seen.add(key);
@@ -389,9 +409,20 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
   if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
     for (const item of nomRes.value) {
       const parsed = extractAddressParts(item.address || {}, item.display_name || '');
+      const enName = item?.namedetails?.['name:en'] || '';
+      if (hasDevanagari(parsed.locality) && enName && !hasDevanagari(enName)) {
+        parsed.locality = enName;
+      }
+      if (hasDevanagari(parsed.fullAddress)) {
+        parsed.fullAddress = deduplicateAddress(
+          [parsed.locality, parsed.city, parsed.state, parsed.pincode]
+            .filter((v) => v && !hasDevanagari(v))
+            .join(', ')
+        );
+      }
       pushUnique({
         id: String(item.place_id || `${item.lat}-${item.lon}`),
-        displayName: item.display_name || parsed.fullAddress,
+        displayName: hasDevanagari(item.display_name) ? parsed.fullAddress : (item.display_name || parsed.fullAddress),
         lat: Number(Number(item.lat).toFixed(6)),
         lng: Number(Number(item.lon).toFixed(6)),
         ...parsed

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  MapPin, Search, Navigation, Loader2, AlertCircle, ExternalLink, CheckCircle2, X
+  MapPin, Search, Navigation, Loader2, AlertCircle, CheckCircle2, X
 } from 'lucide-react';
 import {
   INDIAN_STATES,
@@ -14,6 +14,7 @@ import {
   isLocationFieldMatch,
   deduplicateAddress
 } from '@/lib/location';
+import LocationPinMap from '@/components/LocationPinMap';
 
 /**
  * Blinkit / Flipkart style Real-Time Smart Address Picker.
@@ -61,8 +62,37 @@ export default function SmartAddressPicker({
   const [pinLoading, setPinLoading] = useState(false);
   const [pinError, setPinError] = useState('');
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
+  const [showPinMap, setShowPinMap] = useState(false);
   const lastPinLookedUpRef = useRef('');
-  const manualAddressEditedRef = useRef(false);
+  const localityRef = useRef(localityVal || '');
+  // Bidirectional Pincode <-> Area/Mohalla sync bookkeeping (fields always stay editable)
+  const localityPinMapRef = useRef(new Map()); // normalized area -> { pincode, city, state }
+  const manualLocalityRef = useRef(false); // user typed/selected/GPS-set the area himself
+  const manualPinRef = useRef({ value: '', localityNorm: '' }); // pincode typed by user (value may be '' if cleared)
+  const autoPairRef = useRef(null); // last auto-synced pair { localityNorm, pincode, source }
+  const lastAreaSearchRef = useRef('');
+
+  const normalizePlace = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const cleanDigits = (v) => String(v || '').replace(/\D/g, '').slice(0, 6);
+
+  const rememberLocalityPin = (locality, pin, city = '', state = '') => {
+    const key = normalizePlace(locality);
+    const cleanPin = cleanDigits(pin);
+    if (key && cleanPin.length === 6) {
+      localityPinMapRef.current.set(key, {
+        pincode: cleanPin,
+        city: String(city || '').trim(),
+        state: String(state || '').trim()
+      });
+    }
+  };
+
+  const clearPinSyncRefs = () => {
+    manualLocalityRef.current = false;
+    manualPinRef.current = { value: '', localityNorm: '' };
+    autoPairRef.current = null;
+    lastAreaSearchRef.current = '';
+  };
 
   const updateFields = (patch) => {
     if (typeof onChangeFields === 'function') {
@@ -74,6 +104,7 @@ export default function SmartAddressPicker({
     setResolvedPinInfo(null);
     setPinError('');
     lastPinLookedUpRef.current = '';
+    clearPinSyncRefs();
   };
 
   // Helper to compose full address cleanly with optional Shop/House No.
@@ -85,6 +116,11 @@ export default function SmartAddressPicker({
         .join(', ')
     );
   };
+
+  // Keep ref in sync so async lookups never overwrite a freshly typed area
+  useEffect(() => {
+    localityRef.current = localityVal || '';
+  }, [localityVal]);
 
   // Debounced Blinkit/Flipkart style top search bar
   useEffect(() => {
@@ -164,19 +200,30 @@ export default function SmartAddressPicker({
         if (cleanPool.length > 0) {
           setLocalityPool(cleanPool);
         }
+        (info.postOffices || []).forEach((po) => {
+          if (po && typeof po === 'object') {
+            rememberLocalityPin(po.locality, cleanPin, po.city || info.city, po.state || info.state);
+          }
+        });
 
-        // Auto-update City, State, Locality & Full Address whenever a new 6-digit pincode is entered
+        // Auto-update City, State, Locality & Full Address whenever a new 6-digit pincode is entered.
+        // A manually typed/selected/GPS area is NEVER overwritten by the pincode lookup —
+        // it stays editable; only an area auto-filled by a previous pincode follows the new pincode.
         const nextCity = info.city || cityVal;
         const nextState = info.state || stateVal;
-        const currentLoc = (localityVal || '').trim();
+        const currentLoc = (localityRef.current || localityVal || '').trim();
+        const pair = autoPairRef.current;
+        const wasAutoFilledByPin = Boolean(
+          pair && pair.source === 'pin' && currentLoc && pair.localityNorm === normalizePlace(currentLoc)
+        );
+        const keepManualLocality = Boolean(currentLoc && manualLocalityRef.current && !wasAutoFilledByPin);
         const isCurrentLocInPool = currentLoc && cleanPool.some(
           (name) => name.toLowerCase() === currentLoc.toLowerCase()
         );
-        const nextLocality = isCurrentLocInPool
+        const nextLocality = keepManualLocality || isCurrentLocInPool
           ? currentLoc
-          : (cleanPool[0] || info.locality || '');
+          : (cleanPool[0] || info.locality || currentLoc || '');
 
-        manualAddressEditedRef.current = false;
         const patch = {};
         if (info.city) patch.city = info.city;
         if (info.state) patch.state = info.state;
@@ -186,6 +233,10 @@ export default function SmartAddressPicker({
         if (info.coords?.lat && info.coords?.lng) {
           patch.lat = info.coords.lat;
           patch.lng = info.coords.lng;
+        }
+
+        if (nextLocality && !keepManualLocality) {
+          autoPairRef.current = { localityNorm: normalizePlace(nextLocality), pincode: cleanPin, source: 'pin' };
         }
 
         if (Object.keys(patch).length > 0) {
@@ -254,8 +305,23 @@ export default function SmartAddressPicker({
       try {
         const locs = await fetchCityLocalities(c, stateVal);
         if (Array.isArray(locs) && locs.length > 0) {
-          const cleanPool = [...new Set(locs.map(l => typeof l === 'string' ? l : l?.locality).filter(Boolean))];
-          setLocalityPool(cleanPool);
+          const cleanPool = [];
+          const seenPool = new Set();
+          for (const loc of locs) {
+            const name = typeof loc === 'string' ? loc : loc?.locality;
+            if (!name) continue;
+            if (loc && typeof loc === 'object') {
+              rememberLocalityPin(name, loc.pincode, loc.city, loc.state);
+            }
+            const key = name.toLowerCase();
+            if (!seenPool.has(key)) {
+              seenPool.add(key);
+              cleanPool.push(name);
+            }
+          }
+          if (cleanPool.length > 0) {
+            setLocalityPool(cleanPool);
+          }
         }
       } catch (e) { }
     }, 450);
@@ -344,7 +410,6 @@ export default function SmartAddressPicker({
     setShowCityDropdown(val.trim().length > 0);
     resetPinValidation();
     setLocalityPool([]);
-    manualAddressEditedRef.current = false;
     const nextFull = composeCleanAddress(houseNo, '', val, stateVal, '');
     updateFields({
       city: val,
@@ -360,7 +425,6 @@ export default function SmartAddressPicker({
     const nextState = item.state || stateVal;
     resetPinValidation();
     setLocalityPool([]);
-    manualAddressEditedRef.current = false;
     const syncedFull = composeCleanAddress(houseNo, '', nextCity, nextState, '');
     updateFields({
       city: nextCity,
@@ -377,7 +441,6 @@ export default function SmartAddressPicker({
     setShowStateDropdown(val.trim().length > 0);
     resetPinValidation();
     setLocalityPool([]);
-    manualAddressEditedRef.current = false;
     updateFields({
       state: val,
       city: '',
@@ -390,7 +453,6 @@ export default function SmartAddressPicker({
   const handleSelectStateSuggestion = (st) => {
     resetPinValidation();
     setLocalityPool([]);
-    manualAddressEditedRef.current = false;
     updateFields({
       state: st,
       city: '',
@@ -413,15 +475,19 @@ export default function SmartAddressPicker({
     const poolMatches = localityPool
       .filter(name => name.toLowerCase().includes(q.toLowerCase()))
       .slice(0, 5)
-      .map((name, i) => ({
-        id: `pool-${i}-${name}`,
-        locality: name,
-        city: cityVal,
-        state: stateVal,
-        pincode: pincodeVal,
-        fullAddress: composeCleanAddress(houseNo, name, cityVal, stateVal, pincodeVal),
-        displayName: [name, cityVal, pincodeVal].filter(Boolean).join(', ')
-      }));
+      .map((name, i) => {
+        const mapped = localityPinMapRef.current.get(normalizePlace(name));
+        const pin = mapped?.pincode || pincodeVal;
+        return {
+          id: `pool-${i}-${name}`,
+          locality: name,
+          city: mapped?.city || cityVal,
+          state: mapped?.state || stateVal,
+          pincode: pin,
+          fullAddress: composeCleanAddress(houseNo, name, mapped?.city || cityVal, mapped?.state || stateVal, pin),
+          displayName: [name, mapped?.city || cityVal, pin].filter(Boolean).join(', ')
+        };
+      });
 
     if (q.length < 2) {
       setLocalitySuggestions(poolMatches);
@@ -432,6 +498,7 @@ export default function SmartAddressPicker({
       setLocalitySearching(true);
       try {
         const geo = await searchLocations({ query: q, city: cityVal, state: stateVal, pincode: pincodeVal });
+        (geo || []).forEach((item) => rememberLocalityPin(item.locality, item.pincode, item.city, item.state));
         const seen = new Set();
         const merged = [];
         for (const item of [...(geo || []), ...poolMatches]) {
@@ -451,6 +518,61 @@ export default function SmartAddressPicker({
 
     return () => clearTimeout(timer);
   }, [localityVal, showLocalityDropdown, localityPool, cityVal, stateVal, pincodeVal, houseNo]);
+
+  // Area / Mohalla -> Pincode auto-sync: typing a known area sets its pincode.
+  // The pincode stays fully editable — a manually typed/cleared pincode for this
+  // exact area is respected and never overwritten by this sync.
+  useEffect(() => {
+    const locNorm = normalizePlace(localityVal);
+    if (locNorm.length < 3) return;
+    if (manualPinRef.current.localityNorm === locNorm) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      let hit = localityPinMapRef.current.get(locNorm) || null;
+
+      if (!hit) {
+        const searchKey = `${locNorm}|${normalizePlace(cityVal)}`;
+        if (lastAreaSearchRef.current === searchKey) return;
+        lastAreaSearchRef.current = searchKey;
+        try {
+          const results = await searchLocations({ query: (localityVal || '').trim(), city: cityVal, state: stateVal });
+          for (const item of results || []) {
+            rememberLocalityPin(item.locality, item.pincode, item.city, item.state);
+            if (!hit && normalizePlace(item.locality) === locNorm && cleanDigits(item.pincode).length === 6) {
+              hit = { pincode: item.pincode, city: item.city || '', state: item.state || '' };
+            }
+          }
+        } catch (e) { }
+      }
+
+      if (cancelled || !hit) return;
+      if (manualPinRef.current.localityNorm === locNorm) return;
+      if (normalizePlace(localityRef.current) !== locNorm) return;
+
+      const hitPin = cleanDigits(hit.pincode);
+      if (hitPin.length !== 6) return;
+      if (cleanDigits(pincodeVal) === hitPin) {
+        autoPairRef.current = { localityNorm: locNorm, pincode: hitPin, source: 'area' };
+        return;
+      }
+
+      autoPairRef.current = { localityNorm: locNorm, pincode: hitPin, source: 'area' };
+      const nextCity = (cityVal || '').trim() ? cityVal : (hit.city || cityVal);
+      const nextState = (stateVal || '').trim() ? stateVal : (hit.state || stateVal);
+      const syncedFull = composeCleanAddress(houseNo, localityVal, nextCity, nextState, hitPin);
+      const patch = { pincode: hitPin };
+      if (nextCity && nextCity !== cityVal) patch.city = nextCity;
+      if (nextState && nextState !== stateVal) patch.state = nextState;
+      if (syncedFull) patch.fullAddress = syncedFull;
+      updateFields(patch);
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [localityVal, cityVal, stateVal, pincodeVal, houseNo]);
 
   const handleUseGps = async () => {
     setDetectingGps(true);
@@ -486,7 +608,13 @@ export default function SmartAddressPicker({
         locality: nextLocality,
         fullAddress: cleanFull || addressVal
       };
-      manualAddressEditedRef.current = false;
+      // GPS-detected area/pincode is authoritative — pincode lookup must not overwrite it
+      manualLocalityRef.current = Boolean(nextLocality);
+      manualPinRef.current = { value: '', localityNorm: '' };
+      rememberLocalityPin(nextLocality, nextPin, nextCity, nextState);
+      if (nextLocality && cleanDigits(nextPin).length === 6) {
+        autoPairRef.current = { localityNorm: normalizePlace(nextLocality), pincode: cleanDigits(nextPin), source: 'gps' };
+      }
       updateFields(gpsPatch);
       if (typeof onGpsDetected === 'function') {
         onGpsDetected({ ...gpsPatch, rev });
@@ -527,7 +655,12 @@ export default function SmartAddressPicker({
       fullAddress: cleanFull || addressVal,
       ...(loc.lat && loc.lng ? { lat: loc.lat, lng: loc.lng } : {})
     };
-    manualAddressEditedRef.current = false;
+    // User-selected area/pincode stays intact — later pincode lookup must not replace the chosen area
+    if (patch.locality) manualLocalityRef.current = true;
+    rememberLocalityPin(patch.locality, patch.pincode, patch.city, patch.state);
+    if (patch.locality && cleanDigits(patch.pincode).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(patch.locality), pincode: cleanDigits(patch.pincode), source: 'suggestion' };
+    }
     updateFields(patch);
     if (typeof onSuggestionSelected === 'function') {
       onSuggestionSelected({ ...loc, ...patch });
@@ -554,25 +687,68 @@ export default function SmartAddressPicker({
     }
   };
 
-  const mapsQuery = (latVal && lngVal && Number(latVal) !== 26.8861)
-    ? `${latVal},${lngVal}`
-    : deduplicateAddress(addressVal || [houseNo, localityVal, cityVal, stateVal, pincodeVal].filter(Boolean).join(', '));
+  // Pincode is always editable. Remembering manual edits stops the area->pincode
+  // sync from fighting the user for this exact area (including a deliberate clear).
+  const handlePincodeChange = (val) => {
+    const cleanPin = cleanDigits(val);
+    manualPinRef.current = { value: cleanPin, localityNorm: normalizePlace(localityRef.current || localityVal) };
+    updateFields({ pincode: cleanPin });
+  };
+
+  // Area is always editable. If the area is edited away from an auto-synced pair,
+  // clear the now-stale auto pincode (a manually typed pincode is kept).
+  const handleLocalityChange = (val) => {
+    setShowLocalityDropdown(val.trim().length > 0);
+    manualLocalityRef.current = val.trim().length > 0;
+    localityRef.current = val;
+
+    const patch = { locality: val };
+    const curPin = cleanDigits(pincodeVal);
+    const pinWasManual = Boolean(manualPinRef.current.value) && manualPinRef.current.value === curPin;
+    const pair = autoPairRef.current;
+    if (
+      pair && curPin && pair.pincode === curPin && !pinWasManual &&
+      normalizePlace(val) !== pair.localityNorm
+    ) {
+      patch.pincode = '';
+      autoPairRef.current = null;
+      lastPinLookedUpRef.current = '';
+      setResolvedPinInfo(null);
+      setPinError('');
+    }
+    if (
+      manualPinRef.current.localityNorm &&
+      normalizePlace(val) !== manualPinRef.current.localityNorm
+    ) {
+      manualPinRef.current = { value: '', localityNorm: '' };
+    }
+
+    const syncedFull = composeCleanAddress(
+      houseNo,
+      val,
+      cityVal,
+      stateVal,
+      patch.pincode !== undefined ? '' : pincodeVal
+    );
+    if (syncedFull) patch.fullAddress = syncedFull;
+    updateFields(patch);
+  };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 w-full min-w-0">
       {/* Top Action Bar: 1-Tap GPS + Instant Area Search */}
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col sm:flex-row gap-2 w-full min-w-0">
         <button
           type="button"
           onClick={handleUseGps}
           disabled={detectingGps}
-          className="px-3.5 py-2.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 disabled:opacity-60 active:scale-98"
+          className="w-full sm:w-auto px-3.5 py-2.5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 disabled:opacity-60 active:scale-98"
         >
           {detectingGps ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
           <span>{detectingGps ? 'Detecting GPS...' : 'Use Current Location'}</span>
         </button>
 
-        <div className="relative flex-1">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -580,7 +756,7 @@ export default function SmartAddressPicker({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search area, street, landmark or pincode..."
-            className="w-full bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl pl-9 pr-8 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+            className="w-full min-w-0 bg-[#F3F1E9]/80 border border-[#DCE9E3] rounded-2xl pl-9 pr-8 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
           />
           {searchQuery && (
             <button
@@ -597,13 +773,13 @@ export default function SmartAddressPicker({
       {gpsStatus && (
         <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          <span>{gpsStatus}</span>
+          <span className="min-w-0 break-words">{gpsStatus}</span>
         </div>
       )}
 
       {/* Top Search Autocomplete Suggestions */}
       {(searching || suggestions.length > 0) && (
-        <div className="bg-white border border-[#DCE9E3] rounded-2xl shadow-md divide-y divide-[#DCE9E3]/60 overflow-hidden">
+        <div className="w-full max-w-full bg-white border border-[#DCE9E3] rounded-2xl shadow-md divide-y divide-[#DCE9E3]/60 overflow-hidden">
           {searching ? (
             <div className="p-3 text-xs font-semibold text-slate-500 flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
@@ -632,10 +808,10 @@ export default function SmartAddressPicker({
         </div>
       )}
 
-      {/* Structured Blinkit/Flipkart Fields */}
-      <div className={`grid grid-cols-1 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2'} gap-3`}>
+      {/* Structured Fields: Pincode & Area stay side-by-side (auto-synced pair), then City & State */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full min-w-0">
         {/* Pincode */}
-        <div className="space-y-1">
+        <div className="space-y-1 min-w-0">
           <label className="block text-xs font-bold text-[#283B3D]">
             Pincode {pinLoading && <span className="text-[#176B65] font-semibold">(Fetching...)</span>}
           </label>
@@ -645,14 +821,64 @@ export default function SmartAddressPicker({
             autoComplete="chrome-off"
             maxLength={6}
             value={pincodeVal}
-            onChange={(e) => updateFields({ pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
+            onChange={(e) => handlePincodeChange(e.target.value)}
             placeholder="6-digit Pincode"
-            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+            className="w-full min-w-0 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
           />
         </div>
 
+        {/* Area / Locality / Mohalla with Live Dropdown Suggestions (auto-syncs with Pincode) */}
+        <div className="space-y-1 relative min-w-0">
+          <label className="block text-xs font-bold text-[#283B3D]">Area / Locality / Mohalla</label>
+          <input
+            type="text"
+            autoComplete="chrome-off"
+            value={localityVal}
+            onFocus={() => {
+              if ((localityVal || '').trim().length > 0) setShowLocalityDropdown(true);
+            }}
+            onBlur={() => setTimeout(() => setShowLocalityDropdown(false), 180)}
+            onChange={(e) => handleLocalityChange(e.target.value)}
+            placeholder="Type area or mohalla for suggestions..."
+            className="w-full min-w-0 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+          />
+
+          {showLocalityDropdown && (localitySearching || localitySuggestions.length > 0) && (
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 max-w-full bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
+              {localitySearching && localitySuggestions.length === 0 ? (
+                <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
+                  <span>Finding nearby areas...</span>
+                </div>
+              ) : (
+                localitySuggestions.map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelectSuggestion(loc);
+                    }}
+                    className="w-full text-left p-2.5 hover:bg-[#F3F1E9]/80 transition-colors flex items-start gap-2 cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-[#283B3D] truncate">
+                        {loc.locality || loc.displayName}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-medium truncate">
+                        {[loc.city, loc.state, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
         {/* City with Live Dropdown Suggestions */}
-        <div className="space-y-1 relative">
+        <div className="space-y-1 relative min-w-0">
           <label className="block text-xs font-bold text-[#283B3D]">City</label>
           <input
             type="text"
@@ -664,11 +890,11 @@ export default function SmartAddressPicker({
             onBlur={() => setTimeout(() => setShowCityDropdown(false), 180)}
             onChange={(e) => handleCityInputChange(e.target.value)}
             placeholder="Type city for suggestions..."
-            className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${cityMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
+            className={`w-full min-w-0 bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none ${cityMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
 
           {showCityDropdown && (citySearching || citySuggestions.length > 0) && (
-            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 max-w-full bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
               {citySearching && citySuggestions.length === 0 ? (
                 <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
@@ -702,7 +928,7 @@ export default function SmartAddressPicker({
         </div>
 
         {/* State with Live Dropdown Suggestions */}
-        <div className="space-y-1 relative">
+        <div className="space-y-1 relative min-w-0">
           <label className="block text-xs font-bold text-[#283B3D]">State</label>
           <input
             type="text"
@@ -714,11 +940,11 @@ export default function SmartAddressPicker({
             onBlur={() => setTimeout(() => setShowStateDropdown(false), 180)}
             onChange={(e) => handleStateInputChange(e.target.value)}
             placeholder="Type state for suggestions..."
-            className={`w-full bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none ${stateMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
+            className={`w-full min-w-0 bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none ${stateMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
 
           {showStateDropdown && filteredStates.length > 0 && (
-            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
+            <div className="absolute left-0 right-0 top-full mt-1 z-30 max-w-full bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
               {filteredStates.map((st) => (
                 <button
                   key={st}
@@ -737,59 +963,6 @@ export default function SmartAddressPicker({
           )}
         </div>
 
-        {/* Area / Locality / Mohalla with Live Dropdown Suggestions */}
-        <div className="space-y-1 relative">
-          <label className="block text-xs font-bold text-[#283B3D]">Area / Locality / Mohalla</label>
-          <input
-            type="text"
-            autoComplete="chrome-off"
-            value={localityVal}
-            onFocus={() => {
-              if ((localityVal || '').trim().length > 0) setShowLocalityDropdown(true);
-            }}
-            onBlur={() => setTimeout(() => setShowLocalityDropdown(false), 180)}
-            onChange={(e) => {
-              const val = e.target.value;
-              setShowLocalityDropdown(val.trim().length > 0);
-              updateFields({ locality: val });
-            }}
-            placeholder="Type area or mohalla for suggestions..."
-            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-          />
-
-          {showLocalityDropdown && (localitySearching || localitySuggestions.length > 0) && (
-            <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-52 overflow-y-auto">
-              {localitySearching && localitySuggestions.length === 0 ? (
-                <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
-                  <span>Finding nearby areas...</span>
-                </div>
-              ) : (
-                localitySuggestions.map((loc) => (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      handleSelectSuggestion(loc);
-                    }}
-                    className="w-full text-left p-2.5 hover:bg-[#F3F1E9]/80 transition-colors flex items-start gap-2 cursor-pointer"
-                  >
-                    <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-[#283B3D] truncate">
-                        {loc.locality || loc.displayName}
-                      </div>
-                      <div className="text-[10px] text-slate-500 font-medium truncate">
-                        {[loc.city, loc.state, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Pincode Mismatch Alert */}
@@ -813,7 +986,15 @@ export default function SmartAddressPicker({
                   ? currentLoc
                   : (resolvedPinInfo.locality || localityPool[0] || currentLoc);
 
-                manualAddressEditedRef.current = false;
+                if (!isLocValid && nextLocality) {
+                  manualLocalityRef.current = false;
+                  autoPairRef.current = {
+                    localityNorm: normalizePlace(nextLocality),
+                    pincode: cleanDigits(pincodeVal),
+                    source: 'pin'
+                  };
+                }
+                rememberLocalityPin(nextLocality, pincodeVal, nextCity, nextState);
                 const syncedFull = composeCleanAddress(houseNo, nextLocality, nextCity, nextState, pincodeVal);
                 updateFields({
                   city: nextCity,
@@ -834,51 +1015,70 @@ export default function SmartAddressPicker({
         </div>
       )}
 
-      {/* Dedicated Shop / House No. & Floor Field */}
+      {/* Dedicated Shop / House No., Building & Landmark Field.
+          The complete address is auto-composed from the structured fields above. */}
       {showStreetFields && (
-        <>
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-[#283B3D]">Shop / House No. &amp; Building (Optional)</label>
+        <div className="space-y-2.5 min-w-0">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <label className="block text-xs font-bold text-[#283B3D]">Shop / House No., Building &amp; Landmark (Optional)</label>
+              <button
+                type="button"
+                onClick={() => setShowPinMap((prev) => !prev)}
+                className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <MapPin className="w-3 h-3" />
+                <span>{showPinMap ? 'Hide Pin Map' : 'Adjust Pin on Map'}</span>
+              </button>
+            </div>
             <input
               type="text"
               autoComplete="chrome-off"
               value={houseNo}
               onChange={(e) => handleHouseNoChange(e.target.value)}
-              placeholder="Shop No. / House No. / Floor / Building Name"
-              className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+              placeholder="Shop No. / House No. / Building / Nearby Landmark"
+              className="w-full min-w-0 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
             />
           </div>
 
-          {/* Complete Street Address & Google Maps Verify */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-bold text-[#283B3D]">Complete Address &amp; Landmark</label>
-              {mapsQuery && (
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 shrink-0"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>View on Maps</span>
-                </a>
-              )}
-            </div>
-            <textarea
-              rows={2}
-              autoComplete="chrome-off"
-              value={addressVal}
-              onChange={(e) => {
-                manualAddressEditedRef.current = true;
-                updateFields({ fullAddress: e.target.value });
+          {showPinMap && (
+            <LocationPinMap
+              lat={latVal}
+              lng={lngVal}
+              onPinChange={async ({ lat: pinLat, lng: pinLng }) => {
+                updateFields({ lat: pinLat, lng: pinLng });
+                try {
+                  const rev = await reverseGeocode(pinLat, pinLng);
+                  if (!rev) return;
+                  const nextCity = rev.city || cityVal;
+                  const nextState = rev.state || stateVal;
+                  const nextPin = rev.pincode || pincodeVal;
+                  const nextLocality = rev.locality || localityVal;
+                  const cleanFull = composeCleanAddress(
+                    houseNo,
+                    rev.fullAddress || nextLocality || '',
+                    nextCity,
+                    nextState,
+                    nextPin
+                  );
+                  if (nextLocality) {
+                    manualLocalityRef.current = true;
+                  }
+                  rememberLocalityPin(nextLocality, nextPin, nextCity, nextState);
+                  updateFields({
+                    lat: pinLat,
+                    lng: pinLng,
+                    ...(nextCity ? { city: nextCity } : {}),
+                    ...(nextState ? { state: nextState } : {}),
+                    ...(nextPin ? { pincode: nextPin } : {}),
+                    ...(nextLocality ? { locality: nextLocality } : {}),
+                    ...(cleanFull ? { fullAddress: cleanFull } : {})
+                  });
+                } catch (e) { }
               }}
-              onBlur={() => updateFields({ fullAddress: deduplicateAddress(addressVal) })}
-              placeholder="Street / Road, Area, City, State, Pincode"
-              className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
             />
-          </div>
-        </>
+          )}
+        </div>
       )}
     </div>
   );

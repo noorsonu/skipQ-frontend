@@ -1124,7 +1124,7 @@ export default function Navbar() {
             {/* Shopkeeper Pill + 1-Click Switch to Customer Mode        */}
             {/* ======================================================== */}
             {!isAdminRoute && userRole === 'MERCHANT' && (
-              <div className="relative flex items-center gap-1.5 sm:gap-2">
+              <div className="relative flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1140,22 +1140,23 @@ export default function Navbar() {
                     router.push('/shops');
                   }}
                   title="Switch to Customer Mode to book tokens"
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl border border-[#DCE9E3] bg-white hover:bg-[#F3F1E9] text-[#176B65] text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-98"
+                  className="h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 rounded-full border border-[#DCE9E3] bg-white hover:bg-[#F3F1E9] text-[#176B65] text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-98 shrink-0"
                 >
                   <Ticket className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden md:inline">Book Token</span>
+                  <span>Book</span>
+                  <span className="hidden sm:inline">Token</span>
                 </button>
 
                 <Link
                   href="/merchant/profile"
-                  className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-2xl border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/30 text-[#283B3D]"
+                  className="h-10 inline-flex items-center gap-2 pl-1.5 pr-3 sm:pr-3.5 rounded-full border transition-all cursor-pointer shadow-xs active:scale-98 bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] border-[#176B65]/30 text-[#283B3D] shrink-0"
                   title="View Store Profile"
                 >
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-[#176B65] text-white">
-                    <Store className="w-4 h-4" />
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center shadow-xs shrink-0 bg-[#176B65] text-white">
+                    <Store className="w-3.5 h-3.5" />
                   </div>
 
-                  <div className="flex items-center gap-1.5 pr-1 max-w-[120px] sm:max-w-[180px]">
+                  <div className="flex items-center gap-1.5 max-w-[90px] sm:max-w-[150px]">
                     <span className="text-xs font-black text-[#283B3D] truncate block leading-tight">
                       {extractFirstName(activeWorkerName || registeredMerchantShop?.ownerName || customerName, 'Owner')}
                     </span>

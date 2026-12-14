@@ -163,6 +163,9 @@ export default function MerchantDashboardPage() {
   const [walkinActivePersonIdx, setWalkinActivePersonIdx] = useState('ALL');
   const [walkinCustomServiceInput, setWalkinCustomServiceInput] = useState('');
   const [walkinCustomServicePrice, setWalkinCustomServicePrice] = useState('');
+  const [walkinCustomServiceDuration, setWalkinCustomServiceDuration] = useState('15');
+  const [walkinServicePickerOpen, setWalkinServicePickerOpen] = useState(false);
+  const [walkinServiceSearch, setWalkinServiceSearch] = useState('');
 
   // BRD FR-605 / FR-302: Printable Counter QR Standee Generator State
   const [qrModalOpen, setQrModalOpen] = useState(false);
@@ -4818,10 +4821,12 @@ export default function MerchantDashboardPage() {
   const handleAddCustomWalkinService = () => {
     const trimmed = walkinCustomServiceInput.trim();
     const priceNum = Math.max(0, Number(walkinCustomServicePrice) || 0);
+    const durNum = Math.max(1, Number(walkinCustomServiceDuration) || 15);
     if (!trimmed) return;
-    handleToggleWalkinService({ id: `custom-${Date.now()}`, name: trimmed, price: priceNum, durationMin: 15 });
+    handleToggleWalkinService({ id: `custom-${Date.now()}`, name: trimmed, price: priceNum, durationMin: durNum });
     setWalkinCustomServiceInput('');
     setWalkinCustomServicePrice('');
+    setWalkinCustomServiceDuration('15');
   };
 
   // Action: Add Walk-in Token
@@ -5959,26 +5964,24 @@ export default function MerchantDashboardPage() {
               <div className="bg-[#283B3D] text-[#F3F1E9] rounded-3xl p-5 sm:p-7 space-y-5 shadow-xl relative overflow-hidden border-4 border-[#176B65]">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-[#176B65]/20 rounded-full blur-3xl pointer-events-none"></div>
 
-                {/* Header: Responsive Live Serving Badge & Multi-Station Status */}
-                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-black uppercase tracking-wider text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 rounded-xl shadow-2xs">
+                {/* Header: Clean Calling Desk & Multi-Station Status */}
+                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 rounded-xl">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>{stationsList.filter(s => s.active).length > 0 ? "Reception & Calling Desk" : "Live Desk Counter"}</span>
+                    <span>{stationsList.filter(s => s.active).length > 0 ? "Calling Desk" : "Live Desk"}</span>
                   </span>
-                  <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-200 bg-black/40 border border-white/15 px-3 py-1.5 rounded-xl shadow-2xs">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200 bg-black/35 border border-white/15 px-3 py-1.5 rounded-xl">
                     {stationsList.filter(s => s.active).length > 0 ? (
                       <>
                         <Users className="w-3.5 h-3.5 text-[#F2A15A] shrink-0" />
-                        <span className="text-[11px] text-slate-300">Chairs Active:</span>
-                        <span className="font-mono font-black text-white tracking-wide text-xs sm:text-sm">
-                          {stationsList.filter(s => s.active && s.currentToken).length} / {stationsList.filter(s => s.active).length} Serving
+                        <span className="font-mono font-black text-white">
+                          {stationsList.filter(s => s.active && s.currentToken).length}/{stationsList.filter(s => s.active).length} Active
                         </span>
                       </>
                     ) : (
                       <>
                         <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="text-[11px] text-slate-300">Elapsed:</span>
-                        <span className="font-mono font-black text-white tracking-wide text-xs sm:text-sm">{formatTimer(counterSeconds)}</span>
+                        <span className="font-mono font-black text-white">{formatTimer(counterSeconds)}</span>
                       </>
                     )}
                   </div>
@@ -6149,58 +6152,32 @@ export default function MerchantDashboardPage() {
                       const parsed = parseCustomerAndServices(nextCust.customerName, nextCust.service);
                       const tokenDisplay = formatTokenNum(nextCust.tokenNumber);
                       return (
-                        <div className="space-y-4 pt-1">
+                        <div className="space-y-3.5 pt-1">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-black/30 p-4 rounded-2xl border border-white/10">
                             <div>
-                              <span className="text-xs uppercase font-extrabold text-amber-300 tracking-wider flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-[#F2A15A]" />
-                                <span>Next Customer Ready in Queue</span>
+                              <span className="text-[11px] uppercase font-extrabold text-amber-300 tracking-wider">
+                                Next in Queue
                               </span>
-                              <div className="text-4xl sm:text-5xl font-token font-bold text-white tracking-tight mt-0.5">
+                              <div className="text-4xl font-token font-bold text-white tracking-tight mt-0.5">
                                 {tokenDisplay}
                               </div>
                             </div>
-                            <div className="sm:text-right space-y-1.5">
-                              <span className="text-base sm:text-lg font-black text-[#DCE9E3] block">{parsed.cleanName}</span>
-                              <div className="flex flex-wrap sm:justify-end items-center gap-1.5">
-                                {parsed.items.length > 0 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setExpandedNextCustomerService(prev => !prev)}
-                                    className="text-xs text-amber-200 bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-white/10"
-                                    title="Click to view all requested services"
-                                  >
-                                    <span>✂️ {parsed.items.length} {parsed.items.length === 1 ? 'Service' : 'Services'}</span>
-                                    {parsed.totalCost && <span className="font-bold text-emerald-300">({parsed.totalCost})</span>}
-                                    <span className="text-[10px] text-amber-300">{expandedNextCustomerService ? '▲ Hide' : '▼ View'}</span>
-                                  </button>
-                                ) : (
-                                  <span className="text-xs text-slate-300 font-medium">{parsed.servicesString}</span>
-                                )}
-                                <span className="text-xs text-slate-400 font-medium">• Party of {nextCust.groupSize || 1}</span>
-                              </div>
-
-                              {expandedNextCustomerService && parsed.items.length > 0 && (
-                                <div className="p-2.5 rounded-xl bg-black/50 border border-white/15 text-left space-y-1 text-xs sm:max-w-xs sm:ml-auto">
-                                  <div className="text-[10px] uppercase font-bold text-slate-400">Services Requested:</div>
-                                  {parsed.items.map((svc, sIdx) => (
-                                    <div key={sIdx} className="text-slate-200 font-medium">
-                                      • {svc}
-                                    </div>
-                                  ))}
-                                  {parsed.totalCost && (
-                                    <div className="pt-1 border-t border-white/10 text-emerald-300 font-bold flex justify-between">
-                                      <span>Est. Total:</span>
-                                      <span>{parsed.totalCost}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                              <div>
-                                <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-md inline-block border border-emerald-400/20">
-                                  Est. wait: ~{nextCust.estWaitMin || 0}m
+                            <div className="sm:text-right space-y-1 min-w-0">
+                              <span className="text-base font-black text-[#DCE9E3] block truncate">{parsed.cleanName}</span>
+                              <p className="text-xs text-amber-200 font-semibold truncate">
+                                {parsed.items.length > 0 && parsed.items[0] !== 'General Service'
+                                  ? `${parsed.items.join(', ')}${parsed.totalCost ? ` • ${parsed.totalCost}` : ''}`
+                                  : 'General Service'}
+                              </p>
+                              <div className="flex flex-wrap sm:justify-end items-center gap-1.5 pt-0.5">
+                                <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-md">
+                                  ~{nextCust.estWaitMin || 0}m wait
                                 </span>
+                                {(nextCust.groupSize || 1) > 1 && (
+                                  <span className="text-[11px] text-slate-300 font-semibold">
+                                    • {nextCust.groupSize} people
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -6697,30 +6674,23 @@ export default function MerchantDashboardPage() {
                           </div>
                         </div>
 
-                        {/* Middle Row: Service Dropdown / Summary */}
-                        <div className="bg-[#F3F1E9]/70 rounded-xl p-2.5 border border-[#DCE9E3]/70">
+                        {/* Middle Row: Actual Services (or General Service if none chosen) */}
+                        <div className="bg-[#F3F1E9]/60 rounded-xl px-3 py-2 border border-[#DCE9E3]/70">
                           <div className="flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => toggleQueueService(item.id || item.tokenNumber)}
-                              className="text-xs font-bold text-[#176B65] hover:text-[#125550] flex items-center gap-1.5 text-left cursor-pointer transition-colors min-w-0 flex-1"
-                              title="Customer kya kya karaega dekhne ke liye tap karein"
-                            >
-                              <span className="shrink-0">✂️</span>
-                              <span className="font-extrabold text-[#283B3D] truncate">
-                                {parsed.items.length > 0 && parsed.items[0] !== 'General Service'
-                                  ? `${parsed.items.length} ${parsed.items.length === 1 ? 'Service' : 'Services'} ${parsed.totalCost ? `(${parsed.totalCost})` : ''}`
-                                  : parsed.servicesString}
-                              </span>
-                              {parsed.items.some(svc => svc && svc.toLowerCase() !== 'general service' && !/₹\s*\d+/.test(svc)) && (
-                                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
-                                  Custom • Set ₹/Time
-                                </span>
-                              )}
-                              <span className="text-[10px] bg-white px-2 py-0.5 rounded-md border border-[#DCE9E3] text-[#176B65] shrink-0 font-bold shadow-2xs whitespace-nowrap">
-                                {isExpanded ? 'Hide ▲' : 'Services ▼'}
-                              </span>
-                            </button>
+                            <span className="text-xs font-bold text-[#283B3D] truncate flex-1">
+                              {parsed.items.length > 0 && parsed.items[0] !== 'General Service'
+                                ? `${parsed.items.join(', ')}${parsed.totalCost ? ` • ${parsed.totalCost}` : ''}`
+                                : 'General Service'}
+                            </span>
+                            {(parsed.items.length > 1 || parsed.items.some(svc => svc && svc.toLowerCase() !== 'general service' && !/₹\s*\d+/.test(svc))) && (
+                              <button
+                                type="button"
+                                onClick={() => toggleQueueService(item.id || item.tokenNumber)}
+                                className="text-[10px] bg-white px-2 py-0.5 rounded-md border border-[#DCE9E3] text-[#176B65] shrink-0 font-bold cursor-pointer"
+                              >
+                                {isExpanded ? 'Hide ▲' : 'Edit ▼'}
+                              </button>
+                            )}
                           </div>
 
                           {/* Expanded Services Breakdown */}
@@ -9372,28 +9342,32 @@ export default function MerchantDashboardPage() {
                                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
                                   <form onSubmit={handleAddWalkin} className="space-y-4">
-                                    <div>
-                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">Customer Name (Optional)</label>
-                                      <input
-                                        type="text"
-                                        placeholder="e.g. Ramesh Kumar / Walk-in Guest"
-                                        value={walkinName}
-                                        onChange={(e) => setWalkinName(e.target.value)}
-                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                      />
-                                    </div>
+                                    {Number(walkinGroupSize || 1) === 1 && (
+                                      <>
+                                        <div>
+                                          <label className="block text-xs font-bold text-[#283B3D] mb-1">Customer Name (Optional)</label>
+                                          <input
+                                            type="text"
+                                            placeholder="e.g. Ramesh Kumar / Walk-in Guest"
+                                            value={walkinName}
+                                            onChange={(e) => setWalkinName(e.target.value)}
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
 
-                                    <div>
-                                      <label className="block text-xs font-bold text-[#283B3D] mb-1">Mobile Number (Optional)</label>
-                                      <input
-                                        type="tel"
-                                        maxLength={10}
-                                        placeholder="9876543210 (Leave blank for offline)"
-                                        value={walkinPhone}
-                                        onChange={(e) => setWalkinPhone(e.target.value)}
-                                        className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                      />
-                                    </div>
+                                        <div>
+                                          <label className="block text-xs font-bold text-[#283B3D] mb-1">Mobile Number (Optional)</label>
+                                          <input
+                                            type="tel"
+                                            maxLength={10}
+                                            placeholder="9876543210 (Leave blank for offline)"
+                                            value={walkinPhone}
+                                            onChange={(e) => setWalkinPhone(e.target.value)}
+                                            className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                          />
+                                        </div>
+                                      </>
+                                    )}
 
                                     <div className="space-y-3">
                                       <div>
@@ -9581,10 +9555,10 @@ export default function MerchantDashboardPage() {
                                               </div>
                                             )}
 
-                                            {/* Multi-Select Rate Card Chips */}
+                                            {/* Top 5 Rate Card Chips + View More Services Button */}
                                             {activeRateCards.length > 0 && (
                                               <div className="flex flex-wrap items-center gap-1.5">
-                                                {activeRateCards.map((srv) => {
+                                                {activeRateCards.slice(0, 5).map((srv) => {
                                                   const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
                                                   return (
                                                     <button
@@ -9609,50 +9583,21 @@ export default function MerchantDashboardPage() {
                                               </div>
                                             )}
 
-                                            {/* Add Custom Service + Price Input */}
-                                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                                              <input
-                                                type="text"
-                                                placeholder="Custom service (e.g. Hair Color)..."
-                                                value={walkinCustomServiceInput}
-                                                onChange={(e) => setWalkinCustomServiceInput(e.target.value)}
-                                                onKeyDown={(e) => {
-                                                  if (e.key === 'Enter') {
-                                                    e.preventDefault();
-                                                    handleAddCustomWalkinService();
-                                                  }
-                                                }}
-                                                className="flex-1 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-semibold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                              />
-                                              <div className="flex items-center gap-1.5">
-                                                <div className="relative w-24">
-                                                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">₹</span>
-                                                  <input
-                                                    type="number"
-                                                    min={0}
-                                                    max={500000}
-                                                    placeholder="Amount"
-                                                    value={walkinCustomServicePrice}
-                                                    onChange={(e) => setWalkinCustomServicePrice(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                      if (e.key === 'Enter') {
-                                                        e.preventDefault();
-                                                        handleAddCustomWalkinService();
-                                                      }
-                                                    }}
-                                                    className="w-full bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-xl pl-6 pr-2 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                                  />
-                                                </div>
-                                                <button
-                                                  type="button"
-                                                  onClick={handleAddCustomWalkinService}
-                                                  disabled={!walkinCustomServiceInput.trim()}
-                                                  className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold disabled:opacity-40 cursor-pointer shrink-0"
-                                                >
-                                                  + Add
-                                                </button>
-                                              </div>
-                                            </div>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setWalkinServiceSearch('');
+                                                setWalkinServicePickerOpen(true);
+                                              }}
+                                              className="w-full py-2.5 px-4 rounded-xl bg-[#F3F1E9]/80 hover:bg-[#DCE9E3]/70 border border-[#DCE9E3] text-xs font-black text-[#176B65] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                                            >
+                                              <span>
+                                                {activeRateCards.length > 5
+                                                  ? `View More Services (${activeRateCards.length - 5} more) & Custom`
+                                                  : 'Search or Add Custom Service'}
+                                              </span>
+                                              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                                            </button>
 
                                             {/* Selected Services Pill Breakdown */}
                                             {activeWalkinList.length > 0 && (
@@ -11545,7 +11490,9 @@ export default function MerchantDashboardPage() {
                                     <button
                                       type="button"
                                       onClick={() => setCapModalOpen(false)}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-xs font-bold text-[#283B3D] cursor-pointer transition-colors"
+                                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-[#DCE9E3]/60 border border-[#176B65]/25 text-[#176B65] text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95 shrink-0"
+                                      aria-label="Back"
+                                      title="Back"
                                     >
                                       <ArrowLeft className="w-4 h-4" />
                                       <span>Back</span>
@@ -11582,7 +11529,7 @@ export default function MerchantDashboardPage() {
                                       </button>
                                     </div>
 
-                                    {/* Stepper + Number */}
+                                    {/* Stepper + Custom Number Input */}
                                     {isCapEnabled && (
                                       <div className="space-y-4">
                                         <label className="block text-xs font-bold text-[#283B3D]">
@@ -11591,21 +11538,38 @@ export default function MerchantDashboardPage() {
                                         <div className="flex items-center justify-between sm:justify-center gap-4 sm:gap-8 bg-[#F3F1E9]/50 p-4 rounded-2xl border border-[#DCE9E3]">
                                           <button
                                             type="button"
-                                            onClick={() => setTempCapInput(Math.max(5, tempCapInput - 5))}
-                                            className="w-12 h-12 rounded-2xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
+                                            onClick={() => setTempCapInput(Math.max(5, (Number(tempCapInput) || 5) - 5))}
+                                            className="w-12 h-12 rounded-2xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3] shrink-0"
                                           >
                                             -5
                                           </button>
-                                          <div className="text-center min-w-[80px]">
-                                            <span className="text-4xl font-token font-bold text-[#176B65]">
-                                              {tempCapInput}
-                                            </span>
-                                            <span className="text-[11px] font-bold text-[#283B3D]/60 block mt-0.5">tokens</span>
+                                          <div className="text-center">
+                                            <input
+                                              type="number"
+                                              min={5}
+                                              max={500}
+                                              value={tempCapInput}
+                                              onChange={(e) => {
+                                                const raw = e.target.value.replace(/\D/g, '');
+                                                if (raw === '') {
+                                                  setTempCapInput('');
+                                                  return;
+                                                }
+                                                setTempCapInput(Math.min(500, Number(raw)));
+                                              }}
+                                              onBlur={() => {
+                                                if (!tempCapInput || Number(tempCapInput) < 5) {
+                                                  setTempCapInput(5);
+                                                }
+                                              }}
+                                              className="w-24 text-center text-3xl sm:text-4xl font-token font-bold text-[#176B65] bg-white border border-[#DCE9E3] rounded-2xl py-1.5 focus:outline-none focus:border-[#176B65]"
+                                            />
+                                            <span className="text-[11px] font-bold text-[#283B3D]/60 block mt-1">tokens</span>
                                           </div>
                                           <button
                                             type="button"
-                                            onClick={() => setTempCapInput(Math.min(500, tempCapInput + 5))}
-                                            className="w-12 h-12 rounded-2xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3]"
+                                            onClick={() => setTempCapInput(Math.min(500, (Number(tempCapInput) || 0) + 5))}
+                                            className="w-12 h-12 rounded-2xl bg-white hover:bg-slate-100 text-base font-black text-[#283B3D] shadow-xs flex items-center justify-center cursor-pointer active:scale-95 border border-[#DCE9E3] shrink-0"
                                           >
                                             +5
                                           </button>
@@ -11619,7 +11583,7 @@ export default function MerchantDashboardPage() {
                                           </div>
                                           <div className="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-center">
                                             <span className="text-[10px] uppercase font-bold text-emerald-700 block">Left</span>
-                                            <strong className="text-sm font-black text-emerald-700">{Math.max(0, tempCapInput - todayIssuedCount)}</strong>
+                                            <strong className="text-sm font-black text-emerald-700">{Math.max(0, (Number(tempCapInput) || 0) - todayIssuedCount)}</strong>
                                           </div>
                                         </div>
                                       </div>

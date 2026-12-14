@@ -1692,11 +1692,12 @@ export default function ShopDetailClient() {
               router.push('/shops');
             }
           }}
-          className="w-9 h-9 rounded-2xl bg-white hover:bg-[#DCE9E3] border border-[#DCE9E3] text-[#176B65] flex items-center justify-center transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-[#DCE9E3]/60 border border-[#176B65]/25 text-[#176B65] text-xs font-black shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
           title="Back"
           aria-label="Back"
         >
           <ArrowLeft className="w-4 h-4" />
+          <span>Back</span>
         </button>
 
         <button

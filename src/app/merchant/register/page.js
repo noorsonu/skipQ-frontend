@@ -1234,9 +1234,10 @@ export default function MerchantRegisterPage() {
                 <button
                   type="button"
                   onClick={() => { setIsMerchantForgotView(false); setLoginError(''); }}
-                  className="text-xs font-bold text-[#176B65] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#DCE9E3]/60 border border-[#176B65]/25 text-[#176B65] text-[11px] font-black shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
                 >
-                  ← Back to Login
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Login</span>
                 </button>
               </div>
 
@@ -1596,17 +1597,19 @@ export default function MerchantRegisterPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-b border-[#DCE9E3] pb-4">
-            <div>
-              <h2 className="text-xl font-black text-[#283B3D]">Step 2: Place & Location Details</h2>
+          <div className="flex items-start justify-between gap-3 border-b border-[#DCE9E3] pb-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-lg sm:text-xl font-black text-[#283B3D]">Step 2: Place & Location Details</h2>
               <p className="text-xs text-[#283B3D]/70 font-medium">This information helps nearby customers and visitors find and book with you.</p>
             </div>
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="text-xs font-bold text-slate-500 hover:text-[#176B65] flex items-center gap-1"
+              aria-label="Back"
+              title="Back"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-[#DCE9E3]/60 border border-[#176B65]/25 text-[#176B65] text-xs font-black shadow-xs transition-all cursor-pointer active:scale-95 shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
             </button>
           </div>
@@ -1655,7 +1658,7 @@ export default function MerchantRegisterPage() {
                       key={c.id}
                       type="button"
                       onClick={() => setCategory(c.id)}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${isSelected
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 min-w-0 ${isSelected
                         ? 'border-[#176B65] bg-[#DCE9E3]/50 shadow-xs'
                         : 'border-[#DCE9E3] bg-[#F3F1E9]/40 hover:bg-[#F3F1E9]'
                         }`}
@@ -1664,7 +1667,7 @@ export default function MerchantRegisterPage() {
                         }`}>
                         <Icon className="w-4 h-4" />
                       </div>
-                      <span className="text-xs font-bold text-[#283B3D] line-clamp-1">{c.name}</span>
+                      <span className="text-xs font-bold text-[#283B3D] line-clamp-2 leading-tight min-w-0">{c.name}</span>
                     </button>
                   );
                 })}
