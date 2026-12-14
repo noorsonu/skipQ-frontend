@@ -125,7 +125,11 @@ export function isShopWeeklyOffToday(weeklyOff, date = new Date()) {
   };
 }
 
-function extractAddressParts(addr = {}, displayName = '') {
+function hasDevanagari(str) {
+  return /[\u0900-\u097F]/.test(String(str || ''));
+}
+
+function extractAddressParts(addr = {}, displayName = '', topName = '') {
   const state = addr.state || addr.state_district || '';
   const city =
     addr.city ||
@@ -144,48 +148,98 @@ function extractAddressParts(addr = {}, displayName = '') {
     addr.road ||
     '';
 
-  const houseNo = addr.house_number || addr.building || addr.shop || '';
+  const poiName =
+    topName ||
+    addr.leisure ||
+    addr.park ||
+    addr.amenity ||
+    addr.tourism ||
+    addr.attraction ||
+    addr.shop ||
+    addr.building ||
+    addr.office ||
+    addr.commercial ||
+    addr.mall ||
+    '';
+
+  const houseNo = addr.house_number || '';
   const streetParts = [
     houseNo,
-    addr.road,
-    locality && locality !== addr.road ? locality : ''
+    poiName && !hasDevanagari(poiName) ? poiName : '',
+    addr.road && !hasDevanagari(addr.road) ? addr.road : '',
+    locality && locality !== addr.road && locality !== poiName && !hasDevanagari(locality) ? locality : ''
   ].filter(Boolean);
 
   const rawJoined =
-    [...streetParts, city, state, pincode].filter(Boolean).join(', ') ||
+    [...streetParts, city, state, pincode].filter((v) => v && !hasDevanagari(v)).join(', ') ||
     displayName;
 
   const fullAddress = deduplicateAddress(rawJoined);
 
-  return { state, city, pincode, locality, houseNo, fullAddress };
-}
-
-function hasDevanagari(str) {
-  return /[\u0900-\u097F]/.test(String(str || ''));
+  return { state, city, pincode, locality, houseNo, poiName, fullAddress };
 }
 
 export async function reverseGeocode(lat, lng) {
-  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1&namedetails=1&accept-language=en`;
-  const res = await fetchWithTimeout(url, {
-    headers: { Accept: 'application/json', 'Accept-Language': 'en' }
-  }, 4500);
-  if (!res.ok) {
+  const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1&namedetails=1&accept-language=en`;
+  const esriUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?f=json&location=${encodeURIComponent(lng)},${encodeURIComponent(lat)}&langCode=en`;
+
+  const [nomRes, esriRes] = await Promise.allSettled([
+    fetchWithTimeout(nomUrl, { headers: { Accept: 'application/json', 'Accept-Language': 'en' } }, 4500)
+      .then((r) => (r.ok ? r.json() : null)),
+    fetchWithTimeout(esriUrl, { headers: { Accept: 'application/json' } }, 4500)
+      .then((r) => (r.ok ? r.json() : null))
+  ]);
+
+  const nomData = nomRes.status === 'fulfilled' ? nomRes.value : null;
+  const esriAddr = esriRes.status === 'fulfilled' ? esriRes.value?.address : null;
+
+  if (!nomData && !esriAddr) {
     throw new Error('Could not resolve address from GPS coordinates.');
   }
-  const data = await res.json();
-  const parsed = extractAddressParts(data.address || {}, data.display_name || '');
-  const enName = data?.namedetails?.['name:en'] || '';
-  if (hasDevanagari(parsed.locality) && enName && !hasDevanagari(enName)) {
-    parsed.locality = enName;
+
+  let parsed = { state: '', city: '', pincode: '', locality: '', houseNo: '', poiName: '', fullAddress: '' };
+  if (nomData) {
+    const enName = nomData?.namedetails?.['name:en'] || '';
+    const rawTop = nomData?.name || '';
+    const topName = enName && !hasDevanagari(enName)
+      ? enName
+      : (!hasDevanagari(rawTop) ? rawTop : '');
+    parsed = extractAddressParts(nomData.address || {}, nomData.display_name || '', topName);
   }
-  if (hasDevanagari(parsed.fullAddress)) {
-    parsed.fullAddress = deduplicateAddress(
-      [parsed.houseNo, parsed.locality, parsed.city, parsed.state, parsed.pincode]
-        .filter((v) => v && !hasDevanagari(v))
-        .join(', ')
-    );
-  }
-  return parsed;
+
+  // Merge specific POI / street label from Esri if available (matches Satellite map)
+  const esriLabel = esriAddr?.ShortLabel || esriAddr?.Address || '';
+  const esriLocality = esriAddr?.Neighborhood || esriAddr?.District || '';
+  const esriCity = esriAddr?.City || '';
+  const esriState = esriAddr?.Region || '';
+  const esriPin = esriAddr?.Postal || '';
+
+  const finalState = parsed.state || esriState;
+  const finalCity = parsed.city || esriCity;
+  const finalPin = parsed.pincode || esriPin;
+  const finalLocality = (!parsed.locality || hasDevanagari(parsed.locality))
+    ? (esriLocality || esriCity || '')
+    : parsed.locality;
+
+  const extraEsriPrefix = (esriLabel && !hasDevanagari(esriLabel) &&
+    !parsed.fullAddress.toLowerCase().includes(esriLabel.toLowerCase()))
+    ? esriLabel
+    : '';
+
+  const mergedFull = deduplicateAddress(
+    [extraEsriPrefix, parsed.fullAddress || [finalLocality, finalCity, finalState, finalPin].filter(Boolean).join(', ')]
+      .filter((v) => v && !hasDevanagari(v))
+      .join(', ')
+  );
+
+  return {
+    state: finalState,
+    city: finalCity,
+    pincode: finalPin,
+    locality: finalLocality,
+    houseNo: parsed.houseNo,
+    fullAddress: mergedFull
+  };
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
