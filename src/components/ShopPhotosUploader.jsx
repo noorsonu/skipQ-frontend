@@ -176,9 +176,9 @@ export default function ShopPhotosUploader({
         </div>
       )}
 
-      {/* SECTION 1: SHOP PROFILE / COVER PHOTO */}
-      <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex flex-col sm:flex-row items-center gap-4">
-        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-white border-2 border-[#DCE9E3] shrink-0 flex items-center justify-center shadow-xs">
+      {/* SECTION 1: SHOP PROFILE PHOTO */}
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] flex items-center gap-3.5">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white border border-[#DCE9E3] shrink-0 flex items-center justify-center shadow-xs">
           {profilePhoto ? (
             <img
               src={profilePhoto.url || profilePhoto.dataUrl}
@@ -186,31 +186,28 @@ export default function ShopPhotosUploader({
               className="w-full h-full object-cover"
             />
           ) : (
-            <Store className="w-8 h-8 text-[#176B65]/50" />
+            <Store className="w-7 h-7 text-[#176B65]/50" />
           )}
         </div>
 
-        <div className="flex-1 text-center sm:text-left space-y-2 min-w-0">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#DCE9E3] text-[#176B65]">
-              Shop Profile Photo
+        <div className="flex-1 space-y-2 min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-black text-[#283B3D]">
+              Profile Photo
             </span>
             {optionalLabel && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-[#DCE9E3] text-slate-500">
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white border border-[#DCE9E3] text-slate-500">
                 Optional
               </span>
             )}
           </div>
-          <p className="text-[11px] text-slate-500 font-medium">
-            Shown on your shop card &amp; cover banner to customers.
-          </p>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={uploading}
               onClick={() => profileCameraRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-60 text-white text-xs font-bold shadow-xs cursor-pointer transition-all active:scale-95"
             >
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
               <span>Camera</span>
@@ -219,7 +216,7 @@ export default function ShopPhotosUploader({
               type="button"
               disabled={uploading}
               onClick={() => profileGalleryRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#DCE9E3]/50 disabled:opacity-60 text-[#176B65] border border-[#176B65]/25 text-xs font-black cursor-pointer transition-all active:scale-95"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE9E3]/50 disabled:opacity-60 text-[#176B65] border border-[#176B65]/25 text-xs font-bold cursor-pointer transition-all active:scale-95"
             >
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Gallery</span>
@@ -248,7 +245,7 @@ export default function ShopPhotosUploader({
                 type="button"
                 disabled={uploading}
                 onClick={() => handleRemovePhoto(profilePhoto.id)}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-all"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-all"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Remove</span>
@@ -259,43 +256,41 @@ export default function ShopPhotosUploader({
       </div>
 
       {/* SECTION 2: SHOP & WORK SHOWCASE PHOTOS (UP TO 5) */}
-      <div className="p-4 rounded-2xl bg-[#F8FAF9] border border-dashed border-[#176B65]/30 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#176B65]">
-                Shop &amp; Work Photos
-              </h4>
-              {optionalLabel && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-[#DCE9E3] text-slate-500">
-                  Optional
-                </span>
-              )}
-            </div>
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#F8FAF9] border border-dashed border-[#176B65]/30 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <h4 className="text-xs font-black text-[#283B3D]">
+              Shop Photos
+            </h4>
+            {optionalLabel && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white border border-[#DCE9E3] text-slate-500">
+                Optional
+              </span>
+            )}
           </div>
-          <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-[#DCE9E3]/70 text-[#176B65]">
+          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#DCE9E3]/70 text-[#176B65] shrink-0">
             {workPhotos.length} / {maxWorkPhotos}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             disabled={uploading || remainingSlots <= 0}
             onClick={() => workCameraRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-black shadow-xs cursor-pointer transition-all active:scale-95"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold shadow-xs cursor-pointer transition-all active:scale-95"
           >
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-            <span>Take Photo (Camera)</span>
+            <span>Camera</span>
           </button>
           <button
             type="button"
             disabled={uploading || remainingSlots <= 0}
             onClick={() => workGalleryRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#DCE9E3]/50 disabled:opacity-50 disabled:cursor-not-allowed text-[#176B65] border border-[#176B65]/25 text-xs font-black cursor-pointer transition-all active:scale-95"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#DCE9E3]/50 disabled:opacity-50 disabled:cursor-not-allowed text-[#176B65] border border-[#176B65]/25 text-xs font-bold cursor-pointer transition-all active:scale-95"
           >
             <ImageIcon className="w-3.5 h-3.5" />
-            <span>Choose from Gallery</span>
+            <span>Gallery</span>
           </button>
 
           <input

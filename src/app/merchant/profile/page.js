@@ -341,10 +341,11 @@ export default function MerchantProfilePage() {
       } catch (err) {}
     }
 
-    setSaveSuccessMsg('✅ Profile & Shop details saved successfully!');
+    setSaveSuccessMsg('Profile & Shop details saved!');
     setTimeout(() => {
+      setSaveSuccessMsg('');
       router.replace('/merchant/dashboard');
-    }, 600);
+    }, 1000);
   };
 
   // -------------------------------------------------------------
@@ -404,8 +405,8 @@ export default function MerchantProfilePage() {
     setNewPhoneInput('');
     setPhoneOtpInput('');
     setPhoneOtpError('');
-    setSaveSuccessMsg(`✅ Mobile number updated to +91 ${verifiedPhone} successfully!`);
-    setTimeout(() => setSaveSuccessMsg(''), 4000);
+    setSaveSuccessMsg(`Mobile number updated to +91 ${verifiedPhone}!`);
+    setTimeout(() => setSaveSuccessMsg(''), 1000);
   };
 
   // -------------------------------------------------------------
@@ -466,8 +467,8 @@ export default function MerchantProfilePage() {
     setNewEmailInput('');
     setEmailOtpInput('');
     setEmailOtpError('');
-    setSaveSuccessMsg(`✅ Email updated to ${verifiedEmail} successfully!`);
-    setTimeout(() => setSaveSuccessMsg(''), 4000);
+    setSaveSuccessMsg(`Email updated to ${verifiedEmail}!`);
+    setTimeout(() => setSaveSuccessMsg(''), 1000);
   };
 
   if (loading) {
@@ -529,7 +530,7 @@ export default function MerchantProfilePage() {
       } else if (meta.action === 'REMOVED') {
         setSaveSuccessMsg('Photo removed.');
       }
-      setTimeout(() => setSaveSuccessMsg(''), 4000);
+      setTimeout(() => setSaveSuccessMsg(''), 1000);
     } finally {
       setPhotosUploading(false);
     }
@@ -827,26 +828,6 @@ export default function MerchantProfilePage() {
                 </div>
               </>
             )}
-
-            {/* Daily Token Capacity (Editable) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <Layers className="w-3 h-3 text-amber-600" />
-                <span>Daily Token Cap</span>
-              </div>
-              {isEditing ? (
-                <input
-                  type="number"
-                  min="10"
-                  max="500"
-                  value={tokenCap}
-                  onChange={(e) => setTokenCap(e.target.value)}
-                  className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
-                />
-              ) : (
-                <p className="text-xs font-black text-[#283B3D]">{tokenCap} Tokens / Day</p>
-              )}
-            </div>
 
             {/* Avg Service Pace (Editable) */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
