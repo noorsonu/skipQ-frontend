@@ -56,7 +56,7 @@ export default function SmartAddressPicker({
 
   const [showStateDropdown, setShowStateDropdown] = useState(false);
 
-  const [houseNo, setHouseNo] = useState('');
+  const [houseNo, setHouseNo] = useState(addressVal || '');
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
@@ -64,9 +64,18 @@ export default function SmartAddressPicker({
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
   const [showPinMap, setShowPinMap] = useState(false);
   const [pinResolving, setPinResolving] = useState(false);
-  const isHouseNoFromMapRef = useRef(false);
+  const isHouseNoFromMapRef = useRef(Boolean(addressVal));
+  const hasUserEditedHouseNoRef = useRef(false);
   const lastPinLookedUpRef = useRef('');
   const localityRef = useRef(localityVal || '');
+
+  // Pre-fill existing saved address when opening Edit mode (if user hasn't typed yet)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current && addressVal && !houseNo) {
+      setHouseNo(addressVal);
+      isHouseNoFromMapRef.current = true;
+    }
+  }, [addressVal]);
   // Bidirectional Pincode <-> Area/Mohalla sync bookkeeping (fields always stay editable)
   const localityPinMapRef = useRef(new Map()); // normalized area -> { pincode, city, state }
   const manualLocalityRef = useRef(false); // user typed/selected/GPS-set the area himself
@@ -688,6 +697,7 @@ export default function SmartAddressPicker({
   };
 
   const handleHouseNoChange = (val) => {
+    hasUserEditedHouseNoRef.current = true;
     isHouseNoFromMapRef.current = false;
     setHouseNo(val);
     const cleanFull = composeCleanAddress(

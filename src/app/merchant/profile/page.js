@@ -844,26 +844,6 @@ export default function MerchantProfilePage() {
               )}
             </div>
 
-            {/* Active Counters (Editable) */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <Building className="w-3 h-3 text-teal-600" />
-                <span>Active Counters</span>
-              </div>
-              {isEditing ? (
-                <input
-                  type="number"
-                  min="1"
-                  max="10"
-                  value={activeCounters}
-                  onChange={(e) => setActiveCounters(e.target.value)}
-                  className="w-full text-xs font-black text-[#283B3D] bg-white border border-[#176B65]/40 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#176B65]"
-                />
-              ) : (
-                <p className="text-xs font-black text-[#283B3D]">{activeCounters} Counter(s)</p>
-              )}
-            </div>
-
             {/* Avg Service Pace (Editable) */}
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
               <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
