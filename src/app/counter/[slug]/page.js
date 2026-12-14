@@ -121,6 +121,15 @@ export default function CounterStaffPage({ params }) {
         if (!cancelled && res?.data?.data) {
           resolvedShop = res.data.data;
           setShop(resolvedShop);
+          if (resolvedShop.stationsJson) {
+            try {
+              const cloudStations = JSON.parse(resolvedShop.stationsJson);
+              if (Array.isArray(cloudStations) && cloudStations.length > 0) {
+                setStations(cloudStations);
+                localStorage.setItem(stationsKey, JSON.stringify(cloudStations));
+              }
+            } catch (e) { }
+          }
         }
       } catch (e) { }
 
@@ -170,8 +179,21 @@ export default function CounterStaffPage({ params }) {
       );
     }, 1000);
 
-    const poll = setInterval(() => {
+    const poll = setInterval(async () => {
       loadLocalShopAndStations();
+      if (slug) {
+        try {
+          const res = await shopApi.getShopBySlug(slug);
+          const sData = res?.data?.data;
+          if (sData?.stationsJson) {
+            const cloudStations = JSON.parse(sData.stationsJson);
+            if (Array.isArray(cloudStations) && cloudStations.length > 0) {
+              setStations(cloudStations);
+              localStorage.setItem(stationsKey, JSON.stringify(cloudStations));
+            }
+          }
+        } catch (e) { }
+      }
       loadWaitingForShop(shop);
     }, 3000);
 
@@ -189,6 +211,9 @@ export default function CounterStaffPage({ params }) {
         localStorage.setItem(stationsKey, JSON.stringify(nextStations));
         window.dispatchEvent(new Event('storage'));
       } catch (e) { }
+    }
+    if (shop?.id && String(shop.id).includes('-')) {
+      shopApi.updateStations(shop.id, nextStations).catch(() => { });
     }
   };
 

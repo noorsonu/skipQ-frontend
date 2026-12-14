@@ -60,6 +60,8 @@ export const shopApi = {
   updateStatus: (shopId, payload) => apiClient.put(`/api/shops/${shopId}/status`, payload),
   updateServices: (shopId, services) => apiClient.put(`/api/shops/${shopId}/services`, { services }),
   updatePhotos: (shopId, photos) => apiClient.put(`/api/shops/${shopId}/photos`, { photos }),
+  updateStations: (shopId, stations) => apiClient.put(`/api/shops/${shopId}/stations`, { stations }),
+  staffLogin: (payload) => apiClient.post('/api/shops/staff-login', payload),
   getQueueStatus: (shopId) => apiClient.get(`/api/shops/${shopId}/queue/status`),
 };
 

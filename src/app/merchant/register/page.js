@@ -1566,15 +1566,26 @@ export default function MerchantRegisterPage() {
             </div>
           )}
 
-          {/* Link back to Customer Sign In */}
-          <div className="text-center pt-2 border-t border-slate-100">
-            <Link
-              href="/login"
-              className="text-xs font-bold text-[#176B65] hover:text-[#125550] inline-flex items-center gap-1.5 transition-colors"
-            >
-              <span>Are you a customer? Go to Customer Sign In</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+          {/* Link to Staff / Chair Login & Customer Sign In */}
+          <div className="text-center pt-2 border-t border-slate-100 space-y-2">
+            <div>
+              <Link
+                href="/counter"
+                className="text-xs font-bold text-amber-700 hover:text-amber-800 inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Chair / Counter Staff? Staff Login</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <div>
+              <Link
+                href="/login"
+                className="text-xs font-bold text-[#176B65] hover:text-[#125550] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Are you a customer? Go to Customer Sign In</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
         </div>
       )}
