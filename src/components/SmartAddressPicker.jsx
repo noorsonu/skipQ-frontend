@@ -63,6 +63,7 @@ export default function SmartAddressPicker({
   const [pinError, setPinError] = useState('');
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
   const [showPinMap, setShowPinMap] = useState(false);
+  const [pinResolving, setPinResolving] = useState(false);
   const lastPinLookedUpRef = useRef('');
   const localityRef = useRef(localityVal || '');
   // Bidirectional Pincode <-> Area/Mohalla sync bookkeeping (fields always stay editable)
@@ -206,23 +207,21 @@ export default function SmartAddressPicker({
           }
         });
 
-        // Auto-update City, State, Locality & Full Address whenever a new 6-digit pincode is entered.
-        // A manually typed/selected/GPS area is NEVER overwritten by the pincode lookup —
-        // it stays editable; only an area auto-filled by a previous pincode follows the new pincode.
         const nextCity = info.city || cityVal;
         const nextState = info.state || stateVal;
         const currentLoc = (localityRef.current || localityVal || '').trim();
-        const pair = autoPairRef.current;
-        const wasAutoFilledByPin = Boolean(
-          pair && pair.source === 'pin' && currentLoc && pair.localityNorm === normalizePlace(currentLoc)
-        );
-        const keepManualLocality = Boolean(currentLoc && manualLocalityRef.current && !wasAutoFilledByPin);
         const isCurrentLocInPool = currentLoc && cleanPool.some(
           (name) => name.toLowerCase() === currentLoc.toLowerCase()
         );
-        const nextLocality = keepManualLocality || isCurrentLocInPool
+        // Only keep an existing locality if it actually belongs to this pincode's pool (or pool is empty).
+        // If user switched to a new pincode (e.g. 226028 -> 274001), replace stale locality from the old pincode!
+        const nextLocality = (isCurrentLocInPool || (cleanPool.length === 0 && currentLoc))
           ? currentLoc
-          : (cleanPool[0] || info.locality || currentLoc || '');
+          : (cleanPool[0] || info.locality || '');
+
+        if (!isCurrentLocInPool && nextLocality) {
+          manualLocalityRef.current = false;
+        }
 
         const patch = {};
         if (info.city) patch.city = info.city;
@@ -233,9 +232,18 @@ export default function SmartAddressPicker({
         if (info.coords?.lat && info.coords?.lng) {
           patch.lat = info.coords.lat;
           patch.lng = info.coords.lng;
+        } else if (nextCity) {
+          // Resolve approximate coordinates in background so the map moves to the new pincode
+          searchLocations({ pincode: cleanPin, city: nextCity, state: nextState })
+            .then((geo) => {
+              if (!cancelled && Array.isArray(geo) && geo.length > 0 && geo[0].lat && geo[0].lng) {
+                updateFields({ lat: geo[0].lat, lng: geo[0].lng });
+              }
+            })
+            .catch(() => { });
         }
 
-        if (nextLocality && !keepManualLocality) {
+        if (nextLocality) {
           autoPairRef.current = { localityNorm: normalizePlace(nextLocality), pincode: cleanPin, source: 'pin' };
         }
 
@@ -1042,41 +1050,79 @@ export default function SmartAddressPicker({
           </div>
 
           {showPinMap && (
-            <LocationPinMap
-              lat={latVal}
-              lng={lngVal}
-              onPinChange={async ({ lat: pinLat, lng: pinLng }) => {
-                updateFields({ lat: pinLat, lng: pinLng });
-                try {
-                  const rev = await reverseGeocode(pinLat, pinLng);
-                  if (!rev) return;
-                  const nextCity = rev.city || cityVal;
-                  const nextState = rev.state || stateVal;
-                  const nextPin = rev.pincode || pincodeVal;
-                  const nextLocality = rev.locality || localityVal;
-                  const cleanFull = composeCleanAddress(
-                    houseNo,
-                    rev.fullAddress || nextLocality || '',
-                    nextCity,
-                    nextState,
-                    nextPin
-                  );
-                  if (nextLocality) {
-                    manualLocalityRef.current = true;
+            <div className="p-3 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
+              <LocationPinMap
+                lat={latVal}
+                lng={lngVal}
+                onPinChange={async ({ lat: pinLat, lng: pinLng }) => {
+                  updateFields({ lat: pinLat, lng: pinLng });
+                  setPinResolving(true);
+                  try {
+                    const rev = await reverseGeocode(pinLat, pinLng);
+                    if (!rev) return;
+                    const nextCity = rev.city || cityVal;
+                    const nextState = rev.state || stateVal;
+                    const nextPin = rev.pincode || pincodeVal;
+                    const nextLocality = rev.locality || localityVal;
+                    const cleanFull = composeCleanAddress(
+                      houseNo,
+                      rev.fullAddress || nextLocality || '',
+                      nextCity,
+                      nextState,
+                      nextPin
+                    );
+                    if (nextLocality) {
+                      manualLocalityRef.current = true;
+                    }
+                    rememberLocalityPin(nextLocality, nextPin, nextCity, nextState);
+                    updateFields({
+                      lat: pinLat,
+                      lng: pinLng,
+                      ...(nextCity ? { city: nextCity } : {}),
+                      ...(nextState ? { state: nextState } : {}),
+                      ...(nextPin ? { pincode: nextPin } : {}),
+                      ...(nextLocality ? { locality: nextLocality } : {}),
+                      ...(cleanFull ? { fullAddress: cleanFull } : {})
+                    });
+                  } catch (e) { }
+                  finally {
+                    setPinResolving(false);
                   }
-                  rememberLocalityPin(nextLocality, nextPin, nextCity, nextState);
-                  updateFields({
-                    lat: pinLat,
-                    lng: pinLng,
-                    ...(nextCity ? { city: nextCity } : {}),
-                    ...(nextState ? { state: nextState } : {}),
-                    ...(nextPin ? { pincode: nextPin } : {}),
-                    ...(nextLocality ? { locality: nextLocality } : {}),
-                    ...(cleanFull ? { fullAddress: cleanFull } : {})
-                  });
-                } catch (e) { }
-              }}
-            />
+                }}
+              />
+
+              {/* Exact Fetched Location Preview + Editable Box */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold text-[#283B3D]">
+                    Exact Selected Location (You can add Shop No. / Landmark)
+                  </label>
+                  {pinResolving && (
+                    <span className="text-[10px] font-bold text-[#176B65] flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Fetching...</span>
+                    </span>
+                  )}
+                </div>
+                <textarea
+                  rows={2}
+                  autoComplete="chrome-off"
+                  value={addressVal || composeCleanAddress(houseNo, localityVal, cityVal, stateVal, pincodeVal)}
+                  onChange={(e) => updateFields({ fullAddress: e.target.value })}
+                  placeholder="Tap on map or type exact shop address, street & landmark..."
+                  className="w-full bg-white border border-[#DCE9E3] rounded-xl px-3 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowPinMap(false)}
+                className="w-full py-2.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-98"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                <span>Done — Use This Location</span>
+              </button>
+            </div>
           )}
         </div>
       )}
