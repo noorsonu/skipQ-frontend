@@ -524,8 +524,13 @@ export default function SmartAddressPicker({
         (geo || []).forEach((item) => rememberLocalityPin(item.locality, item.pincode, item.city, item.state));
         const seen = new Set();
         const merged = [];
+        const qTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
         for (const item of [...(geo || []), ...poolMatches]) {
           const label = (item.locality || item.displayName || '').trim();
+          const searchable = `${label} ${item.displayName || ''} ${item.fullAddress || ''}`.toLowerCase();
+          if (qTokens.length > 0 && !qTokens.some((tok) => searchable.includes(tok))) {
+            continue;
+          }
           const key = label.toLowerCase();
           if (!label || seen.has(key)) continue;
           seen.add(key);

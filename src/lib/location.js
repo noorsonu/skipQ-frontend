@@ -461,11 +461,22 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
 
   // 2. Nominatim exact/structured results
   if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+    const qLower = query.trim().toLowerCase();
     for (const item of nomRes.value) {
-      const parsed = extractAddressParts(item.address || {}, item.display_name || '');
       const enName = item?.namedetails?.['name:en'] || '';
+      const rawTop = item?.name || '';
+      const topName = enName && !hasDevanagari(enName)
+        ? enName
+        : (!hasDevanagari(rawTop) ? rawTop : '');
+      const parsed = extractAddressParts(item.address || {}, item.display_name || '', topName);
       if (hasDevanagari(parsed.locality) && enName && !hasDevanagari(enName)) {
         parsed.locality = enName;
+      }
+      // If the user searched for a POI/landmark (e.g. "hanuman mandir") and topName/poiName matches it,
+      // show that POI name as the primary locality label instead of only the broader suburb ("Indra Nagar").
+      const primaryPoi = parsed.poiName && !hasDevanagari(parsed.poiName) ? parsed.poiName : '';
+      if (primaryPoi && (!qLower || primaryPoi.toLowerCase().includes(qLower) || !parsed.locality)) {
+        parsed.locality = primaryPoi;
       }
       if (hasDevanagari(parsed.fullAddress)) {
         parsed.fullAddress = deduplicateAddress(
