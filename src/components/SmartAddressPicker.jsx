@@ -64,6 +64,7 @@ export default function SmartAddressPicker({
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
   const [showPinMap, setShowPinMap] = useState(false);
   const [pinResolving, setPinResolving] = useState(false);
+  const isHouseNoFromMapRef = useRef(false);
   const lastPinLookedUpRef = useRef('');
   const localityRef = useRef(localityVal || '');
   // Bidirectional Pincode <-> Area/Mohalla sync bookkeeping (fields always stay editable)
@@ -224,10 +225,15 @@ export default function SmartAddressPicker({
         }
 
         const patch = {};
+        const effectiveHouseNo = isHouseNoFromMapRef.current ? '' : houseNo;
+        if (isHouseNoFromMapRef.current) {
+          isHouseNoFromMapRef.current = false;
+          setHouseNo('');
+        }
         if (info.city) patch.city = info.city;
         if (info.state) patch.state = info.state;
         if (nextLocality) patch.locality = nextLocality;
-        const syncedFull = composeCleanAddress(houseNo, nextLocality, nextCity, nextState, cleanPin);
+        const syncedFull = composeCleanAddress(effectiveHouseNo, nextLocality, nextCity, nextState, cleanPin);
         if (syncedFull) patch.fullAddress = syncedFull;
         if (info.coords?.lat && info.coords?.lng) {
           patch.lat = info.coords.lat;
@@ -682,6 +688,7 @@ export default function SmartAddressPicker({
   };
 
   const handleHouseNoChange = (val) => {
+    isHouseNoFromMapRef.current = false;
     setHouseNo(val);
     const cleanFull = composeCleanAddress(
       val,
@@ -1064,8 +1071,13 @@ export default function SmartAddressPicker({
                     const nextState = rev.state || stateVal;
                     const nextPin = rev.pincode || pincodeVal;
                     const nextLocality = rev.locality || localityVal;
+                    const effectiveHouseNo = isHouseNoFromMapRef.current ? '' : houseNo;
+                    if (isHouseNoFromMapRef.current) {
+                      isHouseNoFromMapRef.current = false;
+                      setHouseNo('');
+                    }
                     const cleanFull = composeCleanAddress(
-                      houseNo,
+                      effectiveHouseNo,
                       rev.fullAddress || nextLocality || '',
                       nextCity,
                       nextState,
@@ -1117,10 +1129,12 @@ export default function SmartAddressPicker({
               <button
                 type="button"
                 onClick={() => {
+                  const effectiveHouseNo = isHouseNoFromMapRef.current ? '' : houseNo;
                   const confirmedAddress = deduplicateAddress(
-                    (addressVal || composeCleanAddress(houseNo, localityVal, cityVal, stateVal, pincodeVal)).trim()
+                    (addressVal || composeCleanAddress(effectiveHouseNo, localityVal, cityVal, stateVal, pincodeVal)).trim()
                   );
                   if (confirmedAddress) {
+                    isHouseNoFromMapRef.current = true;
                     setHouseNo(confirmedAddress);
                     updateFields({ fullAddress: confirmedAddress });
                   }
