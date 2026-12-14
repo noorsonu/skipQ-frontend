@@ -3904,9 +3904,6 @@ export default function MerchantDashboardPage() {
     if (a.groupId && b.groupId && a.groupId === b.groupId) return true;
     if (a.primaryTokenId && b.id && String(a.primaryTokenId) === String(b.id)) return true;
     if (b.primaryTokenId && a.id && String(b.primaryTokenId) === String(a.id)) return true;
-    const pa = (a.customerPhone || '').replace(/\D/g, '').slice(-10);
-    const pb = (b.customerPhone || '').replace(/\D/g, '').slice(-10);
-    if (pa && pb && pa.length === 10 && pa !== '0000000000' && pa === pb) return true;
 
     // Fallback for split walk-in group tokens like "Walk-in Guest (1/4)" & "(2/4)"
     const ma = String(a.customerName || '').match(/\(#?\d+\/(\d+)\)/);
@@ -6242,30 +6239,25 @@ export default function MerchantDashboardPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className={`text-xs uppercase font-extrabold tracking-wider ${isReadyForBilling ? 'text-amber-300' : 'text-slate-400'}`}>
                               {isReadyForBilling
-                                ? 'Ready for Cashier Bill'
-                                : 'Next Customer Pass'
+                                ? 'Ready for Bill'
+                                : 'Next Customer'
                               }
                             </span>
                             {deskGroupStatus?.isGroup && (
-                              <span className="text-[10px] font-black text-amber-200 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-400/30">
-                                👥 Group ({deskGroupStatus.readyMembers.length}/{deskGroupStatus.totalGroupCount} Ready)
-                              </span>
-                            )}
-                            {isReadyForBilling && (
-                              <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-400/30">
-                                Finished at {deskCustomer.stationCompletedFrom || deskCustomer.assignedStation?.name || deskCustomer.assignedStation || 'Chair'}
+                              <span className="text-[10px] font-bold text-amber-200 bg-amber-500/20 px-2 py-0.5 rounded-md">
+                                Group {deskGroupStatus.readyMembers.length}/{deskGroupStatus.totalGroupCount}
                               </span>
                             )}
                             <button
                               type="button"
                               onClick={() => handleDismissServingToken(deskCustomer)}
-                              className="text-[10px] font-bold text-slate-400 hover:text-white bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-lg border border-white/10 transition-colors cursor-pointer"
-                              title="Clear / Dismiss desk pass"
+                              className="text-[10px] font-bold text-slate-400 hover:text-white bg-white/10 hover:bg-white/20 px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
+                              title="Dismiss"
                             >
                               ✕ Dismiss
                             </button>
                           </div>
-                          <div className="text-5xl sm:text-6xl font-token font-bold text-white tracking-tight mt-1">
+                          <div className="text-5xl font-token font-bold text-white tracking-tight mt-1">
                             {formatTokenNum(deskCustomer.tokenNumber)}
                           </div>
                         </div>
@@ -6274,14 +6266,14 @@ export default function MerchantDashboardPage() {
                           <span className="text-lg font-black text-[#DCE9E3] block">{parsedCust.cleanName}</span>
                           <div className="flex items-center gap-2 justify-start sm:justify-end flex-wrap">
                             <span className="text-xs text-slate-400">
-                              {deskCustomer.customerPhone ? `+91 ${deskCustomer.customerPhone}` : 'Walk-in'}
+                              {deskCustomer.customerPhone && deskCustomer.customerPhone !== 'Offline' ? `+91 ${deskCustomer.customerPhone}` : 'Walk-in'}
                             </span>
                             {deskCustomer.customerPhone && deskCustomer.customerPhone !== 'Offline' && (
                               <div className="flex items-center gap-1.5">
                                 <a
                                   href={`tel:${deskCustomer.customerPhone}`}
                                   className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#DCE9E3] text-[10px] font-bold inline-flex items-center gap-1 transition-colors"
-                                  title="Direct Phone Call"
+                                  title="Call"
                                 >
                                   <PhoneCall className="w-3 h-3 text-emerald-400" />
                                   <span>Call</span>
@@ -6289,8 +6281,8 @@ export default function MerchantDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleDirectWhatsAppSend(deskCustomer, 'SERVING_NOW')}
-                                  className="px-2 py-0.5 rounded-lg bg-[#25D366] hover:bg-[#20ba59] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-2xs active:scale-95 transition-all"
-                                  title="Send WhatsApp Serving Now Alert"
+                                  className="px-2 py-0.5 rounded-lg bg-[#25D366] hover:bg-[#20ba59] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+                                  title="WhatsApp"
                                 >
                                   <MessageCircle className="w-3 h-3 fill-current" />
                                   <span>WhatsApp</span>
@@ -6299,22 +6291,11 @@ export default function MerchantDashboardPage() {
                             )}
                           </div>
 
-                          {/* Services & Party Size Tag */}
-                          <div className="flex items-center gap-1.5 flex-wrap justify-start sm:justify-end">
-                            <span className="text-[11px] font-bold text-[#F2A15A] bg-black/40 px-2.5 py-0.5 rounded-lg border border-white/5">
-                              {parsedCust.items.length > 0 ? `${parsedCust.items.length} Services` : (deskCustomer.service || 'Service')}
-                            </span>
-                            {deskCustomer.groupSize > 1 && (
-                              <span className="text-[11px] font-bold text-sky-300 bg-sky-500/20 px-2 py-0.5 rounded-lg border border-sky-400/30">
-                                Party of {deskCustomer.groupSize}
-                              </span>
-                            )}
-                          </div>
-                          {parsedCust.items.length > 0 && (
-                            <div className="text-[10px] text-slate-300 font-medium sm:text-right">
-                              {parsedCust.items.join(' • ')}
-                            </div>
-                          )}
+                          <p className="text-xs text-amber-200 font-semibold sm:text-right">
+                            {parsedCust.items.length > 0 && parsedCust.items[0] !== 'General Service'
+                              ? parsedCust.items.join(', ')
+                              : 'General Service'}
+                          </p>
                         </div>
                       </div>
 
@@ -9538,10 +9519,10 @@ export default function MerchantDashboardPage() {
                                               </div>
                                             )}
 
-                                            {/* Top 5 Rate Card Chips + View More Services Button */}
+                                            {/* Top 10 Rate Card Chips + View More Services Button */}
                                             {activeRateCards.length > 0 && (
                                               <div className="flex flex-wrap items-center gap-1.5">
-                                                {activeRateCards.slice(0, 5).map((srv) => {
+                                                {activeRateCards.slice(0, 10).map((srv) => {
                                                   const isSelected = activeWalkinList.some(item => item.name.toLowerCase() === srv.name.toLowerCase());
                                                   return (
                                                     <button
@@ -9575,8 +9556,8 @@ export default function MerchantDashboardPage() {
                                               className="w-full py-2.5 px-4 rounded-xl bg-[#F3F1E9]/80 hover:bg-[#DCE9E3]/70 border border-[#DCE9E3] text-xs font-black text-[#176B65] flex items-center justify-between gap-2 cursor-pointer transition-colors"
                                             >
                                               <span>
-                                                {activeRateCards.length > 5
-                                                  ? `View More Services (${activeRateCards.length - 5} more) & Custom`
+                                                {activeRateCards.length > 10
+                                                  ? `View More Services (${activeRateCards.length - 10} more) & Custom`
                                                   : 'Search or Add Custom Service'}
                                               </span>
                                               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -10157,52 +10138,37 @@ export default function MerchantDashboardPage() {
                               >
                                 {/* Sticky Full-Page Header */}
                                 <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 flex-wrap">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => setBillingDeskModalOpen(false)}
-                                        className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
-                                      >
-                                        <span>← Back</span>
-                                      </button>
-                                      <div className="w-9 h-9 rounded-2xl bg-[#176B65] text-white hidden sm:flex items-center justify-center font-black shadow-xs shrink-0">
-                                        <Receipt className="w-4 h-4" />
-                                      </div>
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <h3 className="text-sm sm:text-lg font-black text-[#283B3D] truncate">Cashier Billing Desk</h3>
-                                          <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full shrink-0">
-                                            {groupReadyForBillingList(readyForBillingList).length} Pending
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </div>
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setBillingDeskModalOpen(false)}
+                                      className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3]/70 text-[#283B3D] font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0 border border-[#DCE9E3]"
+                                    >
+                                      <ArrowLeft className="w-3.5 h-3.5" />
+                                      <span>Back</span>
+                                    </button>
 
-                                    <div className="flex items-center gap-2">
-                                      {readyForBillingList.length > 0 && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            if (selectedBillingTokens.length === readyForBillingList.length) {
-                                              setSelectedBillingTokens([]);
-                                            } else {
-                                              setSelectedBillingTokens([...readyForBillingList]);
-                                            }
-                                          }}
-                                          className="px-3 py-1.5 rounded-xl bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-xs font-black text-[#176B65] border border-[#176B65]/20 transition-colors cursor-pointer"
-                                        >
-                                          {selectedBillingTokens.length === readyForBillingList.length ? 'Deselect All' : `Select All (${readyForBillingList.length})`}
-                                        </button>
-                                      )}
+                                    <h3 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
+                                      Cashier Billing
+                                    </h3>
+
+                                    {readyForBillingList.length > 0 ? (
                                       <button
                                         type="button"
-                                        onClick={() => setBillingDeskModalOpen(false)}
-                                        className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                        onClick={() => {
+                                          if (selectedBillingTokens.length === readyForBillingList.length) {
+                                            setSelectedBillingTokens([]);
+                                          } else {
+                                            setSelectedBillingTokens([...readyForBillingList]);
+                                          }
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-xs font-black text-[#176B65] transition-colors cursor-pointer shrink-0"
                                       >
-                                        <X className="w-4 h-4" />
+                                        {selectedBillingTokens.length === readyForBillingList.length ? 'Clear' : `Select All (${readyForBillingList.length})`}
                                       </button>
-                                    </div>
+                                    ) : (
+                                      <div className="w-16" />
+                                    )}
                                   </div>
                                 </div>
 
@@ -10314,46 +10280,28 @@ export default function MerchantDashboardPage() {
                                                   ✓
                                                 </button>
 
-                                                <div className="min-w-[4rem] px-3 py-2 rounded-2xl bg-[#176B65]/10 border border-[#176B65]/25 flex flex-col items-center justify-center shrink-0 text-center">
-                                                  <span className="text-[9px] font-black uppercase text-[#176B65] leading-none">
-                                                    {g.status.isGroup ? 'Group' : 'Token'}
-                                                  </span>
-                                                  <span className="text-sm font-black text-[#283B3D] whitespace-nowrap mt-0.5">
+                                                <div className="w-12 h-12 rounded-2xl bg-[#176B65]/10 border border-[#176B65]/20 flex flex-col items-center justify-center shrink-0 text-center">
+                                                  <span className="text-sm font-black text-[#176B65] whitespace-nowrap">
                                                     {tNum}
                                                   </span>
                                                   {g.members.length > 1 && (
-                                                    <span className="text-[10px] font-black text-[#176B65] leading-none mt-0.5">
-                                                      +{g.members.length - 1} more
+                                                    <span className="text-[9px] font-black text-[#176B65]/80 leading-none">
+                                                      +{g.members.length - 1}
                                                     </span>
                                                   )}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                                  <div className="flex items-center gap-2 flex-wrap">
                                                     <p className="font-black text-sm text-[#283B3D] truncate max-w-full">{g.baseName}</p>
-                                                    {g.status.isGroup ? (
-                                                      <>
-                                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 shrink-0 border border-amber-200">
-                                                          {g.status.readyMembers.length}/{g.status.totalGroupCount} Ready
-                                                        </span>
-                                                        {g.status.hasPendingMembers ? (
-                                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 shrink-0 border border-orange-200">
-                                                            ⏳ {g.status.inProgressCount} On Chair/Queue
-                                                          </span>
-                                                        ) : (
-                                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 shrink-0 border border-emerald-200">
-                                                            ✓ All Ready
-                                                          </span>
-                                                        )}
-                                                      </>
-                                                    ) : (
-                                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#DCE9E3]/70 text-[#176B65] shrink-0">
-                                                        Chair: {chairName}
+                                                    {g.status.isGroup && (
+                                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 shrink-0 border border-amber-200">
+                                                        Group {g.status.readyMembers.length}/{g.status.totalGroupCount}
                                                       </span>
                                                     )}
                                                   </div>
-                                                  <p className="text-xs text-slate-600 font-medium break-words mt-1">
+                                                  <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
                                                     {g.status.isGroup
-                                                      ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • Est. ₹${g.totalEstAmount}` : ''}`
+                                                      ? `Tokens: ${g.tokenLabels}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`
                                                       : `${parsed.servicesString || 'General Service'}${g.totalEstAmount > 0 ? ` • ₹${g.totalEstAmount}` : ''}`}
                                                   </p>
                                                 </div>
@@ -10372,10 +10320,8 @@ export default function MerchantDashboardPage() {
                                                   <Receipt className="w-3.5 h-3.5 text-[#DCE9E3]" />
                                                   <span>
                                                     {g.status.canFullGroupBill
-                                                      ? `Bill Full Group${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`
-                                                      : g.status.isGroup
-                                                        ? `Bill Ready (${g.status.readyMembers.length}/${g.status.totalGroupCount})`
-                                                        : `Bill ${tNum} ₹`}
+                                                      ? `Collect Bill${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`
+                                                      : `Collect Bill${g.totalEstAmount > 0 ? ` ₹${g.totalEstAmount}` : ''}`}
                                                   </span>
                                                 </button>
                                               </div>
