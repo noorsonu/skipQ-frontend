@@ -6016,6 +6016,9 @@ export default function MerchantDashboardPage() {
                       <div className="px-3 pb-3 pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {activeStList.map(st => {
                           const isBusy = !!st.currentToken;
+                          const attStatus = st.attendanceStatus || (st.paused ? 'BREAK' : 'PRESENT');
+                          const isAbsent = attStatus === 'ABSENT';
+                          const isBreak = attStatus === 'BREAK';
                           const timerSec = st.timerSeconds || 0;
                           const startedLabel = isBusy
                             ? new Date(Date.now() - timerSec * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -6028,15 +6031,28 @@ export default function MerchantDashboardPage() {
                                 setChairDetailPage(1);
                                 setSelectedChairDetailId(st.id);
                               }}
-                              title={`Click to view ${st.name} work timeline & details`}
-                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex flex-col gap-1 border text-left cursor-pointer transition-all hover:ring-1 hover:ring-white/30 active:scale-98 min-w-0 ${isBusy
-                                ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 hover:bg-rose-500/20'
-                                : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25'
-                                }`}
+                              title={`Click to view ${st.name} details, Counter Link & PIN`}
+                              className={`px-2.5 py-2 rounded-xl text-xs font-bold flex flex-col gap-1 border text-left cursor-pointer transition-all hover:ring-1 hover:ring-white/30 active:scale-98 min-w-0 ${
+                                isAbsent
+                                  ? 'bg-rose-950/40 border-rose-400/40 text-rose-200 hover:bg-rose-900/40'
+                                  : isBreak
+                                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200 hover:bg-amber-500/25'
+                                    : isBusy
+                                      ? 'bg-rose-500/10 border-rose-400/30 text-rose-200 hover:bg-rose-500/20'
+                                      : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25'
+                              }`}
                             >
                               <div className="w-full flex items-center justify-between gap-1.5 min-w-0">
                                 <span className="text-white font-extrabold truncate">{st.name}</span>
-                                {isBusy ? (
+                                {isAbsent ? (
+                                  <span className="text-[10px] font-black text-rose-200 bg-rose-500/30 px-1.5 py-0.5 rounded shrink-0">
+                                    Absent
+                                  </span>
+                                ) : isBreak ? (
+                                  <span className="text-[10px] font-black text-amber-200 bg-amber-500/30 px-1.5 py-0.5 rounded shrink-0">
+                                    ☕ Break
+                                  </span>
+                                ) : isBusy ? (
                                   <span className="text-[10px] font-black text-rose-300 bg-rose-500/20 px-1.5 py-0.5 rounded shrink-0">
                                     🔴 {formatTokenNum(st.currentToken.tokenNumber)}
                                   </span>
@@ -6058,11 +6074,11 @@ export default function MerchantDashboardPage() {
                                   </>
                                 ) : (
                                   <>
-                                    <span className="text-emerald-200/80 font-semibold truncate">
-                                      {st.staffName || 'Ready'}
+                                    <span className="text-slate-200/80 font-semibold truncate">
+                                      {isAbsent ? 'Off Today' : isBreak ? 'Paused' : (st.staffName || 'Ready')}
                                     </span>
                                     <span className="text-slate-300/80 font-bold shrink-0">
-                                      Details ▸
+                                      PIN / Link ▸
                                     </span>
                                   </>
                                 )}
@@ -12939,6 +12955,85 @@ export default function MerchantDashboardPage() {
                                   </div>
 
                                   <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+                                    {/* Staff Counter Access (Dedicated Link, 4-Digit PIN & Attendance) */}
+                                    {(() => {
+                                      const chairIdx = stationsList.findIndex(s => s.id === chairObj.id);
+                                      const chairPin = String(chairObj.pin || (1001 + Math.max(0, chairIdx)));
+                                      const attStatus = chairObj.attendanceStatus || (chairObj.paused ? 'BREAK' : 'PRESENT');
+                                      const counterPath = `/counter/${encodeURIComponent((activeShop?.slug || 'shop').toLowerCase())}?chair=${encodeURIComponent(chairObj.id)}`;
+                                      return (
+                                        <div className="bg-white rounded-2xl p-4 border border-[#DCE9E3] shadow-xs space-y-3">
+                                          <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                              <h4 className="text-xs font-black text-[#283B3D]">Staff Counter App Link &amp; PIN</h4>
+                                              <p className="text-[11px] text-slate-500 font-medium">
+                                                Share this link &amp; PIN with staff for their separate mobile UI
+                                              </p>
+                                            </div>
+                                            <span className="px-2.5 py-1 rounded-xl bg-[#F3F1E9] border border-[#DCE9E3] text-xs font-black text-[#176B65]">
+                                              PIN: {chairPin}
+                                            </span>
+                                          </div>
+
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const fullUrl = typeof window !== 'undefined' ? `${window.location.origin}${counterPath}` : counterPath;
+                                                navigator.clipboard?.writeText(fullUrl);
+                                                setAnnouncementMsg(`Copied Counter Link for ${chairObj.name} (PIN: ${chairPin})`);
+                                              }}
+                                              className="px-3.5 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                              <Copy className="w-3.5 h-3.5 text-[#176B65]" />
+                                              <span>Copy Link</span>
+                                            </button>
+                                            <a
+                                              href={counterPath}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="px-3.5 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold flex items-center gap-1.5"
+                                            >
+                                              <ExternalLink className="w-3.5 h-3.5" />
+                                              <span>Open Counter UI</span>
+                                            </a>
+                                          </div>
+
+                                          {/* Attendance Status Control */}
+                                          <div className="pt-2 border-t border-[#DCE9E3] flex flex-wrap items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold text-slate-500">Attendance Status:</span>
+                                            <div className="flex items-center gap-1.5">
+                                              {['PRESENT', 'BREAK', 'ABSENT'].map((stKey) => (
+                                                <button
+                                                  key={stKey}
+                                                  type="button"
+                                                  onClick={() => {
+                                                    const updated = stationsList.map(s =>
+                                                      s.id === chairObj.id
+                                                        ? { ...s, attendanceStatus: stKey, paused: stKey === 'BREAK', attendanceUpdatedAt: new Date().toISOString() }
+                                                        : s
+                                                    );
+                                                    saveStationsList(updated);
+                                                  }}
+                                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-all ${
+                                                    attStatus === stKey
+                                                      ? stKey === 'ABSENT'
+                                                        ? 'bg-rose-600 text-white'
+                                                        : stKey === 'BREAK'
+                                                          ? 'bg-amber-500 text-white'
+                                                          : 'bg-[#176B65] text-white'
+                                                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                  }`}
+                                                >
+                                                  {stKey === 'PRESENT' ? 'Present' : stKey === 'BREAK' ? 'Break' : 'Absent'}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })()}
+
                                     {/* Summary KPI Cards */}
                                     <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
                                       <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#DCE9E3] shadow-xs">
