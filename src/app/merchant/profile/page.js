@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { shopApi } from '@/lib/api';
 import { enforceCleanSlate } from '@/lib/storageSync';
-import { searchLocations, validatePincodeWithAddress } from '@/lib/location';
+import { searchLocations, validatePincodeWithAddress, deduplicateAddress } from '@/lib/location';
 import ShopPhotosUploader from '@/components/ShopPhotosUploader';
 import SmartAddressPicker from '@/components/SmartAddressPicker';
 
@@ -247,31 +247,33 @@ export default function MerchantProfilePage() {
     let resolvedLng = shopGps.lng;
     const finalCity = shopCity.trim() || shopZone.trim();
 
-    // Ensure coordinates match the updated City/Pincode/Address before saving to DB
-    try {
-      const geo = await searchLocations({
-        query: shopAddress.trim(),
-        city: finalCity,
-        state: shopState.trim(),
-        pincode: shopPincode.trim()
-      });
-      if (geo.length > 0) {
-        resolvedLat = geo[0].lat;
-        resolvedLng = geo[0].lng;
-        setShopGps({ lat: resolvedLat, lng: resolvedLng });
-      } else if (finalCity || shopPincode.trim()) {
-        const fallbackGeo = await searchLocations({
+    // Only fallback-geocode if coordinates are missing; preserve exact pin-map / GPS coordinates when set
+    if (!resolvedLat || !resolvedLng) {
+      try {
+        const geo = await searchLocations({
+          query: shopAddress.trim(),
           city: finalCity,
           state: shopState.trim(),
           pincode: shopPincode.trim()
         });
-        if (fallbackGeo.length > 0) {
-          resolvedLat = fallbackGeo[0].lat;
-          resolvedLng = fallbackGeo[0].lng;
+        if (geo.length > 0) {
+          resolvedLat = geo[0].lat;
+          resolvedLng = geo[0].lng;
           setShopGps({ lat: resolvedLat, lng: resolvedLng });
+        } else if (finalCity || shopPincode.trim()) {
+          const fallbackGeo = await searchLocations({
+            city: finalCity,
+            state: shopState.trim(),
+            pincode: shopPincode.trim()
+          });
+          if (fallbackGeo.length > 0) {
+            resolvedLat = fallbackGeo[0].lat;
+            resolvedLng = fallbackGeo[0].lng;
+            setShopGps({ lat: resolvedLat, lng: resolvedLng });
+          }
         }
-      }
-    } catch (e) { }
+      } catch (e) { }
+    }
 
     const baseAddr = shopAddress.trim();
     const baseLower = baseAddr.toLowerCase();
@@ -340,7 +342,9 @@ export default function MerchantProfilePage() {
     }
 
     setSaveSuccessMsg('✅ Profile & Shop details saved successfully!');
-    setTimeout(() => setSaveSuccessMsg(''), 4000);
+    setTimeout(() => {
+      router.replace('/merchant/dashboard');
+    }, 600);
   };
 
   // -------------------------------------------------------------
