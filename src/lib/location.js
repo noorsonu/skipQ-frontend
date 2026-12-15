@@ -228,12 +228,13 @@ function extractAddressParts(addr = {}, displayName = '', topName = '') {
     addr.mall ||
     '';
 
+  const road = addr.road && !hasDevanagari(addr.road) ? addr.road : '';
   const houseNo = addr.house_number || '';
   const streetParts = [
     houseNo,
     poiName && !hasDevanagari(poiName) ? poiName : '',
-    addr.road && !hasDevanagari(addr.road) ? addr.road : '',
-    locality && locality !== addr.road && locality !== poiName && !hasDevanagari(locality) ? locality : ''
+    road,
+    locality && locality !== road && locality !== poiName && !hasDevanagari(locality) ? locality : ''
   ].filter(Boolean);
 
   const rawJoined =
@@ -242,7 +243,7 @@ function extractAddressParts(addr = {}, displayName = '', topName = '') {
 
   const fullAddress = deduplicateAddress(rawJoined);
 
-  return { state, city, pincode, locality, houseNo, poiName, fullAddress };
+  return { state, city, pincode, locality, road, houseNo, poiName, fullAddress };
 }
 
 export async function reverseGeocode(lat, lng) {
@@ -263,7 +264,7 @@ export async function reverseGeocode(lat, lng) {
     throw new Error('Could not resolve address from GPS coordinates.');
   }
 
-  let parsed = { state: '', city: '', pincode: '', locality: '', houseNo: '', poiName: '', fullAddress: '' };
+  let parsed = { state: '', city: '', pincode: '', locality: '', road: '', houseNo: '', poiName: '', fullAddress: '' };
   if (nomData) {
     const enName = nomData?.namedetails?.['name:en'] || '';
     const rawTop = nomData?.name || '';
@@ -303,6 +304,7 @@ export async function reverseGeocode(lat, lng) {
     city: finalCity,
     pincode: finalPin,
     locality: finalLocality,
+    road: parsed.road || '',
     houseNo: parsed.houseNo,
     fullAddress: mergedFull
   };

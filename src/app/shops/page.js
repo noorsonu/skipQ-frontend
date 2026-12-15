@@ -557,13 +557,9 @@ function ShopsDirectoryContent() {
       setLocationLabel('Near You (GPS)');
       try {
         const rev = await reverseGeocode(coords.lat, coords.lng);
-        const exactParts = (rev.fullAddress || '')
-          .split(',')
-          .map(p => p.trim())
-          .filter(p => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
-        const shortLoc = exactParts.length > 0
-          ? exactParts.slice(0, 3).join(', ')
-          : [rev.locality, rev.city].filter(Boolean).join(', ');
+        const shortLoc = deduplicateAddress(
+          [rev.road, rev.locality, rev.city].filter(Boolean).join(', ')
+        );
         if (shortLoc) setLocationLabel(shortLoc);
       } catch (e) { }
     } catch (err) {
