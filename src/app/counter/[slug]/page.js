@@ -306,9 +306,15 @@ export default function CounterStaffPage({ params }) {
     setTimeout(() => setActionMsg(''), 2500);
   };
 
-  const handleSendToBilling = () => {
+  const handleSendToBilling = async () => {
     if (!currentChair || !currentChair.currentToken) return;
     const tok = currentChair.currentToken;
+
+    if (shop?.id && String(shop.id).includes('-') && tok.id && String(tok.id).includes('-')) {
+      try {
+        await queueApi.completeToken(shop.id, tok.id);
+      } catch (e) { }
+    }
 
     if (typeof window !== 'undefined') {
       try {
@@ -518,7 +524,7 @@ export default function CounterStaffPage({ params }) {
 
       <div className="max-w-lg mx-auto px-4 pt-4 space-y-4">
         {actionMsg && (
-          <div className="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-[#176B65] text-center">
+          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[90] max-w-sm w-[calc(100%-2rem)] px-4 py-2.5 rounded-full bg-[#176B65] text-white text-xs font-black text-center shadow-xl border border-white/15 pointer-events-none">
             {actionMsg}
           </div>
         )}
@@ -771,8 +777,8 @@ export default function CounterStaffPage({ params }) {
           {waitingQueue.length === 0 ? (
             <p className="text-xs text-slate-400 font-medium py-2 text-center">No customers in waiting line.</p>
           ) : (
-            <div className="space-y-2">
-              {waitingQueue.slice(0, 4).map((t, idx) => (
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+              {waitingQueue.map((t, idx) => (
                 <div
                   key={t.id || idx}
                   className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] flex items-center justify-between gap-2"
@@ -786,9 +792,21 @@ export default function CounterStaffPage({ params }) {
                       <p className="text-[10px] text-slate-500 truncate">{t.service || 'General Service'}</p>
                     </div>
                   </div>
-                  {idx === 0 && (
+                  {idx === 0 && !currentTok && attendanceStatus === 'PRESENT' ? (
+                    <button
+                      type="button"
+                      onClick={handleCallNextToChair}
+                      className="text-[10px] font-black bg-[#176B65] hover:bg-[#125550] text-white px-2.5 py-1 rounded-lg shrink-0 cursor-pointer"
+                    >
+                      Call Next
+                    </button>
+                  ) : idx === 0 ? (
                     <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md shrink-0">
                       Next
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                      #{idx + 1}
                     </span>
                   )}
                 </div>

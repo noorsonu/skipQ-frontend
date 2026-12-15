@@ -5510,10 +5510,10 @@ export default function MerchantDashboardPage() {
       <AnimatePresence>
         {announcementMsg && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 rounded-2xl bg-[#176B65] text-white font-bold text-xs flex items-center justify-between shadow-md"
+            exit={{ opacity: 0, y: -12 }}
+            className="fixed top-3 left-1/2 -translate-x-1/2 z-[90] max-w-md w-[calc(100%-2rem)] p-3 rounded-2xl bg-[#176B65] text-white font-bold text-xs flex items-center justify-between gap-2 shadow-xl border border-white/15"
           >
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-[#F2A15A] animate-pulse" />
