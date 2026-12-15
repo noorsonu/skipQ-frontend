@@ -591,7 +591,7 @@ function ShopsDirectoryContent() {
     cityManualRef.current = false;
     setActiveCoords({ lat: loc.lat, lng: loc.lng });
     setLocationMode('ADDRESS');
-    setRadiusKm(10);
+    if (!isCustomRadius) setRadiusKm(10);
     if (loc.city) setAddrCity(loc.city);
     if (loc.state) setAddrState(loc.state);
     if (loc.pincode) setAddrPincode(loc.pincode);
@@ -860,20 +860,19 @@ function ShopsDirectoryContent() {
                   <option value="CUSTOM">Custom (km)</option>
                 </select>
                 {isCustomRadius && (
-                  <div className="flex items-center gap-1 bg-[#F8FAF9] border border-[#176B65]/40 rounded-xl px-2 py-1.5">
+                  <div className="flex items-center gap-1 bg-[#F8FAF9] border border-[#176B65]/40 rounded-xl px-2.5 py-1.5">
                     <input
                       type="number"
                       min={1}
-                      max={500}
                       placeholder="km"
                       value={customRadiusInput}
                       onChange={(e) => {
-                        const raw = e.target.value.replace(/\D/g, '').slice(0, 3);
+                        const raw = e.target.value.replace(/\D/g, '').slice(0, 5);
                         setCustomRadiusInput(raw);
                         const num = Number(raw);
                         if (num >= 1) setRadiusKm(num);
                       }}
-                      className="w-12 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none text-center"
+                      className="w-16 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none text-center"
                     />
                     <span className="text-[11px] font-bold text-slate-500">km</span>
                   </div>
@@ -955,7 +954,7 @@ function ShopsDirectoryContent() {
                 if (!gpsData?.lat || !gpsData?.lng) return;
                 setActiveCoords({ lat: gpsData.lat, lng: gpsData.lng });
                 setLocationMode('GPS');
-                setRadiusKm(10);
+                if (!isCustomRadius) setRadiusKm(10);
                 setLocationLabel(
                   [gpsData.locality, gpsData.city, gpsData.pincode].filter(Boolean).join(', ') || 'Current GPS Location'
                 );
