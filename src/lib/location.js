@@ -37,64 +37,108 @@ export function getCurrentGpsPosition() {
       return;
     }
 
-    const opts = { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 };
+    const opts = { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 };
+    const fallbackCoarse = (onSuccess, onFail) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          onSuccess({
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+            accuracy: pos.coords.accuracy ? Math.round(pos.coords.accuracy) : null
+          });
+        },
+        onFail,
+        { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 }
+      );
+    };
 
-    // Use watchPosition briefly (up to 3.8s) so mobile GPS can refine past the first coarse Wi-Fi/cell fix
+    const mapGeoError = (err) => {
+      if (err?.code === 1) {
+        return new Error('Location permission denied. Please allow GPS access or search by address.');
+      }
+      if (err?.code === 3) {
+        return new Error('GPS request timed out. Please try again or enter your address.');
+      }
+      return new Error('Unable to detect live GPS location. Please search by address.');
+    };
+
+    // Use watchPosition briefly (up to 3.5s) so mobile GPS can refine past the first coarse Wi-Fi/cell fix,
+    // with a hard 6.5s safety timer + coarse fallback so it NEVER hangs on "Detecting GPS..."
     if (typeof navigator.geolocation.watchPosition === 'function') {
       let bestPos = null;
       let settled = false;
       let watchId = null;
 
-      const finish = () => {
-        if (settled) return;
-        settled = true;
+      const clearAll = (t1, t2) => {
+        clearTimeout(t1);
+        clearTimeout(t2);
         if (watchId !== null) {
           try { navigator.geolocation.clearWatch(watchId); } catch (e) { }
+          watchId = null;
         }
-        if (bestPos) {
-          resolve({
-            lat: Number(bestPos.coords.latitude.toFixed(6)),
-            lng: Number(bestPos.coords.longitude.toFixed(6)),
-            accuracy: bestPos.coords.accuracy ? Math.round(bestPos.coords.accuracy) : null
-          });
-        }
+      };
+
+      const finishWithPos = (t1, t2) => {
+        if (settled) return;
+        settled = true;
+        clearAll(t1, t2);
+        resolve({
+          lat: Number(bestPos.coords.latitude.toFixed(6)),
+          lng: Number(bestPos.coords.longitude.toFixed(6)),
+          accuracy: bestPos.coords.accuracy ? Math.round(bestPos.coords.accuracy) : null
+        });
       };
 
       const settleTimer = setTimeout(() => {
         if (bestPos) {
-          finish();
+          finishWithPos(settleTimer, hardTimer);
         }
-      }, 3800);
+      }, 3500);
+
+      const hardTimer = setTimeout(() => {
+        if (settled) return;
+        if (bestPos) {
+          finishWithPos(settleTimer, hardTimer);
+          return;
+        }
+        clearAll(settleTimer, hardTimer);
+        fallbackCoarse(
+          (coords) => {
+            if (!settled) { settled = true; resolve(coords); }
+          },
+          (err) => {
+            if (!settled) { settled = true; reject(mapGeoError(err)); }
+          }
+        );
+      }, 6500);
 
       watchId = navigator.geolocation.watchPosition(
         (pos) => {
           if (!bestPos || (pos.coords.accuracy || 99999) < (bestPos.coords.accuracy || 99999)) {
             bestPos = pos;
           }
-          // If we already have a sharp GPS fix (<= 40m), resolve immediately
           if ((pos.coords.accuracy || 99999) <= 40) {
-            clearTimeout(settleTimer);
-            finish();
+            finishWithPos(settleTimer, hardTimer);
           }
         },
         (err) => {
-          clearTimeout(settleTimer);
           if (bestPos) {
-            finish();
+            finishWithPos(settleTimer, hardTimer);
             return;
           }
-          if (settled) return;
-          settled = true;
-          if (watchId !== null) {
-            try { navigator.geolocation.clearWatch(watchId); } catch (e) { }
-          }
+          clearAll(settleTimer, hardTimer);
           if (err?.code === 1) {
-            reject(new Error('Location permission denied. Please allow GPS access or search by address.'));
-          } else if (err?.code === 3) {
-            reject(new Error('GPS request timed out. Please try again or enter your address.'));
-          } else {
-            reject(new Error('Unable to detect live GPS location. Please search by address.'));
+            if (!settled) { settled = true; reject(mapGeoError(err)); }
+            return;
           }
+          fallbackCoarse(
+            (coords) => {
+              if (!settled) { settled = true; resolve(coords); }
+            },
+            (err2) => {
+              if (!settled) { settled = true; reject(mapGeoError(err2 || err)); }
+            }
+          );
         },
         opts
       );

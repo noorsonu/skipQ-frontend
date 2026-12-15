@@ -111,6 +111,8 @@ function ShopsDirectoryContent() {
   const [locationMode, setLocationMode] = useState('ALL'); // 'ALL' | 'GPS' | 'ADDRESS'
   const [activeCoords, setActiveCoords] = useState(null);
   const [radiusKm, setRadiusKm] = useState(10); // Default 10 km
+  const [isCustomRadius, setIsCustomRadius] = useState(false);
+  const [customRadiusInput, setCustomRadiusInput] = useState('');
   const [locationLabel, setLocationLabel] = useState('All Locations');
   const [gpsAccuracy, setGpsAccuracy] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
@@ -544,7 +546,9 @@ function ShopsDirectoryContent() {
     }
   };
 
-  const handleUseCurrentGps = async () => {
+  const didAutoGpsRef = useRef(false);
+
+  const handleUseCurrentGps = async (isAutoOnOpen = false) => {
     setDetectingGps(true);
     setLocationError('');
     try {
@@ -553,6 +557,7 @@ function ShopsDirectoryContent() {
       setGpsAccuracy(coords.accuracy ?? null);
       setLocationMode('GPS');
       setRadiusKm(10);
+      setIsCustomRadius(false);
       setAddressPanelOpen(false);
       setLocationLabel('Near You (GPS)');
       try {
@@ -563,11 +568,22 @@ function ShopsDirectoryContent() {
         if (shortLoc) setLocationLabel(shortLoc);
       } catch (e) { }
     } catch (err) {
-      setLocationError(err?.message || 'Unable to detect GPS location.');
+      const msg = err?.message || 'Unable to detect GPS location.';
+      setLocationError(msg);
+      if (isAutoOnOpen || msg.toLowerCase().includes('denied')) {
+        setAddressPanelOpen(true);
+      }
     } finally {
       setDetectingGps(false);
     }
   };
+
+  // Auto-detect live GPS on page open (10 km default); if denied/blocked, open custom address search
+  useEffect(() => {
+    if (didAutoGpsRef.current) return;
+    didAutoGpsRef.current = true;
+    handleUseCurrentGps(true);
+  }, []);
 
   const handleSelectAddressLocation = (loc, closePanel = false) => {
     if (!loc) return;
@@ -796,7 +812,7 @@ function ShopsDirectoryContent() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleUseCurrentGps}
+              onClick={() => handleUseCurrentGps(false)}
               disabled={detectingGps}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 ${locationMode === 'GPS'
                 ? 'bg-[#176B65] text-white shadow-xs'
@@ -820,10 +836,20 @@ function ShopsDirectoryContent() {
             </button>
 
             {locationMode !== 'ALL' && (
-              <>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <select
-                  value={radiusKm}
-                  onChange={(e) => setRadiusKm(Number(e.target.value))}
+                  value={isCustomRadius ? 'CUSTOM' : radiusKm}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'CUSTOM') {
+                      setIsCustomRadius(true);
+                      const num = Number(customRadiusInput);
+                      if (num > 0) setRadiusKm(num);
+                    } else {
+                      setIsCustomRadius(false);
+                      setRadiusKm(Number(val));
+                    }
+                  }}
                   className="bg-[#F8FAF9] border border-[#DCE9E3] rounded-xl px-2.5 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] cursor-pointer"
                   title="Distance Range"
                 >
@@ -831,7 +857,27 @@ function ShopsDirectoryContent() {
                   <option value={10}>10 km (Default)</option>
                   <option value={25}>25 km</option>
                   <option value={0}>All Distances</option>
+                  <option value="CUSTOM">Custom (km)</option>
                 </select>
+                {isCustomRadius && (
+                  <div className="flex items-center gap-1 bg-[#F8FAF9] border border-[#176B65]/40 rounded-xl px-2 py-1.5">
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      placeholder="km"
+                      value={customRadiusInput}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/\D/g, '').slice(0, 3);
+                        setCustomRadiusInput(raw);
+                        const num = Number(raw);
+                        if (num >= 1) setRadiusKm(num);
+                      }}
+                      className="w-12 bg-transparent text-xs font-black text-[#283B3D] focus:outline-none text-center"
+                    />
+                    <span className="text-[11px] font-bold text-slate-500">km</span>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={handleResetLocation}
@@ -840,7 +886,7 @@ function ShopsDirectoryContent() {
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
-              </>
+              </div>
             )}
           </div>
         </div>
