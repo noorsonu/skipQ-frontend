@@ -2719,29 +2719,61 @@ export default function ShopDetailClient() {
                 </div>
               )}
 
-              {/* Remaining Daily Tokens Badge for Customer */}
+              {/* Daily Token Availability Guard */}
               {(() => {
                 const cap = Number(shop?.tokenCap) || 50;
                 const issued = Number(shop?.totalTokensIssued) || 0;
-                const left = Math.max(0, cap - issued);
+                const tokensLeft = Math.max(0, cap - issued);
+                const groupExceedsLeft = effectiveGroupSize > tokensLeft;
+
+                if (tokensLeft <= 0) {
+                  return (
+                    <div className="py-8 px-5 rounded-3xl bg-rose-50/70 border border-rose-200 text-center space-y-4">
+                      <div className="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
+                        <Ticket className="w-7 h-7" />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="inline-block text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-rose-100 text-rose-700">
+                          0 / {cap} Tokens Left
+                        </span>
+                        <h3 className="text-lg font-black text-[#283B3D]">Token Not Available</h3>
+                        <p className="text-xs text-slate-600 font-medium max-w-sm mx-auto leading-relaxed">
+                          All {cap} daily tokens for {shop?.name} have been issued today. Please check back tomorrow or try another nearby shop.
+                        </p>
+                      </div>
+                      <Link
+                        href="/shops"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-sm"
+                      >
+                        <span>Browse Nearby Shops</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  );
+                }
+
                 return (
-                  <div className={`px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold ${
-                    left === 0
-                      ? 'bg-rose-50 border-rose-200 text-rose-800'
-                      : left <= 10
+                  <>
+                    <div className={`px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold ${
+                      tokensLeft <= 10
                         ? 'bg-amber-50 border-amber-200 text-amber-900'
                         : 'bg-[#F3F1E9]/70 border-[#DCE9E3] text-[#283B3D]'
-                  }`}>
-                    <span className="flex items-center gap-1.5">
-                      <Ticket className="w-3.5 h-3.5 text-[#176B65]" />
-                      <span>Tokens Left Today</span>
-                    </span>
-                    <span className="font-black">
-                      {left === 0 ? 'Full (0 left)' : `${left} / ${cap} left`}
-                    </span>
-                  </div>
-                );
-              })()}
+                    }`}>
+                      <span className="flex items-center gap-1.5">
+                        <Ticket className="w-3.5 h-3.5 text-[#176B65]" />
+                        <span>Tokens Left Today</span>
+                      </span>
+                      <span className="font-black">
+                        {tokensLeft} / {cap} left
+                      </span>
+                    </div>
+
+                    {groupExceedsLeft && (
+                      <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>Only {tokensLeft} {tokensLeft === 1 ? 'token' : 'tokens'} left today. Please reduce people to {tokensLeft} or fewer.</span>
+                      </div>
+                    )}
 
               <form onSubmit={handleInitiateBooking} className="space-y-6">
 
@@ -2765,8 +2797,9 @@ export default function ShopDetailClient() {
 
                     <button
                       type="button"
+                      disabled={tokensLeft < 2}
                       onClick={() => setSelectedGroupMode('2')}
-                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${selectedGroupMode === '2'
+                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${selectedGroupMode === '2'
                         ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
                         : 'bg-[#F3F1E9]/70 text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]'
                         }`}
@@ -2776,8 +2809,9 @@ export default function ShopDetailClient() {
 
                     <button
                       type="button"
+                      disabled={tokensLeft < 3}
                       onClick={() => setSelectedGroupMode('custom')}
-                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap ${selectedGroupMode === 'custom'
+                      className={`py-2.5 px-2 rounded-2xl text-xs font-bold transition-all cursor-pointer border whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${selectedGroupMode === 'custom'
                         ? 'bg-[#176B65] text-white border-[#176B65] shadow-sm'
                         : 'bg-[#F3F1E9]/70 text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]'
                         }`}
@@ -3062,7 +3096,7 @@ export default function ShopDetailClient() {
 
                 <button
                   type="submit"
-                  disabled={booking || !isAcceptingTokens}
+                  disabled={booking || !isAcceptingTokens || groupExceedsLeft}
                   className="w-full py-4 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {booking ? (
@@ -3080,6 +3114,11 @@ export default function ShopDetailClient() {
                       <Ticket className="w-4 h-4 text-amber-200" />
                       <span>Shop is on Break</span>
                     </>
+                  ) : groupExceedsLeft ? (
+                    <>
+                      <Ticket className="w-4 h-4 text-amber-200" />
+                      <span>Only {tokensLeft} Token{tokensLeft === 1 ? '' : 's'} Left</span>
+                    </>
                   ) : (
                     <>
                       <Ticket className="w-4 h-4 text-[#DCE9E3]" />
@@ -3088,6 +3127,9 @@ export default function ShopDetailClient() {
                   )}
                 </button>
               </form>
+                  </>
+                );
+              })()}
             </>
           )}
         </div>
