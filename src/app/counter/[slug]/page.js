@@ -3,7 +3,8 @@
 import React, { useState, useEffect, use } from 'react';
 import {
   Store, Lock, CheckCircle2, Coffee, UserX, UserCheck,
-  Volume2, Receipt, Clock, Users, LogOut, RefreshCw, AlertCircle
+  Volume2, Receipt, Clock, Users, LogOut, RefreshCw, AlertCircle,
+  Plus, PhoneCall, MessageCircle, SkipForward
 } from 'lucide-react';
 import { shopApi, queueApi } from '@/lib/api';
 
@@ -36,6 +37,9 @@ export default function CounterStaffPage({ params }) {
   const [waitingQueue, setWaitingQueue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState('');
+  const [showAddSvc, setShowAddSvc] = useState(false);
+  const [extraSvcName, setExtraSvcName] = useState('');
+  const [extraSvcPrice, setExtraSvcPrice] = useState('');
 
   const stationsKey = `ak_shop_stations_${slug}`;
   const billingKey = `ak_ready_for_billing_${slug}`;
@@ -327,11 +331,57 @@ export default function CounterStaffPage({ params }) {
     }
 
     const nextStations = stations.map((s) =>
+      s.id === currentChair.id
+        ? {
+            ...s,
+            currentToken: null,
+            timerSeconds: 0,
+            totalServedToday: (Number(s.totalServedToday) || 0) + 1
+          }
+        : s
+    );
+    saveStations(nextStations);
+    setShowAddSvc(false);
+    setActionMsg(`Sent Token ${formatTokenNum(tok.tokenNumber)} to Cashier Billing`);
+    setTimeout(() => setActionMsg(''), 2500);
+  };
+
+  const handleSkipCurrentCustomer = async () => {
+    if (!currentChair || !currentChair.currentToken) return;
+    const tok = currentChair.currentToken;
+    if (shop?.id && String(shop.id).includes('-') && tok.id && String(tok.id).includes('-')) {
+      try {
+        await queueApi.markNoShow(shop.id, tok.id);
+      } catch (e) { }
+    }
+    const nextStations = stations.map((s) =>
       s.id === currentChair.id ? { ...s, currentToken: null, timerSeconds: 0 } : s
     );
     saveStations(nextStations);
-    setActionMsg(`Sent Token ${formatTokenNum(tok.tokenNumber)} to Cashier Billing`);
+    setShowAddSvc(false);
+    setActionMsg(`Skipped Token ${formatTokenNum(tok.tokenNumber)} (No-Show)`);
     setTimeout(() => setActionMsg(''), 2500);
+  };
+
+  const handleAddExtraService = (svcName, svcPrice = 0) => {
+    if (!currentChair || !currentChair.currentToken || !svcName?.trim()) return;
+    const label = Number(svcPrice) > 0 ? `${svcName.trim()} (₹${Number(svcPrice)})` : svcName.trim();
+    const existing = String(currentChair.currentToken.service || '').trim();
+    const nextServiceStr = (!existing || existing === 'General Service')
+      ? label
+      : `${existing}, ${label}`;
+
+    const nextStations = stations.map((s) =>
+      s.id === currentChair.id
+        ? { ...s, currentToken: { ...s.currentToken, service: nextServiceStr } }
+        : s
+    );
+    saveStations(nextStations);
+    setExtraSvcName('');
+    setExtraSvcPrice('');
+    setShowAddSvc(false);
+    setActionMsg(`Added ${label}`);
+    setTimeout(() => setActionMsg(''), 2000);
   };
 
   if (loading) {
@@ -513,6 +563,18 @@ export default function CounterStaffPage({ params }) {
           </button>
         </div>
 
+        {/* Today's Chair Stats */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="bg-white rounded-2xl p-3 border border-[#DCE9E3] flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500">Served Today</span>
+            <span className="text-base font-black text-[#176B65]">{currentChair.totalServedToday || 0}</span>
+          </div>
+          <div className="bg-white rounded-2xl p-3 border border-[#DCE9E3] flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500">Waiting</span>
+            <span className="text-base font-black text-[#283B3D]">{waitingQueue.length}</span>
+          </div>
+        </div>
+
         {/* Main Counter Action Area */}
         {attendanceStatus === 'BREAK' ? (
           <div className="bg-amber-50 rounded-3xl p-6 border border-amber-200 text-center space-y-3">
@@ -563,21 +625,113 @@ export default function CounterStaffPage({ params }) {
                   {formatTimer(currentChair.timerSeconds || 0)}
                 </span>
                 <p className="text-sm font-black text-[#DCE9E3]">{currentTok.customerName || 'Customer'}</p>
+                {currentTok.customerPhone && currentTok.customerPhone !== 'Offline' && (
+                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                    <a
+                      href={`tel:${currentTok.customerPhone}`}
+                      className="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold inline-flex items-center gap-1"
+                    >
+                      <PhoneCall className="w-3 h-3 text-emerald-300" />
+                      <span>Call</span>
+                    </a>
+                    <a
+                      href={`https://wa.me/91${String(currentTok.customerPhone).replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Hi ${currentTok.customerName || ''}, your turn at ${currentChair.name} (${shop?.name || 'SkipQ'}) is ready!`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2 py-0.5 rounded-lg bg-[#25D366] text-white text-[10px] font-bold inline-flex items-center gap-1"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                      <span>WhatsApp</span>
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-black/25 border border-white/10 text-xs font-semibold text-amber-200">
-              {currentTok.service || 'General Service'}
+            <div className="p-3 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-amber-200">
+                {currentTok.service || 'General Service'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAddSvc((prev) => !prev)}
+                className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Add Service</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleSendToBilling}
-              className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black flex items-center justify-center gap-2 cursor-pointer active:scale-98"
-            >
-              <Receipt className="w-4 h-4" />
-              <span>Done — Send to Billing</span>
-            </button>
+            {showAddSvc && (
+              <div className="p-3 rounded-2xl bg-black/30 border border-white/15 space-y-2.5">
+                {(() => {
+                  let rateList = [];
+                  try {
+                    const parsed = shop?.servicesJson ? JSON.parse(shop.servicesJson) : [];
+                    if (Array.isArray(parsed)) rateList = parsed.filter(s => s.active !== false).slice(0, 6);
+                  } catch (e) { }
+                  return rateList.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {rateList.map((srv, i) => (
+                        <button
+                          key={srv.id || i}
+                          type="button"
+                          onClick={() => handleAddExtraService(srv.name, srv.price || 0)}
+                          className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer"
+                        >
+                          + {srv.name}{srv.price > 0 ? ` ₹${srv.price}` : ''}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null;
+                })()}
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="Custom service..."
+                    value={extraSvcName}
+                    onChange={(e) => setExtraSvcName(e.target.value)}
+                    className="flex-1 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    placeholder="₹"
+                    value={extraSvcPrice}
+                    onChange={(e) => setExtraSvcPrice(e.target.value)}
+                    className="w-16 bg-white/10 border border-white/20 rounded-xl px-2 py-1.5 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!extraSvcName.trim()}
+                    onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice)}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-white text-xs font-black cursor-pointer"
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSendToBilling}
+                className="flex-1 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              >
+                <Receipt className="w-4 h-4" />
+                <span>Done — Send to Billing</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSkipCurrentCustomer}
+                className="px-3.5 py-3.5 rounded-2xl bg-white/10 hover:bg-rose-500/30 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                title="Customer did not show up"
+              >
+                <SkipForward className="w-4 h-4" />
+                <span>Skip</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="bg-white rounded-3xl p-6 border border-[#DCE9E3] text-center space-y-4 shadow-xs">

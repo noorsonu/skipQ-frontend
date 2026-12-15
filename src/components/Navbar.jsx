@@ -62,6 +62,7 @@ export default function Navbar() {
   );
 
   const isAdminRoute = pathname?.startsWith('/admin-noor') || pathname?.startsWith('/admin');
+  const isCounterRoute = pathname?.startsWith('/counter');
 
   // Profile Dropdown & Inline Edit State
   const [profileOpen, setProfileOpen] = useState(false);
@@ -1073,7 +1074,14 @@ export default function Navbar() {
             {/* STATE 1: GUEST (NEITHER LOGGED IN)                       */}
             {/* Show BOTH Shopkeeper & Customer buttons, identical style */}
             {/* ======================================================== */}
-            {!isAdminRoute && userRole === 'GUEST' && (
+            {isCounterRoute && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#DCE9E3]/60 border border-[#176B65]/20 text-xs font-black text-[#176B65]">
+                <Store className="w-3.5 h-3.5" />
+                <span>Staff Counter</span>
+              </div>
+            )}
+
+            {!isAdminRoute && !isCounterRoute && userRole === 'GUEST' && (
               <div className="flex items-center gap-2 sm:gap-2.5">
                 {/* Shopkeeper / Partner Link (Direct Page Navigation, No Popup) */}
                 <Link
@@ -1123,7 +1131,7 @@ export default function Navbar() {
             {/* STATE 2: SHOPKEEPER LOGGED IN                            */}
             {/* Shopkeeper Pill + 1-Click Switch to Customer Mode        */}
             {/* ======================================================== */}
-            {!isAdminRoute && userRole === 'MERCHANT' && (
+            {!isAdminRoute && !isCounterRoute && userRole === 'MERCHANT' && (
               <div className="relative flex items-center gap-2">
                 <button
                   type="button"
@@ -1170,7 +1178,7 @@ export default function Navbar() {
             {/* STATE 3: CUSTOMER LOGGED IN                              */}
             {/* Shopkeeper button is HIDDEN. Customer Profile with Logout */}
             {/* ======================================================== */}
-            {!isAdminRoute && userRole === 'CUSTOMER' && (
+            {!isAdminRoute && !isCounterRoute && userRole === 'CUSTOMER' && (
               <div className="relative flex items-center gap-2" ref={dropdownRef}>
                 <button
                   type="button"
