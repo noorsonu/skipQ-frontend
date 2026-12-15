@@ -105,7 +105,10 @@ export default function CounterStaffPage({ params }) {
             const key = String(t.id || t.tokenNumber);
             if (!seen.has(key)) {
               seen.add(key);
-              combined.push(t);
+              combined.push({
+                ...t,
+                service: t.customerPurpose || t.service || 'General Service'
+              });
             }
           });
       } catch (e) { }
@@ -861,7 +864,7 @@ export default function CounterStaffPage({ params }) {
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#283B3D] truncate">{t.customerName || 'Walk-in Guest'}</p>
-                      <p className="text-[10px] text-slate-500 truncate">{t.service || 'General Service'}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{t.customerPurpose || t.service || 'General Service'}</p>
                     </div>
                   </div>
                   {idx === 0 && !currentTok && attendanceStatus === 'PRESENT' ? (

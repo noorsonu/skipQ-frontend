@@ -233,6 +233,7 @@ export default function MerchantDashboardPage() {
   const [memberExtrasMap, setMemberExtrasMap] = useState({});
   const [activeBillingMemberUid, setActiveBillingMemberUid] = useState('');
   const [customSvcEdits, setCustomSvcEdits] = useState({});
+  const [queueCustomAdd, setQueueCustomAdd] = useState({});
 
   // BRD FR-712: Customer Khata / Udhaar & Balance Ledger State
   const [khataList, setKhataList] = useState([]);
@@ -4981,6 +4982,25 @@ export default function MerchantDashboardPage() {
       const firstToken = newTokens[0].tokenNumber;
       const lastToken = newTokens[newTokens.length - 1].tokenNumber;
       setAnnouncementMsg(`✅ Generated ${count} Consecutive Tokens: ${firstToken} to ${lastToken}`);
+
+      // Sync walk-in group tokens to backend DB so Chair / Counter devices see them live
+      if (activeShop?.id && String(activeShop.id).includes('-')) {
+        (async () => {
+          for (const tok of newTokens) {
+            try {
+              const cleanPh = String(tok.customerPhone || '').replace(/\D/g, '').slice(-10);
+              await queueApi.joinQueue(activeShop.id, {
+                customerName: tok.customerName,
+                customerPhone: cleanPh.length === 10 ? cleanPh : '0000000000',
+                customerAge: 25,
+                customerPurpose: tok.service || 'General Service',
+                groupSize: 1
+              });
+            } catch (e) { }
+          }
+          syncCustomerQueueForShop(activeShop);
+        })();
+      }
     } else {
       // Single token without prefix (01, 02, 03...)
       const formattedToken = String(startNum).padStart(2, '0');
@@ -5025,6 +5045,18 @@ export default function MerchantDashboardPage() {
       } catch (e) { }
 
       setAnnouncementMsg(`✅ Walk-in Token Generated: ${formattedToken} ${count > 1 ? `(Party of ${count})` : ''}`);
+
+      // Sync single walk-in token to backend DB so Chair / Counter devices see it live
+      if (activeShop?.id && String(activeShop.id).includes('-')) {
+        const cleanPh = String(newWalkin.customerPhone || '').replace(/\D/g, '').slice(-10);
+        queueApi.joinQueue(activeShop.id, {
+          customerName: newWalkin.customerName,
+          customerPhone: cleanPh.length === 10 ? cleanPh : '0000000000',
+          customerAge: 25,
+          customerPurpose: newWalkin.service || 'General Service',
+          groupSize: newWalkin.groupSize || 1
+        }).then(() => syncCustomerQueueForShop(activeShop)).catch(() => { });
+      }
     }
 
     setWalkinModalOpen(false);
@@ -6773,6 +6805,77 @@ export default function MerchantDashboardPage() {
                                   </div>
                                 );
                               })}
+                              {(() => {
+                                const qUid = getTokenUid(item);
+                                const addDraft = queueCustomAdd[qUid] || { name: '', price: '' };
+                                const handleAddToWaitingItem = () => {
+                                  const svcName = (addDraft.name || '').trim();
+                                  if (!svcName) return;
+                                  const priceNum = Math.max(0, Number(addDraft.price) || 0);
+                                  const label = priceNum > 0 ? `${svcName} (₹${priceNum})` : svcName;
+                                  const existingItems = parsed.items.filter(it => it && it.toLowerCase() !== 'general service');
+                                  const nextItems = [...existingItems, label];
+                                  const nextTotal = nextItems.reduce((sum, it) => {
+                                    const m = String(it).match(/₹\s*(\d+(?:,\d+)*)/);
+                                    return sum + (m ? Number(m[1].replace(/,/g, '')) || 0 : 0);
+                                  }, 0);
+                                  const nextServiceStr = nextTotal > 0
+                                    ? `${nextItems.join(', ')} • Total: ₹${nextTotal}`
+                                    : nextItems.join(', ');
+
+                                  setWaitingQueue(prev => prev.map(w =>
+                                    isTokenMatch(w, item)
+                                      ? { ...w, service: nextServiceStr, customerPurpose: nextServiceStr, selectedServices: nextServiceStr }
+                                      : w
+                                  ));
+                                  try {
+                                    const localStr = localStorage.getItem('ak_customer_tokens');
+                                    const localArr = localStr ? JSON.parse(localStr) : [];
+                                    if (Array.isArray(localArr)) {
+                                      const updatedLocal = localArr.map(lt =>
+                                        isTokenMatch(lt, item)
+                                          ? { ...lt, service: nextServiceStr, customerPurpose: nextServiceStr, selectedServices: nextServiceStr }
+                                          : lt
+                                      );
+                                      localStorage.setItem('ak_customer_tokens', JSON.stringify(updatedLocal));
+                                      window.dispatchEvent(new Event('storage'));
+                                    }
+                                  } catch (e) { }
+                                  setQueueCustomAdd(prev => ({ ...prev, [qUid]: { name: '', price: '' } }));
+                                };
+
+                                return (
+                                  <div className="pt-1.5 border-t border-[#DCE9E3]/70 flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      placeholder="Custom service..."
+                                      value={addDraft.name}
+                                      onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, name: e.target.value } }))}
+                                      className="flex-1 min-w-0 bg-white border border-[#DCE9E3] rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                    />
+                                    <div className="relative w-16 shrink-0">
+                                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">₹</span>
+                                      <input
+                                        type="number"
+                                        min={0}
+                                        placeholder="0"
+                                        value={addDraft.price}
+                                        onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, price: e.target.value } }))}
+                                        className="w-full bg-white border border-[#DCE9E3] rounded-lg pl-5 pr-1.5 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={!addDraft.name.trim()}
+                                      onClick={handleAddToWaitingItem}
+                                      className="px-2.5 py-1.5 rounded-lg bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-[11px] font-black cursor-pointer shrink-0"
+                                    >
+                                      + Add
+                                    </button>
+                                  </div>
+                                );
+                              })()}
+
                               {parsed.totalCost && (
                                 <div className="flex items-center justify-end pt-0.5 text-xs font-bold text-[#176B65] px-1">
                                   <span>Total: {parsed.totalCost}</span>
