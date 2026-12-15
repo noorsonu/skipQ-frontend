@@ -5281,8 +5281,17 @@ export default function MerchantDashboardPage() {
     );
   }
 
-  // Calculate daily capacity numbers (BRD FR-314)
-  const todayCompletedCount = completedList.length + shopRecords.filter(r => r.date === new Date().toISOString().slice(0, 10) && r.status === 'COMPLETED').length;
+  // Calculate daily capacity numbers (BRD FR-314) — deduplicated so completedList + shopRecords never double-count
+  const todayDateIso = new Date().toISOString().slice(0, 10);
+  const uniqueCompletedMap = new Map();
+  [
+    ...completedList,
+    ...shopRecords.filter(r => r.date === todayDateIso && r.status === 'COMPLETED')
+  ].forEach((rec) => {
+    const k = String(rec.id || formatTokenNum(rec.tokenNumber) || rec.customerName || Math.random());
+    if (!uniqueCompletedMap.has(k)) uniqueCompletedMap.set(k, rec);
+  });
+  const todayCompletedCount = uniqueCompletedMap.size;
   const todayIssuedCount = todayCompletedCount + waitingQueue.length + (servingToken ? 1 : 0);
   const capPercent = dailyTokenCap > 0 ? Math.round((todayIssuedCount / dailyTokenCap) * 100) : 0;
   const isCapReached = isCapEnabled && todayIssuedCount >= dailyTokenCap;
@@ -6017,7 +6026,7 @@ export default function MerchantDashboardPage() {
             <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
               <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Served Today</span>
               <div className="text-2xl sm:text-3xl font-token font-bold text-[#283B3D]">
-                {completedList.length + shopRecords.filter(r => r.date === new Date().toISOString().slice(0, 10) && r.status === 'COMPLETED').length}
+                {todayCompletedCount}
               </div>
               <span className="text-[11px] text-emerald-700 font-semibold block">Completed Visits</span>
             </div>
@@ -7812,85 +7821,69 @@ export default function MerchantDashboardPage() {
             </div>
 
             {/* 24-HOUR GRAPH (12 AM TO 12 AM) */}
-            <div className="bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-sm space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE9E3] pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Flame className="w-5 h-5 text-amber-500" />
-                    <h3 className="font-black text-base text-[#283B3D]">
-                      24-Hour Footfall & Queue Volume (12 AM – 12 AM)
-                    </h3>
-                  </div>
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3.5">
+                <div className="flex items-center gap-2">
+                  <Flame className="w-5 h-5 text-amber-500 shrink-0" />
+                  <h3 className="font-black text-base text-[#283B3D]">
+                    Today&apos;s Rush Hours
+                  </h3>
                 </div>
 
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
-                  <span>🔥 Peak Rush:</span>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold self-start sm:self-auto">
+                  <span>🔥 Peak:</span>
                   <span className="font-black text-amber-700">{peakHourSummary}</span>
                 </div>
               </div>
 
-              {/* 24 Columns Bar Visualizer with horizontal scrolling on mobile */}
-              <div className="pt-2">
-                <div className="overflow-x-auto pb-3">
-                  <div
-                    className="min-w-[960px] grid items-end gap-1.5 sm:gap-2 h-52 border-b border-slate-200 pb-2"
-                    style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
-                  >
-                    {hourly24Data.map((item) => {
-                      const isPeak = maxHourTokens > 0 && item.count === maxHourTokens;
-                      const heightPercent = maxHourTokens > 0 && item.count > 0
-                        ? Math.max(14, Math.round((item.count / maxHourTokens) * 100))
-                        : 6;
-
-                      return (
-                        <div key={item.hour} className="flex flex-col items-center gap-1.5 h-full justify-end group relative">
-                          {/* Count Label */}
-                          <div className={`transition-all text-center h-4 ${item.count > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+              {/* Compact 8-Slot Responsive Bar Visualizer (Zero Horizontal Scroll) */}
+              {(() => {
+                const slotLabels = ['12-3a', '3-6a', '6-9a', '9-12p', '12-3p', '3-6p', '6-9p', '9-12a'];
+                const slots = slotLabels.map((label, sIdx) => {
+                  const startH = sIdx * 3;
+                  const count = hourly24Data
+                    .slice(startH, startH + 3)
+                    .reduce((sum, h) => sum + (Number(h.count) || 0), 0);
+                  return { label, count };
+                });
+                const maxSlotCount = Math.max(0, ...slots.map((s) => s.count));
+                return (
+                  <div className="pt-1 space-y-2">
+                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-2.5 items-end h-36 border-b border-slate-200 pb-2">
+                      {slots.map((slot, idx) => {
+                        const isPeak = maxSlotCount > 0 && slot.count === maxSlotCount;
+                        const heightPercent = maxSlotCount > 0 && slot.count > 0
+                          ? Math.max(18, Math.round((slot.count / maxSlotCount) * 100))
+                          : 8;
+                        return (
+                          <div key={idx} className="flex flex-col items-center gap-1 h-full justify-end">
+                            <span className={`text-[10px] font-black ${
+                              isPeak ? 'text-amber-700' : slot.count > 0 ? 'text-[#176B65]' : 'text-slate-300'
                             }`}>
-                            <span className={`text-[9px] font-black px-1 rounded ${isPeak ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'text-[#283B3D]'
-                              }`}>
-                              {item.count > 0 ? item.count : '0'}
+                              {slot.count}
+                            </span>
+                            <div
+                              style={{ height: `${heightPercent}%` }}
+                              className={`w-full max-w-[36px] rounded-t-lg transition-all ${
+                                isPeak
+                                  ? 'bg-gradient-to-t from-amber-500 to-[#F2A15A] shadow-sm'
+                                  : slot.count > 0
+                                    ? 'bg-gradient-to-t from-[#176B65] to-[#283B3D]'
+                                    : 'bg-slate-100'
+                              }`}
+                            />
+                            <span className={`text-[10px] font-bold whitespace-nowrap ${
+                              isPeak ? 'text-amber-700 font-black' : slot.count > 0 ? 'text-[#283B3D]' : 'text-slate-400'
+                            }`}>
+                              {slot.label}
                             </span>
                           </div>
-
-                          {/* Bar Element */}
-                          <div
-                            style={{ height: `${heightPercent}%` }}
-                            className={`w-full rounded-t-lg transition-all cursor-pointer relative group-hover:brightness-95 ${isPeak
-                              ? 'bg-gradient-to-t from-amber-500 to-[#F2A15A] shadow-md shadow-amber-500/25 ring-1 ring-amber-400'
-                              : item.count > 0
-                                ? 'bg-gradient-to-t from-[#176B65] to-[#283B3D]'
-                                : 'bg-slate-100 group-hover:bg-slate-200'
-                              }`}
-                            title={`${item.displayLabel}: ${item.count} customers recorded`}
-                          >
-                            {isPeak && (
-                              <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap pointer-events-none">
-                                <span className="text-[7px] font-black uppercase text-amber-800 bg-amber-200 px-1 py-0.2 rounded shadow-2xs">
-                                  Peak
-                                </span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* 24-Hour X-Axis Labels (12 AM, 1 AM ... 12 PM, 1 PM ... 11 PM) */}
-                          <span className={`text-[9px] sm:text-[10px] font-bold whitespace-nowrap text-center ${isPeak ? 'text-amber-700 font-black' : item.count > 0 ? 'text-[#176B65] font-black' : 'text-slate-500'
-                            }`}>
-                            {item.displayLabel}
-                          </span>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-400 font-medium pt-2 gap-2">
-                  <span>Midnight: 12:00 AM (00:00)</span>
-                  <span className="text-[#176B65] font-bold">● Midday: 12:00 PM (12:00)</span>
-                  <span className="text-amber-700 font-bold">Highest Demand: {peakHourSummary}</span>
-                  <span>Night: 11:00 PM (23:00)</span>
-                </div>
-              </div>
+                );
+              })()}
             </div>
 
             {/* Service Mix Breakdown */}
@@ -7983,151 +7976,86 @@ export default function MerchantDashboardPage() {
 
                                 return (
                                   <>
-                                    <div className="overflow-x-auto">
-                                      <table className="w-full text-left text-xs">
-                                        <thead>
-                                          <tr className="border-b border-[#DCE9E3] text-[#283B3D]/60 font-black uppercase tracking-wider text-[10px]">
-                                            <th className="py-3 px-3">Token</th>
-                                            <th className="py-3 px-3">Customer Name</th>
-                                            <th className="py-3 px-3">Mobile Contact</th>
-                                            <th className="py-3 px-3">Party</th>
-                                            <th className="py-3 px-3">Services Availed (Kaam)</th>
-                                            <th className="py-3 px-3 text-right">Bill Amount</th>
-                                            <th className="py-3 px-3 text-center">Payment</th>
-                                            <th className="py-3 px-3">Time</th>
-                                            <th className="py-3 px-3">Duration</th>
-                                            <th className="py-3 px-3 text-center">Customer Review</th>
-                                            <th className="py-3 px-3 text-right">Status</th>
-                                          </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100 font-medium text-[#283B3D]">
-                                          {pagedRecords.map((item, idx) => {
-                                            const custReview = findCustomerReview(item);
-                                            return (
-                                              <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
-                                                <td className="py-3 px-3 font-token font-bold text-[#176B65] text-sm">
+                                    {/* Clean Responsive Card List (Zero Horizontal Scroll on Mobile & Desktop) */}
+                                    <div className="space-y-2.5">
+                                      {pagedRecords.map((item, idx) => {
+                                        const custReview = findCustomerReview(item);
+                                        const timeStr = item.completedAt || (item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today');
+                                        const durStr = item.durationMin ? `${item.durationMin}m` : (item.duration || '');
+                                        return (
+                                          <div
+                                            key={item.id || idx}
+                                            className="p-3.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                                          >
+                                            <div className="min-w-0 space-y-1">
+                                              <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="px-2 py-0.5 rounded-lg bg-[#176B65] text-white font-token font-bold text-xs shrink-0">
                                                   {formatTokenNum(item.tokenNumber)}
-                                                </td>
-                                                <td className="py-3 px-3 font-bold text-[#283B3D]">
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => handleOpenCustomerReviewModal(item)}
-                                                    className="font-bold text-[#283B3D] hover:text-[#176B65] text-left transition-colors flex items-center gap-1.5 cursor-pointer group"
-                                                    title="Click karke is customer ka review aur visit details dekhein"
-                                                  >
-                                                    <span className="group-hover:underline">{item.customerName}</span>
-                                                    {custReview && Number(custReview.rating) > 0 && (
-                                                      <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
-                                                        <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-                                                        <span>{Number(custReview.rating).toFixed(1)}</span>
-                                                      </span>
-                                                    )}
-                                                  </button>
-                                                </td>
-                                                <td className="py-3 px-3 font-mono text-slate-600">
-                                                  {item.customerPhone ? (item.customerPhone.startsWith('+') ? item.customerPhone : `+91 ${item.customerPhone}`) : 'Offline / Walk-in'}
-                                                </td>
-                                                <td className="py-3 px-3">
-                                                  <span className="px-2 py-0.5 rounded-md bg-[#F3F1E9] text-[#283B3D] font-bold text-[11px] border border-[#DCE9E3]">
-                                                    {item.groupSize || 1} {item.groupSize > 1 ? 'People' : 'Person'}
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleOpenCustomerReviewModal(item)}
+                                                  className="font-black text-sm text-[#283B3D] hover:text-[#176B65] hover:underline text-left cursor-pointer truncate"
+                                                >
+                                                  {item.customerName}
+                                                </button>
+                                                {item.status === 'COMPLETED' && (
+                                                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                                                    Completed
                                                   </span>
-                                                </td>
-                                                <td className="py-3 px-3 text-slate-700 max-w-[220px]">
-                                                  <span className="font-semibold block truncate" title={item.serviceBreakdown || item.service}>
-                                                    {item.serviceBreakdown || item.service || 'General Service'}
+                                                )}
+                                                {item.status === 'SERVING' && (
+                                                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
+                                                    Serving
                                                   </span>
-                                                  {item.billNotes && (
-                                                    <span className="text-[10px] text-slate-400 block truncate" title={item.billNotes}>
-                                                      Note: {item.billNotes}
-                                                    </span>
-                                                  )}
-                                                </td>
-                                                <td className="py-3 px-3 text-right whitespace-nowrap">
-                                                  {item.amount !== undefined && item.amount > 0 ? (
-                                                    <span className="font-token font-black text-sm text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200 inline-block shadow-2xs">
-                                                      ₹{Number(item.amount).toLocaleString('en-IN')}
-                                                    </span>
-                                                  ) : item.status === 'COMPLETED' ? (
-                                                    <span className="text-slate-400 text-xs font-semibold">₹0 / Free</span>
-                                                  ) : (
-                                                    <span className="text-slate-300 text-xs">-</span>
-                                                  )}
-                                                </td>
-                                                <td className="py-3 px-3 text-center whitespace-nowrap">
-                                                  {item.paymentMode === 'UPI' && (
-                                                    <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
-                                                      📱 UPI
-                                                    </span>
-                                                  )}
-                                                  {item.paymentMode === 'CASH' && (
-                                                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold text-[10px] border border-emerald-200">
-                                                      💵 Cash
-                                                    </span>
-                                                  )}
-                                                  {item.paymentMode === 'PENDING' && (
-                                                    <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
-                                                      ⏳ Udhaar
-                                                    </span>
-                                                  )}
-                                                  {(!item.paymentMode || item.paymentMode === '-') && (
-                                                    <span className="text-slate-300 font-bold text-xs">-</span>
-                                                  )}
-                                                </td>
-                                                <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                                                  {item.completedAt || (item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today')}
-                                                </td>
-                                                <td className="py-3 px-3 font-bold text-slate-700">
-                                                  {item.durationMin ? `${item.durationMin}m` : (item.duration || (item.status === 'WAITING' ? `Est: ${item.waitMin || 10}m` : item.status === 'SERVING' ? 'Serving...' : '-'))}
-                                                </td>
-                                                <td className="py-3 px-3 text-center whitespace-nowrap">
-                                                  {custReview ? (
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => handleOpenCustomerReviewModal(item)}
-                                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100/80 hover:bg-amber-200/90 text-amber-950 font-black text-[11px] border border-amber-300 transition-all cursor-pointer shadow-xs active:scale-98"
-                                                      title="Customer ka review aur rating dekhein"
-                                                    >
-                                                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                                                      <span>{Number(custReview.rating || 0).toFixed(1)} ★ Review</span>
-                                                    </button>
-                                                  ) : (
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => handleOpenCustomerReviewModal(item)}
-                                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-[#F3F1E9] text-slate-500 font-bold text-[10px] border border-slate-200 transition-all cursor-pointer"
-                                                      title="Review status dekhein"
-                                                    >
-                                                      <span>No Review</span>
-                                                    </button>
-                                                  )}
-                                                </td>
-                                                <td className="py-3 px-3 text-right whitespace-nowrap">
-                                                  {item.status === 'COMPLETED' && (
-                                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
-                                                      Completed
-                                                    </span>
-                                                  )}
-                                                  {item.status === 'SERVING' && (
-                                                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200 animate-pulse">
-                                                      Serving at Desk
-                                                    </span>
-                                                  )}
-                                                  {item.status === 'WAITING' && (
-                                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
-                                                      In Line (Waiting)
-                                                    </span>
-                                                  )}
-                                                  {item.status === 'NO_SHOW' && (
-                                                    <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200">
-                                                      No-Show / Absent
-                                                    </span>
-                                                  )}
-                                                </td>
-                                              </tr>
-                                            );
-                                          })}
-                                        </tbody>
-                                      </table>
+                                                )}
+                                                {item.status === 'WAITING' && (
+                                                  <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px] border border-amber-200">
+                                                    In Queue
+                                                  </span>
+                                                )}
+                                                {item.status === 'NO_SHOW' && (
+                                                  <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200">
+                                                    No-Show
+                                                  </span>
+                                                )}
+                                                {custReview && Number(custReview.rating) > 0 && (
+                                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+                                                    <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
+                                                    <span>{Number(custReview.rating).toFixed(1)}</span>
+                                                  </span>
+                                                )}
+                                              </div>
+
+                                              <p className="text-xs font-semibold text-slate-600 line-clamp-1">
+                                                {item.serviceBreakdown || item.service || 'General Service'}
+                                              </p>
+
+                                              <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium flex-wrap">
+                                                <span>{timeStr}</span>
+                                                {durStr && <span>• {durStr}</span>}
+                                                {item.customerPhone && (
+                                                  <span>• {item.customerPhone.startsWith('+') ? item.customerPhone : `+91 ${item.customerPhone}`}</span>
+                                                )}
+                                                {item.paymentMode === 'UPI' && <span className="text-blue-700 font-bold">• UPI</span>}
+                                                {item.paymentMode === 'CASH' && <span className="text-emerald-700 font-bold">• Cash</span>}
+                                                {item.paymentMode === 'PENDING' && <span className="text-amber-700 font-bold">• Udhaar</span>}
+                                              </div>
+                                            </div>
+
+                                            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#DCE9E3]">
+                                              <span className="text-[10px] font-bold text-slate-400 sm:hidden">Bill</span>
+                                              {item.amount !== undefined && item.amount > 0 ? (
+                                                <span className="font-token font-black text-sm text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                                                  ₹{Number(item.amount).toLocaleString('en-IN')}
+                                                </span>
+                                              ) : (
+                                                <span className="text-xs font-bold text-slate-400">₹0</span>
+                                              )}
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
                                     </div>
                                     {totalPages > 1 && (
                                       <div className="pt-4 mt-3 border-t border-[#DCE9E3] flex items-center justify-between gap-2 flex-wrap">
