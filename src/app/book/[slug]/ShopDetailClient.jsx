@@ -963,6 +963,7 @@ export default function ShopDetailClient() {
             if (qData) {
               data.waitingCount = qData.waitingCount !== undefined ? qData.waitingCount : 0;
               data.estimatedWaitMin = qData.estimatedWaitMin !== undefined ? qData.estimatedWaitMin : 0;
+              data.totalTokensIssued = qData.totalTokensIssued !== undefined ? qData.totalTokensIssued : 0;
               data.sessionStatus = qData.sessionStatus || null;
               data.acceptingTokens = qData.acceptingTokens !== undefined ? qData.acceptingTokens : true;
             } else {
@@ -2717,6 +2718,30 @@ export default function ShopDetailClient() {
                   </div>
                 </div>
               )}
+
+              {/* Remaining Daily Tokens Badge for Customer */}
+              {(() => {
+                const cap = Number(shop?.tokenCap) || 50;
+                const issued = Number(shop?.totalTokensIssued) || 0;
+                const left = Math.max(0, cap - issued);
+                return (
+                  <div className={`px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-2 text-xs font-bold ${
+                    left === 0
+                      ? 'bg-rose-50 border-rose-200 text-rose-800'
+                      : left <= 10
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : 'bg-[#F3F1E9]/70 border-[#DCE9E3] text-[#283B3D]'
+                  }`}>
+                    <span className="flex items-center gap-1.5">
+                      <Ticket className="w-3.5 h-3.5 text-[#176B65]" />
+                      <span>Tokens Left Today</span>
+                    </span>
+                    <span className="font-black">
+                      {left === 0 ? 'Full (0 left)' : `${left} / ${cap} left`}
+                    </span>
+                  </div>
+                );
+              })()}
 
               <form onSubmit={handleInitiateBooking} className="space-y-6">
 
