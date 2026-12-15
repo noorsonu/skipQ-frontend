@@ -6880,11 +6880,12 @@ export default function MerchantDashboardPage() {
                               })}
                               {(() => {
                                 const qUid = getTokenUid(item);
-                                const addDraft = queueCustomAdd[qUid] || { name: '', price: '' };
-                                const handleAddToWaitingItem = () => {
-                                  const svcName = (addDraft.name || '').trim();
+                                const addDraft = queueCustomAdd[qUid] || { name: '', price: '', duration: '' };
+                                const addServiceToWaiting = (rawName, rawPrice = 0, rawDuration = 15) => {
+                                  const svcName = String(rawName || '').trim();
                                   if (!svcName) return;
-                                  const priceNum = Math.max(0, Number(addDraft.price) || 0);
+                                  const priceNum = Math.max(0, Number(rawPrice) || 0);
+                                  const durNum = Math.max(1, Number(rawDuration) || 15);
                                   const label = priceNum > 0 ? `${svcName} (₹${priceNum})` : svcName;
                                   const existingItems = parsed.items.filter(it => it && it.toLowerCase() !== 'general service');
                                   const nextItems = [...existingItems, label];
@@ -6895,10 +6896,11 @@ export default function MerchantDashboardPage() {
                                   const nextServiceStr = nextTotal > 0
                                     ? `${nextItems.join(', ')} • Total: ₹${nextTotal}`
                                     : nextItems.join(', ');
+                                  const nextDur = (Number(item.serviceDurationMin) || 15) + durNum;
 
                                   setWaitingQueue(prev => prev.map(w =>
                                     isTokenMatch(w, item)
-                                      ? { ...w, service: nextServiceStr, customerPurpose: nextServiceStr, selectedServices: nextServiceStr }
+                                      ? { ...w, service: nextServiceStr, customerPurpose: nextServiceStr, selectedServices: nextServiceStr, serviceDurationMin: nextDur }
                                       : w
                                   ));
                                   try {
@@ -6907,44 +6909,78 @@ export default function MerchantDashboardPage() {
                                     if (Array.isArray(localArr)) {
                                       const updatedLocal = localArr.map(lt =>
                                         isTokenMatch(lt, item)
-                                          ? { ...lt, service: nextServiceStr, customerPurpose: nextServiceStr, selectedServices: nextServiceStr }
+                                          ? { ...lt, service: nextServiceStr, customerPurpose: nextServiceStr, selectedServices: nextServiceStr, serviceDurationMin: nextDur }
                                           : lt
                                       );
                                       localStorage.setItem('ak_customer_tokens', JSON.stringify(updatedLocal));
                                       window.dispatchEvent(new Event('storage'));
                                     }
                                   } catch (e) { }
-                                  setQueueCustomAdd(prev => ({ ...prev, [qUid]: { name: '', price: '' } }));
                                 };
 
+                                const quickOptions = (shopServicesList || []).filter(s => s && s.active !== false && s.name);
+
                                 return (
-                                  <div className="pt-1.5 border-t border-[#DCE9E3]/70 flex items-center gap-1.5">
-                                    <input
-                                      type="text"
-                                      placeholder="Custom service..."
-                                      value={addDraft.name}
-                                      onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, name: e.target.value } }))}
-                                      className="flex-1 min-w-0 bg-white border border-[#DCE9E3] rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                                    />
-                                    <div className="relative w-16 shrink-0">
-                                      <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">₹</span>
+                                  <div className="pt-2 border-t border-[#DCE9E3]/70 space-y-2">
+                                    {quickOptions.length > 0 && (
+                                      <div className="space-y-1">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                                          + Add More Services:
+                                        </span>
+                                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                                          {quickOptions.map((sv, idx) => (
+                                            <button
+                                              key={sv.id || idx}
+                                              type="button"
+                                              onClick={() => addServiceToWaiting(sv.name, sv.price, sv.duration || sv.durationMin || 15)}
+                                              className="px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-[#DCE9E3] text-[10px] font-bold text-[#176B65] cursor-pointer transition-colors"
+                                            >
+                                              + {sv.name}{Number(sv.price) > 0 ? ` (₹${sv.price})` : ''} • {sv.duration || sv.durationMin || 15}m
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+
+                                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+                                      <input
+                                        type="text"
+                                        placeholder="Custom service..."
+                                        value={addDraft.name}
+                                        onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, name: e.target.value } }))}
+                                        className="flex-1 min-w-[110px] bg-white border border-[#DCE9E3] rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                      />
+                                      <div className="relative w-16 shrink-0">
+                                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">₹</span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          placeholder="0"
+                                          value={addDraft.price}
+                                          onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, price: e.target.value } }))}
+                                          className="w-full bg-white border border-[#DCE9E3] rounded-lg pl-5 pr-1.5 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
                                       <input
                                         type="number"
-                                        min={0}
-                                        placeholder="0"
-                                        value={addDraft.price}
-                                        onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, price: e.target.value } }))}
-                                        className="w-full bg-white border border-[#DCE9E3] rounded-lg pl-5 pr-1.5 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                                        min={1}
+                                        placeholder="Min"
+                                        value={addDraft.duration || ''}
+                                        onChange={(e) => setQueueCustomAdd(prev => ({ ...prev, [qUid]: { ...addDraft, duration: e.target.value } }))}
+                                        className="w-14 shrink-0 bg-white border border-[#DCE9E3] rounded-lg px-2 py-1.5 text-[11px] font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
                                       />
+                                      <button
+                                        type="button"
+                                        disabled={!addDraft.name.trim()}
+                                        onClick={() => {
+                                          addServiceToWaiting(addDraft.name, addDraft.price, addDraft.duration || 15);
+                                          setQueueCustomAdd(prev => ({ ...prev, [qUid]: { name: '', price: '', duration: '' } }));
+                                        }}
+                                        className="px-2.5 py-1.5 rounded-lg bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-[11px] font-black cursor-pointer shrink-0"
+                                      >
+                                        + Add
+                                      </button>
                                     </div>
-                                    <button
-                                      type="button"
-                                      disabled={!addDraft.name.trim()}
-                                      onClick={handleAddToWaitingItem}
-                                      className="px-2.5 py-1.5 rounded-lg bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-[11px] font-black cursor-pointer shrink-0"
-                                    >
-                                      + Add
-                                    </button>
                                   </div>
                                 );
                               })()}
