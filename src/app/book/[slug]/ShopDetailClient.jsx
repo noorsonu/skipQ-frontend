@@ -1395,15 +1395,25 @@ export default function ShopDetailClient() {
       });
 
       if (typeof window !== 'undefined') {
-        const existingStr = localStorage.getItem('ak_customer_tokens');
-        const existing = existingStr ? JSON.parse(existingStr) : [];
-        const savedIds = new Set(tokensToSave.map(t => String(t.id)));
-        const updated = [...tokensToSave, ...existing.filter(t => !savedIds.has(String(t.id)))];
-        localStorage.setItem('ak_customer_tokens', JSON.stringify(updated));
-        const cleanPhone = phone ? phone.replace(/\D/g, '').slice(-10) : '';
-        if (cleanPhone) {
-          localStorage.setItem('ak_phone', cleanPhone);
+        try {
+          const existingStr = localStorage.getItem('ak_customer_tokens');
+          const existing = existingStr ? JSON.parse(existingStr) : [];
+          const savedIds = new Set(tokensToSave.map(t => String(t.id)));
+          const updated = [...tokensToSave, ...(Array.isArray(existing) ? existing : []).filter(t => !savedIds.has(String(t.id)))].slice(0, 40);
           try {
+            localStorage.setItem('ak_customer_tokens', JSON.stringify(updated));
+          } catch (quotaErr) {
+            // Trim older entries / heavy nested allTokens if browser storage quota is full
+            const slim = updated.slice(0, 15).map((item, idx) =>
+              idx < tokensToSave.length ? item : { ...item, allTokens: undefined }
+            );
+            try { localStorage.setItem('ak_customer_tokens', JSON.stringify(slim)); } catch (e2) { }
+          }
+        } catch (storageErr) { }
+        try {
+          const cleanPhone = phone ? phone.replace(/\D/g, '').slice(-10) : '';
+          if (cleanPhone) {
+            localStorage.setItem('ak_phone', cleanPhone);
             const savedProfiles = JSON.parse(localStorage.getItem('ak_customer_profiles') || '{}');
             const lockedName = savedProfiles[cleanPhone]?.name || (mainName && mainName !== 'Customer' ? mainName : '');
             const lockedAge = savedProfiles[cleanPhone]?.age || customerAge;
@@ -1417,8 +1427,8 @@ export default function ShopDetailClient() {
               savedProfiles[cleanPhone] = { name: lockedName, age: lockedAge };
               localStorage.setItem('ak_customer_profiles', JSON.stringify(savedProfiles));
             }
-          } catch (e) { }
-        }
+          }
+        } catch (e) { }
         window.dispatchEvent(new Event('storage'));
       }
 
@@ -1427,13 +1437,33 @@ export default function ShopDetailClient() {
         allTokens: allGroupTokensSummary
       });
     } catch (err) {
-      const msg = err.message || 'Error occurred while generating token';
-      if (/maximum active tokens|limit\s*\(3\)/i.test(msg)) {
+      const msg = err?.message || 'Error occurred while generating token';
+      const slotsMatch = msg.match(/Available slots:\s*(\d+)/i);
+      if (slotsMatch) {
+        const avail = Number(slotsMatch[1]) || 0;
+        setErrorMsg(
+          avail <= 0
+            ? 'No tokens left today for this shop.'
+            : `Only ${avail} ${avail === 1 ? 'token is' : 'tokens are'} left today. Please reduce the number of people to ${avail} or fewer.`
+        );
+      } else if (/maximum active tokens|limit\s*\(3\)/i.test(msg)) {
         setTokenLimitReached(true);
         setMyActiveTokenCount(3);
         setErrorMsg('');
       } else {
         setErrorMsg(msg);
+      }
+      if (shop?.id && String(shop.id).includes('-')) {
+        shopApi.getQueueStatus(shop.id).then((qRes) => {
+          const qData = qRes?.data?.data;
+          if (qData) {
+            setShop((prev) => prev ? {
+              ...prev,
+              totalTokensIssued: qData.totalTokensIssued ?? prev.totalTokensIssued,
+              waitingCount: qData.waitingCount ?? prev.waitingCount
+            } : prev);
+          }
+        }).catch(() => { });
       }
     } finally {
       setBooking(false);
