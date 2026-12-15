@@ -112,6 +112,7 @@ function ShopsDirectoryContent() {
   const [activeCoords, setActiveCoords] = useState(null);
   const [radiusKm, setRadiusKm] = useState(10); // Default 10 km
   const [locationLabel, setLocationLabel] = useState('All Locations');
+  const [gpsAccuracy, setGpsAccuracy] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [addressPanelOpen, setAddressPanelOpen] = useState(false);
@@ -548,14 +549,21 @@ function ShopsDirectoryContent() {
     setLocationError('');
     try {
       const coords = await getCurrentGpsPosition();
-      setActiveCoords(coords);
+      setActiveCoords({ lat: coords.lat, lng: coords.lng });
+      setGpsAccuracy(coords.accuracy ?? null);
       setLocationMode('GPS');
       setRadiusKm(10);
       setAddressPanelOpen(false);
       setLocationLabel('Near You (GPS)');
       try {
         const rev = await reverseGeocode(coords.lat, coords.lng);
-        const shortLoc = [rev.locality, rev.city].filter(Boolean).join(', ');
+        const exactParts = (rev.fullAddress || '')
+          .split(',')
+          .map(p => p.trim())
+          .filter(p => p && p.toLowerCase() !== 'india' && !/^\d{6}$/.test(p));
+        const shortLoc = exactParts.length > 0
+          ? exactParts.slice(0, 3).join(', ')
+          : [rev.locality, rev.city].filter(Boolean).join(', ');
         if (shortLoc) setLocationLabel(shortLoc);
       } catch (e) { }
     } catch (err) {
@@ -773,6 +781,15 @@ function ShopsDirectoryContent() {
                     Within {radiusKm > 0 ? `${radiusKm} km` : 'All'}
                   </span>
                 )}
+                {locationMode === 'GPS' && gpsAccuracy != null && (
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                    gpsAccuracy > 300
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  }`}>
+                    {gpsAccuracy > 300 ? `Approx Wi-Fi (±${gpsAccuracy}m)` : `±${gpsAccuracy}m`}
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm font-black text-[#283B3D] truncate">
                 {locationLabel}
@@ -802,8 +819,8 @@ function ShopsDirectoryContent() {
                 : 'bg-[#F8FAF9] hover:bg-[#DCE9E3]/40 border-[#DCE9E3] text-[#283B3D]'
                 }`}
             >
-              <Search className="w-3.5 h-3.5 text-[#176B65]" />
-              <span>Search by Address</span>
+              <MapPin className="w-3.5 h-3.5 text-[#176B65]" />
+              <span>{locationMode === 'GPS' ? 'Adjust Pin / Address' : 'Search by Address'}</span>
             </button>
 
             {locationMode !== 'ALL' && (
@@ -966,11 +983,37 @@ function ShopsDirectoryContent() {
                 {React.createElement(currentCatObj.icon, { className: "w-8 h-8" })}
               </div>
               <div className="space-y-1">
-                <h3 className="text-lg font-black text-[#283B3D]">No Shops Registered Yet</h3>
+                <h3 className="text-lg font-black text-[#283B3D]">
+                  {locationMode !== 'ALL' && radiusKm > 0
+                    ? `No Shops Found Within ${radiusKm} km`
+                    : 'No Shops Registered Yet'}
+                </h3>
                 <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                  Currently there are no registered shops in {currentCatObj.name}. New shops will appear here once registered by shopkeepers.
+                  {locationMode !== 'ALL' && radiusKm > 0
+                    ? `No ${currentCatObj.name} shops found within ${radiusKm} km of ${locationLabel}. Expand the distance or view all registered shops.`
+                    : `Currently there are no registered shops in ${currentCatObj.name}. New shops will appear here once registered by shopkeepers.`}
                 </p>
               </div>
+              {locationMode !== 'ALL' && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {radiusKm > 0 && radiusKm < 25 && (
+                    <button
+                      type="button"
+                      onClick={() => setRadiusKm(25)}
+                      className="px-4 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black cursor-pointer"
+                    >
+                      Expand to 25 km
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleResetLocation}
+                    className="px-4 py-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] text-xs font-black cursor-pointer"
+                  >
+                    Show All Shops
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
@@ -1010,9 +1053,19 @@ function ShopsDirectoryContent() {
                         <h3 className="text-base sm:text-lg font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors truncate">
                           {shop.name}
                         </h3>
-                        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 font-medium">
-                          <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
-                          <span className="truncate">{deduplicateAddress(shop.address) || 'Verified Location'}</span>
+                        <div className="flex items-start gap-1.5 text-[11px] text-slate-600 mt-1 font-medium">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          <span className="line-clamp-2 leading-snug">
+                            {deduplicateAddress(
+                              [
+                                shop.address,
+                                shop.city && !(shop.address || '').toLowerCase().includes(String(shop.city).toLowerCase()) ? shop.city : '',
+                                shop.pincode && !(shop.address || '').toLowerCase().includes(String(shop.pincode).toLowerCase()) ? shop.pincode : ''
+                              ]
+                                .filter(Boolean)
+                                .join(', ')
+                            ) || 'Verified Location'}
+                          </span>
                         </div>
                       </div>
 
