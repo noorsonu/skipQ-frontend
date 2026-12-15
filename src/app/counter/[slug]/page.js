@@ -105,6 +105,7 @@ export default function CounterStaffPage({ params }) {
   const [showSvcDropdown, setShowSvcDropdown] = useState(false);
   const [extraSvcName, setExtraSvcName] = useState('');
   const [extraSvcPrice, setExtraSvcPrice] = useState('');
+  const [extraSvcDuration, setExtraSvcDuration] = useState('');
   const [activeTab, setActiveTab] = useState('COUNTER'); // COUNTER | HISTORY
   const [historyRange, setHistoryRange] = useState('TODAY'); // TODAY | YESTERDAY | 7D | 30D
   const [historySearch, setHistorySearch] = useState('');
@@ -597,9 +598,10 @@ export default function CounterStaffPage({ params }) {
     }
   };
 
-  const handleAddExtraService = (svcName, svcPrice = 0) => {
+  const handleAddExtraService = (svcName, svcPrice = 0, svcDuration = 15) => {
     if (!currentChair || !currentChair.currentToken || !svcName?.trim()) return;
     const priceNum = Math.max(0, Number(svcPrice) || 0);
+    const durNum = Math.max(1, Number(svcDuration) || 15);
     const label = priceNum > 0 ? `${svcName.trim()} (₹${priceNum})` : svcName.trim();
     const { items } = parseServiceSummary(currentChair.currentToken.service);
     const nextItems = [...items, label];
@@ -610,17 +612,26 @@ export default function CounterStaffPage({ params }) {
     const nextServiceStr = nextTotal > 0
       ? `${nextItems.join(', ')} • Total: ₹${nextTotal}`
       : nextItems.join(', ');
+    const prevDur = Number(currentChair.currentToken.serviceDurationMin) || 15;
 
     const nextStations = stations.map((s) =>
       s.id === currentChair.id
-        ? { ...s, currentToken: { ...s.currentToken, service: nextServiceStr } }
+        ? {
+            ...s,
+            currentToken: {
+              ...s.currentToken,
+              service: nextServiceStr,
+              serviceDurationMin: prevDur + durNum
+            }
+          }
         : s
     );
     saveStations(nextStations);
     setExtraSvcName('');
     setExtraSvcPrice('');
+    setExtraSvcDuration('');
     setShowAddSvc(false);
-    setActionMsg(`Added ${label}`);
+    setActionMsg(`Added ${label} (~${durNum}m)`);
     setTimeout(() => setActionMsg(''), 1500);
   };
 
@@ -1166,10 +1177,18 @@ export default function CounterStaffPage({ params }) {
                             onChange={(e) => setExtraSvcPrice(e.target.value)}
                             className="w-20 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
                           />
+                          <input
+                            type="number"
+                            min={1}
+                            placeholder="Min"
+                            value={extraSvcDuration}
+                            onChange={(e) => setExtraSvcDuration(e.target.value)}
+                            className="w-16 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                          />
                           <button
                             type="button"
                             disabled={!extraSvcName.trim()}
-                            onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice)}
+                            onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice, extraSvcDuration)}
                             className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-white text-xs font-black cursor-pointer shrink-0"
                           >
                             Add

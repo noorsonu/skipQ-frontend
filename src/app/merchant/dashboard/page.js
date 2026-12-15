@@ -118,7 +118,53 @@ export default function MerchantDashboardPage() {
   // Service Dropdown toggle states for Queue, Stations, and Next Customer
   const [expandedQueueServices, setExpandedQueueServices] = useState({});
   const [expandedStationServices, setExpandedStationServices] = useState({});
+  const [stationExtraDrafts, setStationExtraDrafts] = useState({});
   const [expandedNextCustomerService, setExpandedNextCustomerService] = useState(false);
+
+  const handleAddCustomServiceToStation = (stationId) => {
+    const draft = stationExtraDrafts[stationId] || {};
+    const svcName = String(draft.name || '').trim();
+    if (!svcName) return;
+    const priceNum = Math.max(0, Number(draft.price) || 0);
+    const durNum = Math.max(1, Number(draft.duration) || 15);
+    const label = priceNum > 0 ? `${svcName} (₹${priceNum})` : svcName;
+
+    const nextStations = stations.map((st) => {
+      if (st.id !== stationId || !st.currentToken) return st;
+      const parsed = parseServiceDetails(st.currentToken.service || st.currentToken.customerPurpose);
+      const nextItems = [...(parsed.items || []), label];
+      const nextTotal = nextItems.reduce((sum, item) => {
+        const m = item.match(/₹\s*(\d+(?:,\d+)*)/);
+        return sum + (m ? Number(m[1].replace(/,/g, '')) || 0 : 0);
+      }, 0);
+      const nextServiceStr = nextTotal > 0
+        ? `${nextItems.join(', ')} • Total: ₹${nextTotal}`
+        : nextItems.join(', ');
+      const prevDur = Number(st.currentToken.serviceDurationMin) || 15;
+      return {
+        ...st,
+        currentToken: {
+          ...st.currentToken,
+          service: nextServiceStr,
+          customerPurpose: nextServiceStr,
+          serviceDurationMin: prevDur + durNum
+        }
+      };
+    });
+
+    setStations(nextStations);
+    try {
+      if (activeShop?.slug) {
+        localStorage.setItem(`ak_shop_stations_${activeShop.slug.toLowerCase()}`, JSON.stringify(nextStations));
+      }
+      if (activeShop?.id && String(activeShop.id).includes('-')) {
+        shopApi.updateStations(activeShop.id, nextStations).catch(() => { });
+      }
+    } catch (e) { }
+    setStationExtraDrafts((prev) => ({ ...prev, [stationId]: { name: '', price: '', duration: '' } }));
+    setAnnouncementMsg(`✅ Added ${label} (~${durNum}m)`);
+    setTimeout(() => setAnnouncementMsg(''), 2000);
+  };
 
   const toggleQueueService = (id) => {
     setExpandedQueueServices(prev => ({
@@ -7245,6 +7291,49 @@ export default function MerchantDashboardPage() {
                                             <span>{parsedStation.totalCost}</span>
                                           </div>
                                         )}
+                                        {/* Add Custom Service (Name, Price ₹, Duration min) */}
+                                        <div className="pt-2 mt-1.5 border-t border-[#176B65]/15 flex flex-wrap items-center gap-1.5">
+                                          <input
+                                            type="text"
+                                            placeholder="Custom service..."
+                                            value={(stationExtraDrafts[station.id]?.name) || ''}
+                                            onChange={(e) => setStationExtraDrafts((prev) => ({
+                                              ...prev,
+                                              [station.id]: { ...(prev[station.id] || {}), name: e.target.value }
+                                            }))}
+                                            className="flex-1 min-w-[110px] bg-white border border-[#DCE9E3] rounded-lg px-2 py-1.5 text-[11px] font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                                          />
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            placeholder="₹"
+                                            value={(stationExtraDrafts[station.id]?.price) || ''}
+                                            onChange={(e) => setStationExtraDrafts((prev) => ({
+                                              ...prev,
+                                              [station.id]: { ...(prev[station.id] || {}), price: e.target.value }
+                                            }))}
+                                            className="w-16 bg-white border border-[#DCE9E3] rounded-lg px-2 py-1.5 text-[11px] font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                                          />
+                                          <input
+                                            type="number"
+                                            min={1}
+                                            placeholder="Min"
+                                            value={(stationExtraDrafts[station.id]?.duration) || ''}
+                                            onChange={(e) => setStationExtraDrafts((prev) => ({
+                                              ...prev,
+                                              [station.id]: { ...(prev[station.id] || {}), duration: e.target.value }
+                                            }))}
+                                            className="w-14 bg-white border border-[#DCE9E3] rounded-lg px-2 py-1.5 text-[11px] font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                                          />
+                                          <button
+                                            type="button"
+                                            disabled={!String(stationExtraDrafts[station.id]?.name || '').trim()}
+                                            onClick={() => handleAddCustomServiceToStation(station.id)}
+                                            className="px-2.5 py-1.5 rounded-lg bg-[#176B65] hover:bg-[#125550] disabled:opacity-40 text-white text-[11px] font-black cursor-pointer shrink-0"
+                                          >
+                                            + Add
+                                          </button>
+                                        </div>
                                       </div>
                                     )}
                                   </div>
