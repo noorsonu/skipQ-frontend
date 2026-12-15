@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, use } from 'react';
+import Link from 'next/link';
 import {
   Store, Lock, CheckCircle2, Coffee, UserX, UserCheck,
   Volume2, Receipt, Clock, Users, LogOut, RefreshCw, AlertCircle,
-  Plus, PhoneCall, MessageCircle, SkipForward
+  Plus, PhoneCall, MessageCircle, SkipForward, ArrowLeft
 } from 'lucide-react';
 import { shopApi, queueApi } from '@/lib/api';
 
@@ -406,6 +407,22 @@ export default function CounterStaffPage({ params }) {
     return (
       <div className="min-h-screen bg-[#FDFBF7] flex items-center justify-center p-4">
         <div className="w-full max-w-sm bg-white rounded-3xl p-6 border border-[#DCE9E3] shadow-sm space-y-5">
+          <div className="flex items-center justify-between">
+            <Link
+              href="/counter"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-xs font-bold text-[#283B3D] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </Link>
+            <Link
+              href="/merchant/register?tab=login"
+              className="text-[11px] font-bold text-[#176B65] hover:underline"
+            >
+              Owner Login →
+            </Link>
+          </div>
+
           <div className="text-center space-y-1.5">
             <div className="w-12 h-12 rounded-2xl bg-[#176B65]/10 text-[#176B65] flex items-center justify-center mx-auto">
               <Store className="w-6 h-6" />
