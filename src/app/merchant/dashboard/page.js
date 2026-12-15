@@ -383,6 +383,8 @@ export default function MerchantDashboardPage() {
   const [newStationRole, setNewStationRole] = useState('');
   const [stationFeedbackMsg, setStationFeedbackMsg] = useState('');
   const [billingStationId, setBillingStationId] = useState(null);
+  const [chairSaveToast, setChairSaveToast] = useState('');
+  const [savedChairMap, setSavedChairMap] = useState({});
 
   // Industry Archetypes for Multi-Counter Stations (BRD FR-709)
   const CATEGORY_DEFAULT_STATIONS = {
@@ -6917,7 +6919,10 @@ export default function MerchantDashboardPage() {
                             <input
                               type="text"
                               value={station.staffName || ''}
-                              onChange={(e) => handleUpdateStationStaff(station.id, e.target.value)}
+                              onChange={(e) => {
+                                setSavedChairMap(prev => ({ ...prev, [station.id]: false }));
+                                handleUpdateStationStaff(station.id, e.target.value);
+                              }}
                               placeholder="Worker name..."
                               className="w-full max-w-[180px] bg-white/80 border border-[#DCE9E3] focus:border-[#176B65] rounded-lg px-2 py-1 text-[11px] font-bold text-[#283B3D] focus:outline-none"
                               title="Type worker name for this chair"
@@ -6929,6 +6934,7 @@ export default function MerchantDashboardPage() {
                                 value={station.staffPhone || ''}
                                 onChange={(e) => {
                                   const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                  setSavedChairMap(prev => ({ ...prev, [station.id]: false }));
                                   const next = stationsList.map(s => s.id === station.id ? { ...s, staffPhone: val } : s);
                                   saveStationsList(next);
                                 }}
@@ -6943,6 +6949,7 @@ export default function MerchantDashboardPage() {
                                 value={station.pin ?? String(1001 + Math.max(0, stationsList.findIndex(s => s.id === station.id)))}
                                 onChange={(e) => {
                                   const val = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                  setSavedChairMap(prev => ({ ...prev, [station.id]: false }));
                                   const next = stationsList.map(s => s.id === station.id ? { ...s, pin: val } : s);
                                   saveStationsList(next);
                                 }}
@@ -6971,17 +6978,25 @@ export default function MerchantDashboardPage() {
                                   if (activeShop?.id && String(activeShop.id).includes('-')) {
                                     try {
                                       await shopApi.updateStations(activeShop.id, next);
-                                      setAnnouncementMsg(`Saved login for ${station.name}: +91 ${cleanPhone} (PIN: ${finalPin})`);
+                                      setSavedChairMap(prev => ({ ...prev, [station.id]: true }));
+                                      setChairSaveToast(`${station.name} saved!`);
+                                      setTimeout(() => setChairSaveToast(''), 1000);
                                     } catch (err) {
                                       alert(err?.response?.data?.message || 'Could not save to server. Please try again.');
                                     }
                                   } else {
-                                    setAnnouncementMsg(`Saved login locally for ${station.name}: +91 ${cleanPhone} (PIN: ${finalPin})`);
+                                    setSavedChairMap(prev => ({ ...prev, [station.id]: true }));
+                                    setChairSaveToast(`${station.name} saved!`);
+                                    setTimeout(() => setChairSaveToast(''), 1000);
                                   }
                                 }}
-                                className="px-2 py-1 rounded-lg bg-[#176B65] hover:bg-[#125550] text-white text-[10px] font-black cursor-pointer"
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                                  savedChairMap[station.id]
+                                    ? 'bg-slate-100 text-slate-500 border border-slate-200'
+                                    : 'bg-[#176B65]/85 hover:bg-[#176B65] text-white'
+                                }`}
                               >
-                                Save
+                                {savedChairMap[station.id] ? 'Saved ✓' : 'Save'}
                               </button>
                             </div>
                           </div>
@@ -9381,6 +9396,14 @@ export default function MerchantDashboardPage() {
                           })()}
 
                           {/* ========================================================= */}
+                          {/* Floating 1-second Save Toast */}
+                          {chairSaveToast && (
+                            <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-[#176B65] text-white text-xs font-black shadow-lg flex items-center gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                              <span>{chairSaveToast}</span>
+                            </div>
+                          )}
+
                           {/* ========================================================= */}
                           {/* FULL-PAGE ISSUE WALK-IN PASS                              */}
                           {/* ========================================================= */}
