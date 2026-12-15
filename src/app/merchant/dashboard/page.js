@@ -1531,8 +1531,16 @@ export default function MerchantDashboardPage() {
         try {
           const parsed = JSON.parse(savedShopStr);
           setActiveShop(parsed);
-          localStorage.setItem('ak_logged_in', 'true');
-          localStorage.setItem('ak_role', 'MERCHANT');
+          try {
+            localStorage.setItem('ak_logged_in', 'true');
+            localStorage.setItem('ak_role', 'MERCHANT');
+          } catch (storageErr) {
+            try {
+              localStorage.removeItem('ak_customer_tokens');
+              localStorage.setItem('ak_logged_in', 'true');
+              localStorage.setItem('ak_role', 'MERCHANT');
+            } catch (e2) { }
+          }
           setShopStatus(parsed.status || 'OPEN');
           setIsAuthorized(true);
 
@@ -1668,27 +1676,47 @@ export default function MerchantDashboardPage() {
           setIsAuthorized(false);
         }
       } else {
-        // Fallback: If ak_active_merchant_shop was cleared but merchant phone exists, restore from cloud DB
+        // Fallback: If ak_active_merchant_shop was missing, restore from cloud DB via JWT (getMyShops) first, then phone
+        const token = localStorage.getItem('ak_token');
         const phone = (localStorage.getItem('ak_phone') || '').replace(/\D/g, '').slice(-10);
-        if (phone) {
-          shopApi.getShopsByPhone(phone).then(res => {
-            if (res?.data?.data && res.data.data.length > 0) {
-              const shop = res.data.data[0];
-              localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shop));
+        (async () => {
+          let restoredShop = null;
+          if (token) {
+            try {
+              const myRes = await shopApi.getMyShops();
+              if (Array.isArray(myRes?.data?.data) && myRes.data.data.length > 0) {
+                restoredShop = myRes.data.data[0];
+              }
+            } catch (e) { }
+          }
+          if (!restoredShop && phone) {
+            try {
+              const phRes = await shopApi.getShopsByPhone(phone);
+              if (Array.isArray(phRes?.data?.data) && phRes.data.data.length > 0) {
+                restoredShop = phRes.data.data[0];
+              }
+            } catch (e) { }
+          }
+          if (restoredShop) {
+            try {
+              localStorage.setItem('ak_active_merchant_shop', JSON.stringify(restoredShop));
               localStorage.setItem('ak_role', 'MERCHANT');
-              setActiveShop(shop);
-              setShopStatus(shop.status || 'OPEN');
-              setIsAuthorized(true);
-              syncCustomerQueueForShop(shop);
-              return;
+              localStorage.setItem('ak_logged_in', 'true');
+            } catch (storageErr) {
+              try {
+                localStorage.removeItem('ak_customer_tokens');
+                localStorage.setItem('ak_active_merchant_shop', JSON.stringify(restoredShop));
+                localStorage.setItem('ak_role', 'MERCHANT');
+              } catch (e2) { }
             }
+            setActiveShop(restoredShop);
+            setShopStatus(restoredShop.status || 'OPEN');
+            setIsAuthorized(true);
+            syncCustomerQueueForShop(restoredShop);
+          } else {
             setIsAuthorized(false);
-          }).catch(() => {
-            setIsAuthorized(false);
-          });
-        } else {
-          setIsAuthorized(false);
-        }
+          }
+        })();
       }
     }
 
