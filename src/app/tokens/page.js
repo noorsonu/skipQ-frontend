@@ -1748,7 +1748,11 @@ export default function MyTokensPage() {
                             </button>
                             <span className="text-slate-300">|</span>
                             <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(((token.address || '') + ' ' + (token.shopName || '')).trim())}`}
+                              href={
+                                Number.isFinite(Number(token.lat)) && Number.isFinite(Number(token.lng)) && (Number(token.lat) !== 0 || Number(token.lng) !== 0)
+                                  ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${Number(token.lat)},${Number(token.lng)}`)}`
+                                  : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(((token.address || '') + ' ' + (token.shopName || '')).trim())}`
+                              }
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-[11px] font-bold text-[#176B65] hover:text-[#125550] hover:underline cursor-pointer"

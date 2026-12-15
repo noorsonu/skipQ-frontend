@@ -405,7 +405,11 @@ export default function ShopQuickViewModal({ shop, isOpen, onClose, onBack }) {
                 </div>
 
                 <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((shop.address || '') + ' ' + (shop.name || ''))}`}
+                  href={
+                    Number.isFinite(Number(shop.lat)) && Number.isFinite(Number(shop.lng)) && (Number(shop.lat) !== 0 || Number(shop.lng) !== 0)
+                      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${Number(shop.lat)},${Number(shop.lng)}`)}`
+                      : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((shop.address || '') + ' ' + (shop.name || ''))}`
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-2.5 rounded-xl bg-[#DCE9E3]/50 hover:bg-[#DCE9E3] border border-[#176B65]/30 text-[#176B65] transition-all cursor-pointer font-bold"

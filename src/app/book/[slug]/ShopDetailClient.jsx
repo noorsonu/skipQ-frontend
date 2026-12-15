@@ -16,7 +16,7 @@ import { shareTokenPass } from '@/lib/shareToken';
 import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { signInWithGoogle, consumeGoogleRedirectResult } from '@/lib/googleAuth';
 import { enforceCleanSlate } from '@/lib/storageSync';
-import { deduplicateAddress, isShopWeeklyOffToday } from '@/lib/location';
+import { deduplicateAddress, isShopWeeklyOffToday, getGoogleMapsDirectionsUrl } from '@/lib/location';
 
 const resolveShopImage = (shop) => {
   if (shop?.imageUrl) return shop.imageUrl;
@@ -1293,6 +1293,8 @@ export default function ShopDetailClient() {
             shopName: shop.name,
             shopSlug: shop.slug,
             address: shop.address,
+            lat: shop.lat,
+            lng: shop.lng,
             imageUrl: shop.imageUrl,
             groupSize: effectiveGroupSize,
             customerPurpose: customerPurpose || selectedNames.join(', ') || 'General Service',
@@ -1397,6 +1399,8 @@ export default function ShopDetailClient() {
             shopName: shop.name,
             shopSlug: shop.slug,
             address: shop.address,
+            lat: shop.lat,
+            lng: shop.lng,
             imageUrl: shop.imageUrl,
             joinedAt: new Date().toISOString(),
             isCompanion: true,
@@ -1860,7 +1864,12 @@ export default function ShopDetailClient() {
               <span>Share</span>
             </button>
             <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((bookedToken.address || shop.address || '') + ' ' + (bookedToken.shopName || shop.name || ''))}`}
+              href={getGoogleMapsDirectionsUrl({
+                lat: bookedToken.lat ?? shop?.lat,
+                lng: bookedToken.lng ?? shop?.lng,
+                address: bookedToken.address || shop?.address,
+                name: bookedToken.shopName || shop?.name
+              })}
               target="_blank"
               rel="noopener noreferrer"
               className="py-3.5 px-5 rounded-2xl bg-white border border-[#DCE9E3] text-[#176B65] font-bold text-sm hover:bg-[#DCE9E3]/40 transition-all flex items-center justify-center gap-2 text-center cursor-pointer shadow-xs"
@@ -2229,7 +2238,12 @@ export default function ShopDetailClient() {
                 {/* Google Maps Directions Link */}
                 <div className="pt-2">
                   <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((shop.address || '') + ' ' + (shop.name || ''))}`}
+                    href={getGoogleMapsDirectionsUrl({
+                      lat: shop?.lat,
+                      lng: shop?.lng,
+                      address: shop?.address,
+                      name: shop?.name
+                    })}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#DCE9E3]/70 hover:bg-[#DCE9E3] text-[#176B65] text-xs font-bold transition-all border border-[#176B65]/20 cursor-pointer shadow-2xs"

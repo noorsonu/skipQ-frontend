@@ -167,6 +167,16 @@ export function getCurrentGpsPosition() {
   });
 }
 
+export function getGoogleMapsDirectionsUrl({ lat, lng, address, name } = {}) {
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (Number.isFinite(numLat) && Number.isFinite(numLng) && (numLat !== 0 || numLng !== 0)) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${numLat},${numLng}`)}`;
+  }
+  const dest = [address, name].filter(Boolean).join(' ').trim();
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
+
 export function deduplicateAddress(rawAddress) {
   if (!rawAddress || typeof rawAddress !== 'string') return '';
   const parts = rawAddress
