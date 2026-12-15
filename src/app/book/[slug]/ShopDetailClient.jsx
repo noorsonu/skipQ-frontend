@@ -804,7 +804,7 @@ export default function ShopDetailClient() {
         const list = Array.isArray(res?.data?.data) ? res.data.data : [];
         if (!cancelled) {
           setMyActiveTokenCount(list.length);
-          setTokenLimitReached(list.length >= 3);
+          setTokenLimitReached(false);
         }
       } catch (e) { }
     };
