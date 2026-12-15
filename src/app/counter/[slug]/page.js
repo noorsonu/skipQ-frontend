@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, useEffect, useRef, use } from 'react';
 import Link from 'next/link';
 import {
   Store, Lock, CheckCircle2, Coffee, UserX, UserCheck,
@@ -64,6 +64,8 @@ export default function CounterStaffPage({ params }) {
   const [showSvcDropdown, setShowSvcDropdown] = useState(false);
   const [extraSvcName, setExtraSvcName] = useState('');
   const [extraSvcPrice, setExtraSvcPrice] = useState('');
+  const lastLocalMutationRef = useRef(0);
+  const recentlyClearedIdsRef = useRef(new Set());
 
   const stationsKey = `ak_shop_stations_${slug}`;
   const billingKey = `ak_ready_for_billing_${slug}`;
@@ -100,7 +102,11 @@ export default function CounterStaffPage({ params }) {
         const res = await queueApi.getShopTokens(currentShop.id);
         const list = res?.data?.data || [];
         list
-          .filter((t) => String(t.status || '').toUpperCase() === 'WAITING')
+          .filter((t) => {
+            const st = String(t.status || '').toUpperCase();
+            const key = String(t.id || t.tokenNumber);
+            return st === 'WAITING' && !recentlyClearedIdsRef.current.has(key);
+          })
           .forEach((t) => {
             const key = String(t.id || t.tokenNumber);
             if (!seen.has(key)) {
@@ -123,7 +129,8 @@ export default function CounterStaffPage({ params }) {
             .filter((t) => {
               const tSlug = String(t.shopSlug || t.slug || '').toLowerCase();
               const matchesShop = tSlug === slug || (currentShop?.id && String(t.shopId) === String(currentShop.id));
-              return matchesShop && String(t.status || '').toUpperCase() === 'WAITING';
+              const key = String(t.id || t.tokenNumber);
+              return matchesShop && String(t.status || '').toUpperCase() === 'WAITING' && !recentlyClearedIdsRef.current.has(key);
             })
             .forEach((t) => {
               const key = String(t.id || t.tokenNumber);
@@ -211,19 +218,30 @@ export default function CounterStaffPage({ params }) {
     }, 1000);
 
     const poll = setInterval(async () => {
-      loadLocalShopAndStations();
-      if (slug) {
-        try {
-          const res = await shopApi.getShopBySlug(slug);
-          const sData = res?.data?.data;
-          if (sData?.stationsJson) {
-            const cloudStations = JSON.parse(sData.stationsJson);
-            if (Array.isArray(cloudStations) && cloudStations.length > 0) {
-              setStations(cloudStations);
-              localStorage.setItem(stationsKey, JSON.stringify(cloudStations));
+      const recentlyMutated = Date.now() - lastLocalMutationRef.current < 6000;
+      if (!recentlyMutated) {
+        loadLocalShopAndStations();
+        if (slug) {
+          try {
+            const res = await shopApi.getShopBySlug(slug);
+            const sData = res?.data?.data;
+            if (sData?.stationsJson && Date.now() - lastLocalMutationRef.current >= 6000) {
+              const cloudStations = JSON.parse(sData.stationsJson);
+              if (Array.isArray(cloudStations) && cloudStations.length > 0) {
+                setStations((prev) =>
+                  cloudStations.map((cs) => {
+                    const localMatch = prev.find((p) => p.id === cs.id);
+                    if (localMatch?.currentToken && cs.currentToken && String(localMatch.currentToken.id || localMatch.currentToken.tokenNumber) === String(cs.currentToken.id || cs.currentToken.tokenNumber)) {
+                      return { ...cs, timerSeconds: localMatch.timerSeconds ?? cs.timerSeconds };
+                    }
+                    return cs;
+                  })
+                );
+                localStorage.setItem(stationsKey, JSON.stringify(cloudStations));
+              }
             }
-          }
-        } catch (e) { }
+          } catch (e) { }
+        }
       }
       loadWaitingForShop(shop);
     }, 3000);
@@ -235,7 +253,8 @@ export default function CounterStaffPage({ params }) {
     };
   }, [shop, slug]);
 
-  const saveStations = (nextStations) => {
+  const saveStations = async (nextStations) => {
+    lastLocalMutationRef.current = Date.now();
     setStations(nextStations);
     if (typeof window !== 'undefined') {
       try {
@@ -244,7 +263,10 @@ export default function CounterStaffPage({ params }) {
       } catch (e) { }
     }
     if (shop?.id && String(shop.id).includes('-')) {
-      shopApi.updateStations(shop.id, nextStations).catch(() => { });
+      try {
+        await shopApi.updateStations(shop.id, nextStations);
+      } catch (e) { }
+      lastLocalMutationRef.current = Date.now();
     }
   };
 
@@ -336,14 +358,40 @@ export default function CounterStaffPage({ params }) {
   const handleSendToBilling = async () => {
     if (!currentChair || !currentChair.currentToken) return;
     const tok = currentChair.currentToken;
+    lastLocalMutationRef.current = Date.now();
+    if (tok.id) recentlyClearedIdsRef.current.add(String(tok.id));
+    if (tok.tokenNumber) recentlyClearedIdsRef.current.add(String(tok.tokenNumber));
 
-    if (shop?.id && String(shop.id).includes('-') && tok.id && String(tok.id).includes('-')) {
-      try {
-        await queueApi.completeToken(shop.id, tok.id);
-      } catch (e) { }
-    }
+    const nextStations = stations.map((s) =>
+      s.id === currentChair.id
+        ? {
+            ...s,
+            currentToken: null,
+            timerSeconds: 0,
+            totalServedToday: (Number(s.totalServedToday) || 0) + 1
+          }
+        : s
+    );
+    setShowAddSvc(false);
+    setShowSvcDropdown(false);
+    setActionMsg(`Sent Token ${formatTokenNum(tok.tokenNumber)} to Cashier Billing`);
+    setTimeout(() => setActionMsg(''), 2500);
 
     if (typeof window !== 'undefined') {
+      try {
+        const localStr = localStorage.getItem('ak_customer_tokens');
+        const localList = localStr ? JSON.parse(localStr) : [];
+        if (Array.isArray(localList)) {
+          const updated = localList.map((t) =>
+            (String(t.id) === String(tok.id) || String(t.tokenNumber) === String(tok.tokenNumber)) &&
+            (String(t.shopSlug || t.slug || '').toLowerCase() === slug || String(t.shopId) === String(shop?.id))
+              ? { ...t, status: 'COMPLETED' }
+              : t
+          );
+          localStorage.setItem('ak_customer_tokens', JSON.stringify(updated));
+        }
+      } catch (e) { }
+
       try {
         const bStr = localStorage.getItem(billingKey);
         const bList = bStr ? JSON.parse(bStr) : [];
@@ -363,37 +411,51 @@ export default function CounterStaffPage({ params }) {
       } catch (e) { }
     }
 
-    const nextStations = stations.map((s) =>
-      s.id === currentChair.id
-        ? {
-            ...s,
-            currentToken: null,
-            timerSeconds: 0,
-            totalServedToday: (Number(s.totalServedToday) || 0) + 1
-          }
-        : s
-    );
-    saveStations(nextStations);
-    setShowAddSvc(false);
-    setActionMsg(`Sent Token ${formatTokenNum(tok.tokenNumber)} to Cashier Billing`);
-    setTimeout(() => setActionMsg(''), 2500);
+    await saveStations(nextStations);
+    if (shop?.id && String(shop.id).includes('-') && tok.id && String(tok.id).includes('-')) {
+      try {
+        await queueApi.completeToken(shop.id, tok.id);
+      } catch (e) { }
+    }
   };
 
   const handleSkipCurrentCustomer = async () => {
     if (!currentChair || !currentChair.currentToken) return;
     const tok = currentChair.currentToken;
+    lastLocalMutationRef.current = Date.now();
+    if (tok.id) recentlyClearedIdsRef.current.add(String(tok.id));
+    if (tok.tokenNumber) recentlyClearedIdsRef.current.add(String(tok.tokenNumber));
+
+    const nextStations = stations.map((s) =>
+      s.id === currentChair.id ? { ...s, currentToken: null, timerSeconds: 0 } : s
+    );
+    setShowAddSvc(false);
+    setShowSvcDropdown(false);
+    setActionMsg(`Skipped Token ${formatTokenNum(tok.tokenNumber)} (No-Show)`);
+    setTimeout(() => setActionMsg(''), 2500);
+
+    if (typeof window !== 'undefined') {
+      try {
+        const localStr = localStorage.getItem('ak_customer_tokens');
+        const localList = localStr ? JSON.parse(localStr) : [];
+        if (Array.isArray(localList)) {
+          const updated = localList.map((t) =>
+            (String(t.id) === String(tok.id) || String(t.tokenNumber) === String(tok.tokenNumber)) &&
+            (String(t.shopSlug || t.slug || '').toLowerCase() === slug || String(t.shopId) === String(shop?.id))
+              ? { ...t, status: 'NO_SHOW' }
+              : t
+          );
+          localStorage.setItem('ak_customer_tokens', JSON.stringify(updated));
+        }
+      } catch (e) { }
+    }
+
+    await saveStations(nextStations);
     if (shop?.id && String(shop.id).includes('-') && tok.id && String(tok.id).includes('-')) {
       try {
         await queueApi.markNoShow(shop.id, tok.id);
       } catch (e) { }
     }
-    const nextStations = stations.map((s) =>
-      s.id === currentChair.id ? { ...s, currentToken: null, timerSeconds: 0 } : s
-    );
-    saveStations(nextStations);
-    setShowAddSvc(false);
-    setActionMsg(`Skipped Token ${formatTokenNum(tok.tokenNumber)} (No-Show)`);
-    setTimeout(() => setActionMsg(''), 2500);
   };
 
   const handleAddExtraService = (svcName, svcPrice = 0) => {
@@ -527,7 +589,7 @@ export default function CounterStaffPage({ params }) {
     <div className="min-h-screen bg-[#FDFBF7] text-[#283B3D] pb-10">
       {/* Minimal Staff Header */}
       <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-sm font-black text-[#283B3D] truncate">
               {currentChair.name}{currentChair.staffName ? ` • ${currentChair.staffName}` : ''}
@@ -571,15 +633,18 @@ export default function CounterStaffPage({ params }) {
         </div>
       </div>
 
-      <div className="max-w-lg mx-auto px-4 pt-4 space-y-4">
+      <div className="max-w-4xl mx-auto px-4 pt-4 md:pt-6">
         {actionMsg && (
           <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[90] max-w-sm w-[calc(100%-2rem)] px-4 py-2.5 rounded-full bg-[#176B65] text-white text-xs font-black text-center shadow-xl border border-white/15 pointer-events-none">
             {actionMsg}
           </div>
         )}
 
-        {/* Attendance & Break Toggle Bar */}
-        <div className="bg-white rounded-2xl p-2 border border-[#DCE9E3] grid grid-cols-3 gap-1.5 shadow-2xs">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-start">
+          {/* Left / Main Column */}
+          <div className="md:col-span-7 space-y-4">
+            {/* Attendance & Break Toggle Bar */}
+            <div className="bg-white rounded-2xl p-1.5 border border-[#DCE9E3] grid grid-cols-3 gap-1.5 shadow-2xs">
           <button
             type="button"
             onClick={() => handleSetAttendance('PRESENT')}
@@ -618,19 +683,7 @@ export default function CounterStaffPage({ params }) {
           </button>
         </div>
 
-        {/* Today's Chair Stats */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="bg-white rounded-2xl p-3 border border-[#DCE9E3] flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500">Served Today</span>
-            <span className="text-base font-black text-[#176B65]">{currentChair.totalServedToday || 0}</span>
-          </div>
-          <div className="bg-white rounded-2xl p-3 border border-[#DCE9E3] flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500">Waiting</span>
-            <span className="text-base font-black text-[#283B3D]">{waitingQueue.length}</span>
-          </div>
-        </div>
-
-        {/* Main Counter Action Area */}
+            {/* Main Counter Action Area */}
         {attendanceStatus === 'BREAK' ? (
           <div className="bg-amber-50 rounded-3xl p-6 border border-amber-200 text-center space-y-3">
             <Coffee className="w-10 h-10 text-amber-600 mx-auto" />
@@ -754,13 +807,13 @@ export default function CounterStaffPage({ params }) {
                       )}
 
                       {showAddSvc && (
-                        <div className="pt-2 border-t border-white/10 flex items-center gap-1.5">
+                        <div className="pt-2 border-t border-white/10 flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                           <input
                             type="text"
                             placeholder="Custom service..."
                             value={extraSvcName}
                             onChange={(e) => setExtraSvcName(e.target.value)}
-                            className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                            className="flex-1 min-w-[140px] bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
                           />
                           <input
                             type="number"
@@ -843,51 +896,67 @@ export default function CounterStaffPage({ params }) {
           </div>
         )}
 
-        {/* Upcoming Queue Preview (Read-Only) */}
-        <div className="bg-white rounded-3xl p-4 border border-[#DCE9E3] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-black text-[#283B3D] uppercase tracking-wider">Up Next</h3>
-            <span className="text-[11px] font-bold text-[#176B65]">{waitingQueue.length} waiting</span>
           </div>
-          {waitingQueue.length === 0 ? (
-            <p className="text-xs text-slate-400 font-medium py-2 text-center">No customers in waiting line.</p>
-          ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
-              {waitingQueue.map((t, idx) => (
-                <div
-                  key={t.id || idx}
-                  className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] flex items-center justify-between gap-2"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="px-2 py-0.5 rounded-lg bg-[#176B65]/10 text-[#176B65] text-xs font-black shrink-0">
-                      {formatTokenNum(t.tokenNumber)}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#283B3D] truncate">{t.customerName || 'Walk-in Guest'}</p>
-                      <p className="text-[10px] text-slate-500 truncate">{t.customerPurpose || t.service || 'General Service'}</p>
-                    </div>
-                  </div>
-                  {idx === 0 && !currentTok && attendanceStatus === 'PRESENT' ? (
-                    <button
-                      type="button"
-                      onClick={handleCallNextToChair}
-                      className="text-[10px] font-black bg-[#176B65] hover:bg-[#125550] text-white px-2.5 py-1 rounded-lg shrink-0 cursor-pointer"
-                    >
-                      Call Next
-                    </button>
-                  ) : idx === 0 ? (
-                    <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md shrink-0">
-                      Next
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                      #{idx + 1}
-                    </span>
-                  )}
-                </div>
-              ))}
+
+          {/* Right Column: Stats + Upcoming Queue */}
+          <div className="md:col-span-5 space-y-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] flex items-center justify-between shadow-2xs">
+                <span className="text-xs font-bold text-slate-500">Served</span>
+                <span className="text-lg font-black text-[#176B65]">{currentChair.totalServedToday || 0}</span>
+              </div>
+              <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] flex items-center justify-between shadow-2xs">
+                <span className="text-xs font-bold text-slate-500">Waiting</span>
+                <span className="text-lg font-black text-[#283B3D]">{waitingQueue.length}</span>
+              </div>
             </div>
-          )}
+
+            <div className="bg-white rounded-3xl p-4 border border-[#DCE9E3] space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-black text-[#283B3D] uppercase tracking-wider">Up Next</h3>
+                <span className="text-[11px] font-bold text-[#176B65]">{waitingQueue.length} waiting</span>
+              </div>
+              {waitingQueue.length === 0 ? (
+                <p className="text-xs text-slate-400 font-medium py-3 text-center">No customers in waiting line.</p>
+              ) : (
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-0.5">
+                  {waitingQueue.map((t, idx) => (
+                    <div
+                      key={t.id || idx}
+                      className="p-2.5 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="px-2 py-0.5 rounded-lg bg-[#176B65]/10 text-[#176B65] text-xs font-black shrink-0">
+                          {formatTokenNum(t.tokenNumber)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#283B3D] truncate">{t.customerName || 'Walk-in Guest'}</p>
+                          <p className="text-[10px] text-slate-500 truncate">{t.selectedServices || t.customerPurpose || t.service || 'General Service'}</p>
+                        </div>
+                      </div>
+                      {idx === 0 && !currentTok && attendanceStatus === 'PRESENT' ? (
+                        <button
+                          type="button"
+                          onClick={handleCallNextToChair}
+                          className="text-[10px] font-black bg-[#176B65] hover:bg-[#125550] text-white px-2.5 py-1 rounded-lg shrink-0 cursor-pointer"
+                        >
+                          Call Next
+                        </button>
+                      ) : idx === 0 ? (
+                        <span className="text-[10px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md shrink-0">
+                          Next
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                          #{idx + 1}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
