@@ -107,7 +107,173 @@ export default function ShopDetailClient() {
   const [showTokenServices, setShowTokenServices] = useState(false);
   const [activeTokenMemberIdx, setActiveTokenMemberIdx] = useState(null);
   const [tokenCustomServiceInput, setTokenCustomServiceInput] = useState('');
+  const [liveTokenStatus, setLiveTokenStatus] = useState('ACTIVE');
+  const [livePeopleAhead, setLivePeopleAhead] = useState(0);
+  const [liveEstWait, setLiveEstWait] = useState(0);
+  const [liveMemberStatuses, setLiveMemberStatuses] = useState({});
+  const [postServiceReviewOpen, setPostServiceReviewOpen] = useState(false);
+  const [postServiceReviewed, setPostServiceReviewed] = useState(false);
+  const [postReviewStars, setPostReviewStars] = useState(5);
+  const [postReviewText, setPostReviewText] = useState('');
+  const [postReviewSubmitting, setPostReviewSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Live Queue Polling for Confirmed Token: dynamically updates Ahead, Est. Wait, Status, and triggers Review popup when all services complete
+  useEffect(() => {
+    if (!bookedToken) return;
+
+    setLivePeopleAhead(bookedToken.peopleAhead ?? 0);
+    setLiveEstWait(bookedToken.estimatedWaitMin ?? 0);
+    setLiveTokenStatus(bookedToken.status || 'ACTIVE');
+    setPostServiceReviewed(false);
+    setPostServiceReviewOpen(false);
+
+    const normalizeNum = (val) => Number(String(val || '').replace(/\D/g, '')) || 0;
+    const myTokens = Array.isArray(bookedToken.allTokens) && bookedToken.allTokens.length > 0
+      ? bookedToken.allTokens
+      : [bookedToken];
+
+    let cancelled = false;
+    const syncLiveQueue = async () => {
+      try {
+        let shopTokens = [];
+        let stationsList = [];
+        const shopId = bookedToken.shopId || shop?.id;
+        const targetSlug = (bookedToken.shopSlug || slug || '').toLowerCase();
+
+        if (shopId && String(shopId).includes('-')) {
+          try {
+            const tokRes = await queueApi.getShopTokens(shopId);
+            if (Array.isArray(tokRes?.data?.data)) {
+              shopTokens = tokRes.data.data;
+            }
+          } catch (e) { }
+        }
+
+        if (targetSlug) {
+          try {
+            const sRes = await shopApi.getShopBySlug(targetSlug);
+            const sJson = sRes?.data?.data?.stationsJson;
+            if (sJson) {
+              const parsed = JSON.parse(sJson);
+              if (Array.isArray(parsed)) stationsList = parsed;
+            }
+          } catch (e) { }
+        }
+
+        let localTokens = [];
+        let billingTokens = [];
+        if (typeof window !== 'undefined') {
+          try {
+            const lStr = localStorage.getItem('ak_customer_tokens');
+            if (lStr) localTokens = JSON.parse(lStr);
+          } catch (e) { }
+          try {
+            if (targetSlug) {
+              const bStr = localStorage.getItem(`ak_ready_for_billing_${targetSlug}`);
+              if (bStr) billingTokens = JSON.parse(bStr);
+            }
+          } catch (e) { }
+        }
+
+        const nextStatuses = {};
+        let completedCount = 0;
+        let servingCount = 0;
+        let firstWaitingNum = null;
+
+        myTokens.forEach((mt, idx) => {
+          const mtNum = normalizeNum(mt.tokenNumber || mt.displayToken);
+          const mtId = mt.id ? String(mt.id) : '';
+          const key = mtId || String(mtNum || idx);
+
+          // Check backend token list
+          const backendMatch = shopTokens.find(
+            (st) => (mtId && String(st.id) === mtId) || (mtNum > 0 && normalizeNum(st.tokenNumber || st.displayToken) === mtNum)
+          );
+          // Check stationsJson (serving or recentHistory completed)
+          const servingChair = stationsList.find(
+            (st) => st.currentToken && ((mtId && String(st.currentToken.id) === mtId) || (mtNum > 0 && normalizeNum(st.currentToken.tokenNumber || st.currentToken.displayToken) === mtNum))
+          );
+          const completedInStation = stationsList.some(
+            (st) => Array.isArray(st.recentHistory) && st.recentHistory.some(
+              (h) => (mtId && String(h.id) === mtId) || (mtNum > 0 && normalizeNum(h.tokenNumber) === mtNum)
+            )
+          );
+          const inBilling = Array.isArray(billingTokens) && billingTokens.some(
+            (b) => (mtId && String(b.id) === mtId) || (mtNum > 0 && normalizeNum(b.tokenNumber) === mtNum)
+          );
+          const localMatch = Array.isArray(localTokens)
+            ? localTokens.find((lt) => (mtId && String(lt.id) === mtId) || (mtNum > 0 && normalizeNum(lt.tokenNumber || lt.displayToken) === mtNum))
+            : null;
+
+          let st = 'WAITING';
+          const bStatus = String(backendMatch?.status || '').toUpperCase();
+          const lStatus = String(localMatch?.status || '').toUpperCase();
+
+          if (bStatus === 'COMPLETED' || completedInStation || inBilling || lStatus === 'COMPLETED') {
+            st = 'COMPLETED';
+            completedCount += 1;
+          } else if (servingChair || bStatus === 'SERVING' || bStatus === 'CALLED' || lStatus === 'SERVING') {
+            st = 'SERVING';
+            servingCount += 1;
+          } else if (bStatus === 'NO_SHOW' || bStatus === 'CANCELLED') {
+            st = bStatus;
+          } else {
+            st = 'WAITING';
+            if (mtNum > 0 && (firstWaitingNum === null || mtNum < firstWaitingNum)) {
+              firstWaitingNum = mtNum;
+            }
+          }
+          nextStatuses[key] = st;
+        });
+
+        if (cancelled) return;
+        setLiveMemberStatuses(nextStatuses);
+
+        const allDone = myTokens.length > 0 && completedCount === myTokens.length;
+        if (allDone) {
+          setLivePeopleAhead(0);
+          setLiveEstWait(0);
+          setLiveTokenStatus('COMPLETED');
+          setPostServiceReviewOpen((prevOpen) => {
+            if (!prevOpen && !postServiceReviewed) return true;
+            return prevOpen;
+          });
+        } else if (servingCount > 0 && firstWaitingNum === null) {
+          setLivePeopleAhead(0);
+          setLiveEstWait(0);
+          setLiveTokenStatus('SERVING');
+        } else {
+          // Calculate dynamic waiting ahead & estimated wait time from live backend tokens
+          const waitingBackend = shopTokens.filter((t) => String(t.status || '').toUpperCase() === 'WAITING');
+          if (waitingBackend.length > 0 && firstWaitingNum !== null) {
+            const aheadTokens = waitingBackend.filter((t) => {
+              const num = normalizeNum(t.tokenNumber || t.displayToken);
+              return num > 0 && num < firstWaitingNum;
+            });
+            const aheadCount = aheadTokens.length;
+            const totalMin = aheadTokens.reduce(
+              (sum, t) => sum + (Number(t.serviceDurationMin) || Number(shop?.avgWaitMin) || 10),
+              0
+            );
+            setLivePeopleAhead(aheadCount);
+            setLiveEstWait(aheadCount === 0 ? (servingCount > 0 ? 0 : 2) : totalMin);
+          } else if (shopTokens.length > 0 && firstWaitingNum !== null) {
+            setLivePeopleAhead(0);
+            setLiveEstWait(0);
+          }
+          setLiveTokenStatus(servingCount > 0 ? 'SERVING' : 'WAITING');
+        }
+      } catch (e) { }
+    };
+
+    syncLiveQueue();
+    const timer = setInterval(syncLiveQueue, 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [bookedToken, shop?.id, slug, postServiceReviewed]);
 
   // OTP Verification State
   const [showOtpModal, setShowOtpModal] = useState(false);
@@ -1400,7 +1566,17 @@ export default function ShopDetailClient() {
           className="max-w-lg mx-auto py-6 sm:py-10 px-4 text-center space-y-5"
         >
           <div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#283B3D]">Token Confirmed</h2>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase tracking-wider mb-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Live Queue Sync</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#283B3D]">
+              {liveTokenStatus === 'COMPLETED'
+                ? 'Service Completed'
+                : liveTokenStatus === 'SERVING'
+                  ? 'Your Turn Now!'
+                  : 'Token Confirmed'}
+            </h2>
             <p className="text-sm text-slate-500 mt-0.5 font-semibold">{bookedToken.shopName || shop.name}</p>
           </div>
 
@@ -1425,7 +1601,10 @@ export default function ShopDetailClient() {
               </span>
               {bookedToken.allTokens?.length > 1 ? (
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3 items-stretch">
-                  {bookedToken.allTokens.map((t, idx) => (
+                  {bookedToken.allTokens.map((t, idx) => {
+                    const mKey = t.id ? String(t.id) : String(Number(String(t.tokenNumber || t.displayToken || '').replace(/\D/g, '')) || idx);
+                    const mStatus = liveMemberStatuses[mKey] || 'WAITING';
+                    return (
                     <div
                       key={idx}
                       className="bg-white/15 border border-white/25 rounded-2xl px-3 py-3 text-center shadow-sm backdrop-blur-xs flex flex-col justify-between min-w-0"
@@ -1439,8 +1618,17 @@ export default function ShopDetailClient() {
                       <span className="block text-xs font-bold text-white/90 truncate">
                         {t.customerName || `Person ${idx + 1}`}
                       </span>
+                      <span className={`mt-1.5 inline-block mx-auto px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                        mStatus === 'COMPLETED'
+                          ? 'bg-emerald-400/25 text-emerald-200'
+                          : mStatus === 'SERVING'
+                            ? 'bg-amber-400/30 text-amber-200 animate-pulse'
+                            : 'bg-white/15 text-white/80'
+                      }`}>
+                        {mStatus === 'COMPLETED' ? 'Done ✓' : mStatus === 'SERVING' ? 'Serving Now' : 'Waiting'}
+                      </span>
                     </div>
-                  ))}
+                  );})}
                 </div>
               ) : (
                 <div className="font-token text-6xl font-bold tracking-tight text-white">
@@ -1452,15 +1640,23 @@ export default function ShopDetailClient() {
             <div className="grid grid-cols-3 gap-2 bg-black/15 rounded-2xl p-3.5 text-center border border-white/10">
               <div>
                 <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Ahead</span>
-                <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.peopleAhead ?? 0}</span>
+                <span className="font-token text-lg sm:text-xl font-bold text-white">{livePeopleAhead}</span>
               </div>
               <div>
                 <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Est. Wait</span>
-                <span className="font-token text-lg sm:text-xl font-bold text-white">{bookedToken.estimatedWaitMin ?? 0} min</span>
+                <span className="font-token text-lg sm:text-xl font-bold text-white">{liveEstWait} min</span>
               </div>
               <div>
                 <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Status</span>
-                <span className="text-xs font-bold text-emerald-300">ACTIVE</span>
+                <span className={`text-xs font-bold ${
+                  liveTokenStatus === 'COMPLETED'
+                    ? 'text-emerald-300'
+                    : liveTokenStatus === 'SERVING'
+                      ? 'text-amber-300 animate-pulse'
+                      : 'text-emerald-300'
+                }`}>
+                  {liveTokenStatus === 'SERVING' ? 'YOUR TURN' : liveTokenStatus}
+                </span>
               </div>
             </div>
 
@@ -1533,6 +1729,18 @@ export default function ShopDetailClient() {
             </a>
           </div>
 
+          {/* Post-service Rate CTA if completed */}
+          {liveTokenStatus === 'COMPLETED' && !postServiceReviewed && (
+            <button
+              type="button"
+              onClick={() => setPostServiceReviewOpen(true)}
+              className="w-full py-3.5 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Star className="w-4 h-4 fill-white" />
+              <span>Rate & Review {bookedToken.shopName || shop.name}</span>
+            </button>
+          )}
+
           {/* Book Another Token */}
           <div className="flex items-center justify-center">
             <button
@@ -1553,6 +1761,104 @@ export default function ShopDetailClient() {
             </button>
           </div>
         </motion.div>
+
+        {/* Automatic Post-Service Review & Rating Popup when all services complete */}
+        <AnimatePresence>
+          {postServiceReviewOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 12 }}
+                className="bg-white rounded-3xl max-w-md w-full p-6 border border-[#DCE9E3] shadow-2xl space-y-4 text-center"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto border border-amber-200">
+                  <Star className="w-6 h-6 fill-amber-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-[#283B3D]">Service Completed!</h3>
+                  <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                    How was your experience at {bookedToken.shopName || shop.name}?
+                  </p>
+                </div>
+
+                {/* 1-5 Star Selector */}
+                <div className="flex items-center justify-center gap-2 py-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setPostReviewStars(s)}
+                      className="p-1.5 rounded-xl hover:bg-amber-50 transition-transform active:scale-90 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-8 h-8 ${
+                          s <= postReviewStars
+                            ? 'text-amber-400 fill-amber-400'
+                            : 'text-slate-200'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={3}
+                  placeholder="Write a quick review (optional)..."
+                  value={postReviewText}
+                  onChange={(e) => setPostReviewText(e.target.value)}
+                  className="w-full bg-[#F8FAF9] border border-[#DCE9E3] rounded-2xl p-3 text-xs font-medium text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65] resize-none"
+                />
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPostServiceReviewOpen(false);
+                      setPostServiceReviewed(true);
+                    }}
+                    className="px-4 py-3 rounded-2xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-600 text-xs font-black cursor-pointer"
+                  >
+                    Later
+                  </button>
+                  <button
+                    type="button"
+                    disabled={postReviewSubmitting}
+                    onClick={async () => {
+                      setPostReviewSubmitting(true);
+                      try {
+                        const targetShopId = bookedToken.shopId || shop?.id;
+                        const primaryTokenId = bookedToken.id && String(bookedToken.id).includes('-')
+                          ? bookedToken.id
+                          : undefined;
+                        if (targetShopId && String(targetShopId).includes('-')) {
+                          await reviewApi.submitReview({
+                            ...(primaryTokenId ? { tokenId: primaryTokenId } : {}),
+                            shopId: targetShopId,
+                            stars: postReviewStars,
+                            text: postReviewText.trim() || undefined,
+                            customerName: customerName || 'Customer'
+                          });
+                        }
+                      } catch (e) { }
+                      setPostReviewSubmitting(false);
+                      setPostServiceReviewed(true);
+                      setPostServiceReviewOpen(false);
+                    }}
+                    className="flex-1 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] disabled:opacity-50 text-white text-xs font-black cursor-pointer shadow-sm"
+                  >
+                    {postReviewSubmitting ? 'Submitting...' : 'Submit Review'}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Full-Page Customer Services View (Not a Popup) */}
         <AnimatePresence>
