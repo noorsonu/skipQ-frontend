@@ -1210,7 +1210,8 @@ export default function MerchantDashboardPage() {
   const formatTokenNum = (num) => {
     if (num === null || num === undefined) return '-';
     const clean = String(num).replace(/^#+/, '').trim();
-    return clean || '-';
+    if (!clean) return '-';
+    return /^\d+$/.test(clean) ? clean.padStart(2, '0') : clean;
   };
 
   // Sync real customer tokens booked for this specific shop from Cloud Backend & Local Fallback
@@ -1278,7 +1279,21 @@ export default function MerchantDashboardPage() {
       // 2. Overlay backend cloud tokens (Ground Truth from Cloud DB)
       backendTokens.forEach(bt => {
         const key = String(bt.id || bt.displayToken || bt.tokenNumber);
-        const existing = tokenMap.get(key) || Array.from(tokenMap.values()).find(et => isTokenMatch(et, bt));
+        const normNum = (v) => Number(String(v || '').replace(/\D/g, '')) || 0;
+        const btNum = normNum(bt.tokenNumber || bt.displayToken);
+        let existingKey = tokenMap.has(key) ? key : null;
+        if (!existingKey) {
+          for (const [k, et] of tokenMap.entries()) {
+            if (isTokenMatch(et, bt) || (btNum > 0 && normNum(et.tokenNumber || et.displayToken) === btNum)) {
+              existingKey = k;
+              break;
+            }
+          }
+        }
+        const existing = existingKey ? tokenMap.get(existingKey) : null;
+        if (existingKey && existingKey !== key) {
+          tokenMap.delete(existingKey);
+        }
 
         const isLocallyCompleted = isCompletedToken(bt) || isCompletedToken(existing);
         const isLocallyAbsent = absentListRef.current.some(a => isTokenMatch(a, bt));
@@ -1321,11 +1336,19 @@ export default function MerchantDashboardPage() {
         tokenMap.set(key, {
           id: bt.id,
           groupId: bt.groupId || existing?.groupId,
-          totalGroupSize: bt.totalGroupSize || existing?.totalGroupSize,
-          groupIndex: bt.groupIndex || existing?.groupIndex,
-          displayToken: bt.displayToken,
-          tokenNumber: bt.displayToken || bt.tokenNumber,
-          customerName: bt.customerName || existing?.customerName || (bt.user?.name) || 'Customer',
+          totalGroupSize: bt.totalGroupSize || bt.groupSize || existing?.totalGroupSize,
+          groupIndex: bt.groupIndex || bt.groupMemberIndex || existing?.groupIndex,
+          displayToken: formatTokenNum(bt.displayToken || bt.tokenNumber),
+          tokenNumber: formatTokenNum(bt.tokenNumber || bt.displayToken),
+          customerName: (() => {
+            const rawName = bt.customerName || existing?.customerName || (bt.user?.name) || 'Customer';
+            const gTotal = bt.totalGroupSize || bt.groupSize || existing?.totalGroupSize || 1;
+            const gIdx = bt.groupMemberIndex || bt.groupIndex || existing?.groupIndex;
+            if (gTotal > 1 && gIdx && !/\(\d+\/\d+\)/.test(rawName)) {
+              return `${rawName} (${gIdx}/${gTotal})`;
+            }
+            return rawName;
+          })(),
           customerPhone: bt.customerPhone || existing?.customerPhone || (bt.user?.phone) || 'Online',
           groupSize: bt.groupSize || existing?.groupSize || 1,
           selectedServices: rawServices,
