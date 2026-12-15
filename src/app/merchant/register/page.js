@@ -685,18 +685,28 @@ export default function MerchantRegisterPage() {
     }
 
     // Direct login to dashboard
-    localStorage.setItem('ak_logged_in', 'true');
-    localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shopExists));
-    localStorage.setItem('ak_role', 'MERCHANT');
-    localStorage.setItem('ak_account_role', 'SHOP_OWNER');
-    if (userPhone) localStorage.setItem('ak_phone', userPhone);
-    if (shopExists.name) localStorage.setItem('ak_shop_name', shopExists.name);
-    const candidateOwner = shopExists.ownerName || userName || '';
-    const isOwnerDigits = /^\+?\d{6,}$/.test(candidateOwner.replace(/[\s\-\(\)]/g, ''));
-    const finalOwnerName = (!isOwnerDigits && candidateOwner) ? candidateOwner : (shopExists.name || 'Shop Owner');
-    localStorage.setItem('ak_customer_name', finalOwnerName);
+    try {
+      localStorage.setItem('ak_logged_in', 'true');
+      localStorage.setItem('ak_role', 'MERCHANT');
+      localStorage.setItem('ak_account_role', 'SHOP_OWNER');
+      if (userPhone) localStorage.setItem('ak_phone', userPhone);
+      if (shopExists.name) localStorage.setItem('ak_shop_name', shopExists.name);
+      const candidateOwner = shopExists.ownerName || userName || '';
+      const isOwnerDigits = /^\+?\d{6,}$/.test(candidateOwner.replace(/[\s\-\(\)]/g, ''));
+      const finalOwnerName = (!isOwnerDigits && candidateOwner) ? candidateOwner : (shopExists.name || 'Shop Owner');
+      localStorage.setItem('ak_customer_name', finalOwnerName);
+      localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shopExists));
+    } catch (storageErr) {
+      // Clear heavy cached token history if browser storage quota is full, then retry
+      try {
+        localStorage.removeItem('ak_customer_tokens');
+        localStorage.setItem('ak_logged_in', 'true');
+        localStorage.setItem('ak_role', 'MERCHANT');
+        localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shopExists));
+      } catch (e2) { }
+    }
     window.dispatchEvent(new Event('storage'));
-    router.replace('/merchant/dashboard');
+    window.location.href = '/merchant/dashboard';
   };
 
   // Option A: Merchant Password Reset via Registered Email
@@ -852,8 +862,18 @@ export default function MerchantRegisterPage() {
 
   // Direct login with already detected shop
   const handleDirectLoginWithShop = (shop) => {
-    localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shop));
-    localStorage.setItem('ak_role', 'MERCHANT');
+    try {
+      localStorage.setItem('ak_logged_in', 'true');
+      localStorage.setItem('ak_role', 'MERCHANT');
+      localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shop));
+    } catch (storageErr) {
+      try {
+        localStorage.removeItem('ak_customer_tokens');
+        localStorage.setItem('ak_logged_in', 'true');
+        localStorage.setItem('ak_role', 'MERCHANT');
+        localStorage.setItem('ak_active_merchant_shop', JSON.stringify(shop));
+      } catch (e2) { }
+    }
     window.dispatchEvent(new Event('storage'));
     window.location.href = '/merchant/dashboard';
   };
