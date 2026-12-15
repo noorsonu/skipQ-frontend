@@ -25,6 +25,28 @@ function formatTokenNum(num) {
   return s.length === 1 ? `0${s}` : s;
 }
 
+function parseServiceSummary(rawService) {
+  const raw = String(rawService || '').trim();
+  if (!raw || raw === 'General Service') {
+    return { cleanText: 'General Service', items: [], totalAmount: 0 };
+  }
+  const withoutMeta = raw
+    .replace(/\s*•\s*Total:\s*₹\s*\d+(?:,\d+)*/gi, '')
+    .replace(/\s*•\s*~\d+\s*m\b/gi, '')
+    .trim();
+  const items = withoutMeta.split(',').map((s) => s.trim()).filter(Boolean);
+  let totalAmount = 0;
+  items.forEach((item) => {
+    const m = item.match(/₹\s*(\d+(?:,\d+)*)/);
+    if (m) totalAmount += Number(m[1].replace(/,/g, '')) || 0;
+  });
+  return {
+    cleanText: items.join(', ') || 'General Service',
+    items,
+    totalAmount
+  };
+}
+
 export default function CounterStaffPage({ params }) {
   const resolvedParams = use(params);
   const slug = decodeURIComponent(resolvedParams?.slug || '').toLowerCase();
@@ -372,11 +394,17 @@ export default function CounterStaffPage({ params }) {
 
   const handleAddExtraService = (svcName, svcPrice = 0) => {
     if (!currentChair || !currentChair.currentToken || !svcName?.trim()) return;
-    const label = Number(svcPrice) > 0 ? `${svcName.trim()} (₹${Number(svcPrice)})` : svcName.trim();
-    const existing = String(currentChair.currentToken.service || '').trim();
-    const nextServiceStr = (!existing || existing === 'General Service')
-      ? label
-      : `${existing}, ${label}`;
+    const priceNum = Math.max(0, Number(svcPrice) || 0);
+    const label = priceNum > 0 ? `${svcName.trim()} (₹${priceNum})` : svcName.trim();
+    const { items } = parseServiceSummary(currentChair.currentToken.service);
+    const nextItems = [...items, label];
+    const nextTotal = nextItems.reduce((sum, item) => {
+      const m = item.match(/₹\s*(\d+(?:,\d+)*)/);
+      return sum + (m ? Number(m[1].replace(/,/g, '')) || 0 : 0);
+    }, 0);
+    const nextServiceStr = nextTotal > 0
+      ? `${nextItems.join(', ')} • Total: ₹${nextTotal}`
+      : nextItems.join(', ');
 
     const nextStations = stations.map((s) =>
       s.id === currentChair.id
@@ -388,7 +416,7 @@ export default function CounterStaffPage({ params }) {
     setExtraSvcPrice('');
     setShowAddSvc(false);
     setActionMsg(`Added ${label}`);
-    setTimeout(() => setActionMsg(''), 2000);
+    setTimeout(() => setActionMsg(''), 1500);
   };
 
   if (loading) {
@@ -671,70 +699,62 @@ export default function CounterStaffPage({ params }) {
               </div>
             </div>
 
-            <div className="p-3 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-200">
-                {currentTok.service || 'General Service'}
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowAddSvc((prev) => !prev)}
-                className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                <Plus className="w-3 h-3" />
-                <span>Add Service</span>
-              </button>
-            </div>
+            {(() => {
+              const summary = parseServiceSummary(currentTok.service);
+              return (
+                <>
+                  <div className="p-3 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-amber-200 leading-snug">
+                      {summary.cleanText}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddSvc((prev) => !prev)}
+                      className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>{showAddSvc ? 'Close' : 'Add'}</span>
+                    </button>
+                  </div>
 
-            {showAddSvc && (
-              <div className="p-3 rounded-2xl bg-black/30 border border-white/15 space-y-2.5">
-                {(() => {
-                  let rateList = [];
-                  try {
-                    const parsed = shop?.servicesJson ? JSON.parse(shop.servicesJson) : [];
-                    if (Array.isArray(parsed)) rateList = parsed.filter(s => s.active !== false).slice(0, 6);
-                  } catch (e) { }
-                  return rateList.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {rateList.map((srv, i) => (
-                        <button
-                          key={srv.id || i}
-                          type="button"
-                          onClick={() => handleAddExtraService(srv.name, srv.price || 0)}
-                          className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          + {srv.name}{srv.price > 0 ? ` ₹${srv.price}` : ''}
-                        </button>
-                      ))}
+                  {showAddSvc && (
+                    <div className="p-3 rounded-2xl bg-black/30 border border-white/15 flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        placeholder="Custom service..."
+                        value={extraSvcName}
+                        onChange={(e) => setExtraSvcName(e.target.value)}
+                        className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="₹"
+                        value={extraSvcPrice}
+                        onChange={(e) => setExtraSvcPrice(e.target.value)}
+                        className="w-20 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!extraSvcName.trim()}
+                        onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice)}
+                        className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-white text-xs font-black cursor-pointer shrink-0"
+                      >
+                        Add
+                      </button>
                     </div>
-                  ) : null;
-                })()}
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    placeholder="Custom service..."
-                    value={extraSvcName}
-                    onChange={(e) => setExtraSvcName(e.target.value)}
-                    className="flex-1 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="₹"
-                    value={extraSvcPrice}
-                    onChange={(e) => setExtraSvcPrice(e.target.value)}
-                    className="w-16 bg-white/10 border border-white/20 rounded-xl px-2 py-1.5 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={!extraSvcName.trim()}
-                    onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-white text-xs font-black cursor-pointer"
-                  >
-                    Add
-                  </button>
-                </div>
-              </div>
-            )}
+                  )}
+
+                  {/* Total Balance */}
+                  <div className="px-3.5 py-2.5 rounded-2xl bg-black/30 border border-emerald-400/25 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-300">Total Balance</span>
+                    <span className="text-base font-black text-emerald-300">
+                      ₹{summary.totalAmount}
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
 
             <div className="flex items-center gap-2">
               <button
