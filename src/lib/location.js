@@ -377,7 +377,21 @@ export async function lookupIndianPincode(pincode) {
         const first = entry.PostOffice[0];
         const state = first.State || '';
         const city = first.District || first.Division || '';
-        const postOffices = entry.PostOffice.map((po) => ({
+        const cityLower = city.toLowerCase();
+        // Prioritize Head/Sub Post Office or main city name instead of alphabetical Branch Office (e.g. Babhani before Deoria)
+        const sortedPOs = [...entry.PostOffice].sort((a, b) => {
+          const score = (po) => {
+            const name = String(po.Name || '').toLowerCase();
+            const bt = String(po.BranchType || '').toLowerCase();
+            let s = 0;
+            if (name === cityLower || name.startsWith(cityLower)) s += 100;
+            if (bt.includes('head post office')) s += 50;
+            else if (bt.includes('sub post office')) s += 30;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+        const postOffices = sortedPOs.map((po) => ({
           locality: po.Name || '',
           city: po.District || po.Division || city,
           state: po.State || state,

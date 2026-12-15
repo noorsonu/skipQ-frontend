@@ -1102,9 +1102,9 @@ function ShopsDirectoryContent() {
                         <h3 className="text-base sm:text-lg font-black text-[#283B3D] group-hover:text-[#176B65] transition-colors truncate">
                           {shop.name}
                         </h3>
-                        <div className="flex items-start gap-1.5 text-[11px] text-slate-600 mt-1 font-medium">
-                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span className="line-clamp-2 leading-snug">
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-1 font-medium">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="truncate">
                             {deduplicateAddress(
                               [
                                 shop.address,
