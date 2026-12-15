@@ -68,6 +68,7 @@ export const shopApi = {
 // Queue & Token Lifecycle APIs
 export const queueApi = {
   joinQueue: (shopId, payload) => apiClient.post(`/api/shops/${shopId}/queue/tokens/join`, payload),
+  issueWalkIn: (shopId, payload) => apiClient.post(`/api/shops/${shopId}/queue/walk-in`, payload),
   getShopTokens: (shopId) => apiClient.get(`/api/shops/${shopId}/queue/tokens`),
   callNext: (shopId) => apiClient.post(`/api/shops/${shopId}/queue/next`),
   completeToken: (shopId, tokenId) => apiClient.post(`/api/shops/${shopId}/queue/tokens/${tokenId}/complete`),

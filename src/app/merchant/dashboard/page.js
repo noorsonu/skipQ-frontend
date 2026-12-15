@@ -4989,14 +4989,25 @@ export default function MerchantDashboardPage() {
           for (const tok of newTokens) {
             try {
               const cleanPh = String(tok.customerPhone || '').replace(/\D/g, '').slice(-10);
-              await queueApi.joinQueue(activeShop.id, {
+              const svcStr = tok.service || 'General Service';
+              const walkinPayload = {
                 customerName: tok.customerName,
-                customerPhone: cleanPh.length === 10 ? cleanPh : '0000000000',
-                customerAge: 25,
-                customerPurpose: tok.service || 'General Service',
-                groupSize: 1
-              });
-            } catch (e) { }
+                ...(cleanPh.length === 10 ? { customerPhone: cleanPh } : {}),
+                selectedServices: [svcStr],
+                serviceDurationMin: tok.serviceDurationMin || 15
+              };
+              try {
+                await queueApi.issueWalkIn(activeShop.id, walkinPayload);
+              } catch (walkinErr) {
+                await queueApi.joinQueue(activeShop.id, {
+                  customerName: tok.customerName,
+                  customerPhone: cleanPh.length === 10 ? cleanPh : '9999999999',
+                  selectedServices: [svcStr],
+                  serviceDurationMin: tok.serviceDurationMin || 15,
+                  groupSize: 1
+                });
+              }
+            } catch (e) { console.error('Walk-in token sync failed:', e); }
           }
           syncCustomerQueueForShop(activeShop);
         })();
@@ -5048,14 +5059,30 @@ export default function MerchantDashboardPage() {
 
       // Sync single walk-in token to backend DB so Chair / Counter devices see it live
       if (activeShop?.id && String(activeShop.id).includes('-')) {
-        const cleanPh = String(newWalkin.customerPhone || '').replace(/\D/g, '').slice(-10);
-        queueApi.joinQueue(activeShop.id, {
-          customerName: newWalkin.customerName,
-          customerPhone: cleanPh.length === 10 ? cleanPh : '0000000000',
-          customerAge: 25,
-          customerPurpose: newWalkin.service || 'General Service',
-          groupSize: newWalkin.groupSize || 1
-        }).then(() => syncCustomerQueueForShop(activeShop)).catch(() => { });
+        (async () => {
+          try {
+            const cleanPh = String(newWalkin.customerPhone || '').replace(/\D/g, '').slice(-10);
+            const svcStr = newWalkin.service || 'General Service';
+            const walkinPayload = {
+              customerName: newWalkin.customerName,
+              ...(cleanPh.length === 10 ? { customerPhone: cleanPh } : {}),
+              selectedServices: [svcStr],
+              serviceDurationMin: newWalkin.serviceDurationMin || 15
+            };
+            try {
+              await queueApi.issueWalkIn(activeShop.id, walkinPayload);
+            } catch (walkinErr) {
+              await queueApi.joinQueue(activeShop.id, {
+                customerName: newWalkin.customerName,
+                customerPhone: cleanPh.length === 10 ? cleanPh : '9999999999',
+                selectedServices: [svcStr],
+                serviceDurationMin: newWalkin.serviceDurationMin || 15,
+                groupSize: newWalkin.groupSize || 1
+              });
+            }
+            syncCustomerQueueForShop(activeShop);
+          } catch (e) { console.error('Single walk-in token sync failed:', e); }
+        })();
       }
     }
 

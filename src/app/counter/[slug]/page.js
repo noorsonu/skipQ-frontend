@@ -107,7 +107,7 @@ export default function CounterStaffPage({ params }) {
               seen.add(key);
               combined.push({
                 ...t,
-                service: t.customerPurpose || t.service || 'General Service'
+                service: t.selectedServices || t.customerPurpose || t.service || 'General Service'
               });
             }
           });
