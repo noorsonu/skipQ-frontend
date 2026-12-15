@@ -223,13 +223,14 @@ export default function SmartAddressPicker({
         const isCurrentLocInPool = currentLoc && cleanPool.some(
           (name) => name.toLowerCase() === currentLoc.toLowerCase()
         );
-        // Only keep an existing locality if it actually belongs to this pincode's pool (or pool is empty).
-        // If user switched to a new pincode (e.g. 226028 -> 274001), replace stale locality from the old pincode!
-        const nextLocality = (isCurrentLocInPool || (cleanPool.length === 0 && currentLoc))
+        // Preserve user-typed / selected / GPS / map locality (e.g. Raghav Nagar) even if it's a colony not in India Post's Post Office list;
+        // only replace with cleanPool[0] when user manually entered a new pincode (which clears manualLocalityRef).
+        const keepUserLocality = Boolean(currentLoc) && (manualLocalityRef.current || isCurrentLocInPool || cleanPool.length === 0);
+        const nextLocality = keepUserLocality
           ? currentLoc
           : (cleanPool[0] || info.locality || '');
 
-        if (!isCurrentLocInPool && nextLocality) {
+        if (!keepUserLocality && nextLocality) {
           manualLocalityRef.current = false;
         }
 
