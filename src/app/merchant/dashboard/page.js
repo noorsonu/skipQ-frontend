@@ -1371,6 +1371,19 @@ export default function MerchantDashboardPage() {
       };
 
       // 1. Waiting tokens only (status is 'WAITING' or undefined, excluding serving, completed, and absent)
+      const defaultDurMin = Number(shop.avgWaitMin) || 15;
+      const presentChairs = currentStations.filter(
+        (st) => st.active !== false && (st.attendanceStatus || (st.paused ? 'BREAK' : 'PRESENT')) === 'PRESENT'
+      );
+      const simChairs = presentChairs.length > 0
+        ? presentChairs.map((ch) => {
+            if (!ch.currentToken) return 0;
+            const totSec = (Number(ch.currentToken.serviceDurationMin) || defaultDurMin) * 60;
+            const elapsed = Number(ch.timerSeconds) || 0;
+            return Math.max(60, totSec - elapsed);
+          })
+        : [0];
+
       const waitingOnly = shopTokens.filter(t => {
         if (t.status && t.status !== 'WAITING') return false;
         if (isTokenMatch(servingTokenRef.current, t)) return false;
@@ -1380,6 +1393,15 @@ export default function MerchantDashboardPage() {
         return true;
       }).map((t, index) => {
         const svc = pickTokenSvc(t);
+        const svcDurMin = Number(t.serviceDurationMin) || defaultDurMin;
+        let minChairIdx = 0;
+        for (let ci = 1; ci < simChairs.length; ci++) {
+          if (simChairs[ci] < simChairs[minChairIdx]) minChairIdx = ci;
+        }
+        const waitSecForThis = simChairs[minChairIdx];
+        const dynamicWaitMin = waitSecForThis <= 0 ? 0 : Math.ceil(waitSecForThis / 60);
+        simChairs[minChairIdx] += svcDurMin * 60;
+
         return {
           id: t.id || `token-${index}`,
           groupId: t.groupId,
@@ -1392,8 +1414,8 @@ export default function MerchantDashboardPage() {
           selectedServices: svc,
           service: svc,
           customerPurpose: svc,
-          serviceDurationMin: t.serviceDurationMin || (shop.avgWaitMin || 15),
-          estWaitMin: t.estimatedWaitMin !== undefined ? t.estimatedWaitMin : ((index + 1) * (shop.avgWaitMin || 12)),
+          serviceDurationMin: svcDurMin,
+          estWaitMin: dynamicWaitMin,
           waitAhead: index
         };
       });
@@ -6316,32 +6338,52 @@ export default function MerchantDashboardPage() {
                       const tokenDisplay = formatTokenNum(nextCust.tokenNumber);
                       return (
                         <div className="space-y-3.5 pt-1">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-black/30 p-4 rounded-2xl border border-white/10">
-                            <div>
-                              <span className="text-[11px] uppercase font-extrabold text-amber-300 tracking-wider">
-                                Next in Queue
-                              </span>
-                              <div className="text-4xl font-token font-bold text-white tracking-tight mt-0.5">
-                                {tokenDisplay}
+                          <div className="bg-black/30 p-4 rounded-2xl border border-white/10 space-y-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <span className="text-[11px] uppercase font-extrabold text-amber-300 tracking-wider">
+                                  Next in Queue
+                                </span>
+                                <div className="text-4xl font-token font-bold text-white tracking-tight mt-0.5">
+                                  {tokenDisplay}
+                                </div>
+                              </div>
+                              <div className="text-right space-y-1 min-w-0">
+                                <span className="text-base font-black text-[#DCE9E3] block truncate">{parsed.cleanName}</span>
+                                <div className="flex flex-wrap justify-end items-center gap-1.5">
+                                  <span className="text-[11px] font-bold text-amber-200 bg-amber-500/20 px-2 py-0.5 rounded-md">
+                                    ~{nextCust.serviceDurationMin || 15}m service
+                                  </span>
+                                  <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-md">
+                                    {nextCust.estWaitMin > 0 ? `~${nextCust.estWaitMin}m wait` : 'Ready now'}
+                                  </span>
+                                  {(nextCust.groupSize || 1) > 1 && (
+                                    <span className="text-[11px] text-slate-300 font-semibold">
+                                      • {nextCust.groupSize} people
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                            <div className="sm:text-right space-y-1 min-w-0">
-                              <span className="text-base font-black text-[#DCE9E3] block truncate">{parsed.cleanName}</span>
-                              <p className="text-xs text-amber-200 font-semibold truncate">
-                                {parsed.items.length > 0 && parsed.items[0] !== 'General Service'
-                                  ? `${parsed.items.join(', ')}${parsed.totalCost ? ` • ${parsed.totalCost}` : ''}`
-                                  : 'General Service'}
-                              </p>
-                              <div className="flex flex-wrap sm:justify-end items-center gap-1.5 pt-0.5">
-                                <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-md">
-                                  ~{nextCust.estWaitMin || 0}m wait
-                                </span>
-                                {(nextCust.groupSize || 1) > 1 && (
-                                  <span className="text-[11px] text-slate-300 font-semibold">
-                                    • {nextCust.groupSize} people
-                                  </span>
-                                )}
-                              </div>
+
+                            <div className="pt-2 border-t border-white/10 space-y-1">
+                              {parsed.items.length > 0 && parsed.items[0] !== 'General Service' ? (
+                                <>
+                                  {parsed.items.map((svcItem, sIdx) => (
+                                    <div key={sIdx} className="text-xs font-semibold text-amber-100 bg-white/5 px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2">
+                                      <span className="truncate">{sIdx + 1}. {svcItem}</span>
+                                    </div>
+                                  ))}
+                                  {parsed.totalCost && (
+                                    <div className="flex items-center justify-between text-xs font-black text-emerald-300 pt-1 px-1">
+                                      <span>Total</span>
+                                      <span>{parsed.totalCost}</span>
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <div className="text-xs font-semibold text-amber-100/90">General Service</div>
+                              )}
                             </div>
                           </div>
 
@@ -6816,7 +6858,7 @@ export default function MerchantDashboardPage() {
                               </span>
                             )}
                             <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">
-                              ~{item.estWaitMin}m
+                              {item.estWaitMin > 0 ? `~${item.estWaitMin}m wait` : 'Ready'}
                             </span>
                           </div>
                         </div>
