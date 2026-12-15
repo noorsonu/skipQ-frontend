@@ -606,8 +606,16 @@ function ShopsDirectoryContent() {
   };
 
   const handleResetLocation = () => {
+    setIsCustomRadius(false);
+    setCustomRadiusInput('');
+    if (locationMode === 'ADDRESS') {
+      // Revert custom edited address back to default Current Live GPS (10 km)
+      handleUseCurrentGps(false);
+      return;
+    }
     setLocationMode('ALL');
     setActiveCoords(null);
+    setGpsAccuracy(null);
     setLocationLabel('All Locations');
     setLocationError('');
   };
@@ -625,7 +633,7 @@ function ShopsDirectoryContent() {
             ...(radiusKm > 0 ? { radiusKm } : {}),
             sortBy: 'DISTANCE'
           }
-          : { lat: 26.8861, lng: 80.9951 };
+          : {};
 
         const res = await shopApi.getShops(params);
         if (res?.data?.data && Array.isArray(res.data.data)) {
