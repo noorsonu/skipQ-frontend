@@ -110,6 +110,7 @@ export default function ShopDetailClient() {
   const [liveTokenStatus, setLiveTokenStatus] = useState('ACTIVE');
   const [livePeopleAhead, setLivePeopleAhead] = useState(0);
   const [liveEstWait, setLiveEstWait] = useState(0);
+  const [liveEstWaitSec, setLiveEstWaitSec] = useState(0);
   const [liveMemberStatuses, setLiveMemberStatuses] = useState({});
   const [postServiceReviewOpen, setPostServiceReviewOpen] = useState(false);
   const [postServiceReviewed, setPostServiceReviewed] = useState(false);
@@ -123,7 +124,9 @@ export default function ShopDetailClient() {
     if (!bookedToken) return;
 
     setLivePeopleAhead(bookedToken.peopleAhead ?? 0);
-    setLiveEstWait(bookedToken.estimatedWaitMin ?? 0);
+    const initialMin = bookedToken.estimatedWaitMin ?? 0;
+    setLiveEstWait(initialMin);
+    setLiveEstWaitSec(initialMin * 60);
     setLiveTokenStatus(bookedToken.status || 'ACTIVE');
     setPostServiceReviewed(false);
     setPostServiceReviewOpen(false);
@@ -234,6 +237,7 @@ export default function ShopDetailClient() {
         if (allDone) {
           setLivePeopleAhead(0);
           setLiveEstWait(0);
+          setLiveEstWaitSec(0);
           setLiveTokenStatus('COMPLETED');
           setPostServiceReviewOpen((prevOpen) => {
             if (!prevOpen && !postServiceReviewed) return true;
@@ -242,25 +246,55 @@ export default function ShopDetailClient() {
         } else if (servingCount > 0 && firstWaitingNum === null) {
           setLivePeopleAhead(0);
           setLiveEstWait(0);
+          setLiveEstWaitSec(0);
           setLiveTokenStatus('SERVING');
         } else {
-          // Calculate dynamic waiting ahead & estimated wait time from live backend tokens
+          // Calculate dynamic waiting ahead & multi-chair + live timer estimated wait
           const waitingBackend = shopTokens.filter((t) => String(t.status || '').toUpperCase() === 'WAITING');
+          const defaultDurMin = Number(shop?.avgWaitMin) || 15;
+          const presentChairs = stationsList.filter(
+            (s) => s.active !== false && (s.attendanceStatus || (s.paused ? 'BREAK' : 'PRESENT')) === 'PRESENT'
+          );
+
+          // Build per-chair remaining busy seconds from live stationsJson
+          const chairBusySec = presentChairs.length > 0
+            ? presentChairs.map((ch) => {
+                if (!ch.currentToken) return 0;
+                const tokTotalSec = (Number(ch.currentToken.serviceDurationMin) || defaultDurMin) * 60;
+                const elapsedSec = Number(ch.timerSeconds) || 0;
+                return Math.max(60, tokTotalSec - elapsedSec);
+              })
+            : [0];
+
           if (waitingBackend.length > 0 && firstWaitingNum !== null) {
-            const aheadTokens = waitingBackend.filter((t) => {
-              const num = normalizeNum(t.tokenNumber || t.displayToken);
-              return num > 0 && num < firstWaitingNum;
-            });
+            const aheadTokens = waitingBackend
+              .filter((t) => {
+                const num = normalizeNum(t.tokenNumber || t.displayToken);
+                return num > 0 && num < firstWaitingNum;
+              })
+              .sort((a, b) => normalizeNum(a.tokenNumber || a.displayToken) - normalizeNum(b.tokenNumber || b.displayToken));
+
             const aheadCount = aheadTokens.length;
-            const totalMin = aheadTokens.reduce(
-              (sum, t) => sum + (Number(t.serviceDurationMin) || Number(shop?.avgWaitMin) || 10),
-              0
-            );
+            // Earliest-free-chair simulation across all active present chairs
+            const simChairs = [...chairBusySec];
+            aheadTokens.forEach((t) => {
+              let minIdx = 0;
+              for (let i = 1; i < simChairs.length; i++) {
+                if (simChairs[i] < simChairs[minIdx]) minIdx = i;
+              }
+              simChairs[minIdx] += (Number(t.serviceDurationMin) || defaultDurMin) * 60;
+            });
+
+            const earliestFreeSec = Math.min(...simChairs);
+            const estMinutes = earliestFreeSec <= 0 ? 0 : Math.ceil(earliestFreeSec / 60);
             setLivePeopleAhead(aheadCount);
-            setLiveEstWait(aheadCount === 0 ? (servingCount > 0 ? 0 : 2) : totalMin);
+            setLiveEstWaitSec(earliestFreeSec);
+            setLiveEstWait(estMinutes);
           } else if (shopTokens.length > 0 && firstWaitingNum !== null) {
+            const earliestFreeSec = Math.min(...chairBusySec);
             setLivePeopleAhead(0);
-            setLiveEstWait(0);
+            setLiveEstWaitSec(earliestFreeSec);
+            setLiveEstWait(earliestFreeSec <= 0 ? 0 : Math.ceil(earliestFreeSec / 60));
           }
           setLiveTokenStatus(servingCount > 0 ? 'SERVING' : 'WAITING');
         }
@@ -269,9 +303,21 @@ export default function ShopDetailClient() {
 
     syncLiveQueue();
     const timer = setInterval(syncLiveQueue, 4000);
+    const countdown = setInterval(() => {
+      setLiveEstWaitSec((prev) => {
+        if (prev <= 1) {
+          setLiveEstWait(0);
+          return 0;
+        }
+        const next = prev - 1;
+        setLiveEstWait(Math.ceil(next / 60));
+        return next;
+      });
+    }, 1000);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      clearInterval(countdown);
     };
   }, [bookedToken, shop?.id, slug, postServiceReviewed]);
 
@@ -1644,7 +1690,9 @@ export default function ShopDetailClient() {
               </div>
               <div>
                 <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Est. Wait</span>
-                <span className="font-token text-lg sm:text-xl font-bold text-white">{liveEstWait} min</span>
+                <span className="font-token text-lg sm:text-xl font-bold text-white">
+                  {liveEstWait > 0 ? `${liveEstWait} min` : (liveTokenStatus === 'COMPLETED' ? 'Done' : 'Ready')}
+                </span>
               </div>
               <div>
                 <span className="text-[#DCE9E3] text-[10px] uppercase font-bold block">Status</span>
@@ -1661,13 +1709,28 @@ export default function ShopDetailClient() {
             </div>
 
             {/* Dropdown: Click Selected Services -> Customer List -> Click Customer -> Full-Page Services */}
+            {(() => {
+              const getMemberDurationMin = (m) => {
+                const durMatch = String(m.service || '').match(/~\s*(\d+)\s*m\b/i);
+                if (durMatch) return Number(durMatch[1]) || 15;
+                const names = parseMemberServices(m.service);
+                if (names.length > 0) {
+                  return names.reduce((sum, name) => {
+                    const matched = availableServiceOptions.find(o => o.name.toLowerCase() === name.toLowerCase());
+                    return sum + (Number(matched?.duration || matched?.durationMin) || Number(shop?.defaultServiceMin) || 15);
+                  }, 0);
+                }
+                return Number(m.serviceDurationMin) || Number(shop?.avgWaitMin) || 15;
+              };
+              const totalBookingServiceMin = tokenMembers.reduce((sum, m) => sum + getMemberDurationMin(m), 0);
+              return (
             <div className="pt-1 border-t border-white/15">
               <button
                 type="button"
                 onClick={() => setShowTokenServices(prev => !prev)}
                 className="w-full py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-between text-xs font-bold text-white transition-colors cursor-pointer"
               >
-                <span>Selected Services</span>
+                <span>Selected Services • ~{totalBookingServiceMin} min</span>
                 {showTokenServices ? (
                   <ChevronUp className="w-4 h-4 text-[#DCE9E3] shrink-0" />
                 ) : (
@@ -1677,7 +1740,9 @@ export default function ShopDetailClient() {
 
               {showTokenServices && (
                 <div className="mt-2 space-y-1.5">
-                  {tokenMembers.map((member) => (
+                  {tokenMembers.map((member) => {
+                    const mDur = getMemberDurationMin(member);
+                    return (
                     <button
                       key={member.idx}
                       type="button"
@@ -1692,12 +1757,19 @@ export default function ShopDetailClient() {
                           {member.name}{member.isPrimary ? ' (Primary)' : ''}
                         </span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[#DCE9E3] shrink-0" />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-bold text-amber-200 bg-black/25 px-2 py-0.5 rounded-md">
+                          ~{mDur}m
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#DCE9E3] shrink-0" />
+                      </div>
                     </button>
-                  ))}
+                  );})}
                 </div>
               )}
             </div>
+              );
+            })()}
           </div>
 
           {/* Action Buttons */}
