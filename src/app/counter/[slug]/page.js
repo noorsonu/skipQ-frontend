@@ -61,6 +61,7 @@ export default function CounterStaffPage({ params }) {
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState('');
   const [showAddSvc, setShowAddSvc] = useState(false);
+  const [showSvcDropdown, setShowSvcDropdown] = useState(false);
   const [extraSvcName, setExtraSvcName] = useState('');
   const [extraSvcPrice, setExtraSvcPrice] = useState('');
 
@@ -701,47 +702,81 @@ export default function CounterStaffPage({ params }) {
 
             {(() => {
               const summary = parseServiceSummary(currentTok.service);
+              const svcCount = summary.items.length;
               return (
                 <>
+                  {/* Compact Services Dropdown Trigger + Add Button */}
                   <div className="p-3 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-amber-200 leading-snug">
-                      {summary.cleanText}
-                    </span>
                     <button
                       type="button"
-                      onClick={() => setShowAddSvc((prev) => !prev)}
+                      onClick={() => setShowSvcDropdown((prev) => !prev)}
+                      className="flex-1 flex items-center justify-between gap-2 text-left cursor-pointer min-w-0"
+                    >
+                      <span className="text-xs font-bold text-amber-200 truncate">
+                        {svcCount > 0 ? `${svcCount} ${svcCount === 1 ? 'Service' : 'Services'}` : 'General Service'}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-300 shrink-0">
+                        {showSvcDropdown ? 'Hide ▲' : 'View ▼'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSvcDropdown(true);
+                        setShowAddSvc((prev) => !prev);
+                      }}
                       className="px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>{showAddSvc ? 'Close' : 'Add'}</span>
+                      <span>Add</span>
                     </button>
                   </div>
 
-                  {showAddSvc && (
-                    <div className="p-3 rounded-2xl bg-black/30 border border-white/15 flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        placeholder="Custom service..."
-                        value={extraSvcName}
-                        onChange={(e) => setExtraSvcName(e.target.value)}
-                        className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
-                      />
-                      <input
-                        type="number"
-                        min={0}
-                        placeholder="₹"
-                        value={extraSvcPrice}
-                        onChange={(e) => setExtraSvcPrice(e.target.value)}
-                        className="w-20 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={!extraSvcName.trim()}
-                        onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice)}
-                        className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-white text-xs font-black cursor-pointer shrink-0"
-                      >
-                        Add
-                      </button>
+                  {/* Expanded Services List Dropdown + Custom Service Input */}
+                  {showSvcDropdown && (
+                    <div className="p-3 rounded-2xl bg-black/30 border border-white/15 space-y-2.5">
+                      {summary.items.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {summary.items.map((item, idx) => (
+                            <div
+                              key={idx}
+                              className="px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-semibold text-white flex items-center justify-between gap-2"
+                            >
+                              <span className="truncate">{idx + 1}. {item}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-300 font-medium">General Service</p>
+                      )}
+
+                      {showAddSvc && (
+                        <div className="pt-2 border-t border-white/10 flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            placeholder="Custom service..."
+                            value={extraSvcName}
+                            onChange={(e) => setExtraSvcName(e.target.value)}
+                            className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            placeholder="₹"
+                            value={extraSvcPrice}
+                            onChange={(e) => setExtraSvcPrice(e.target.value)}
+                            className="w-20 bg-white/10 border border-white/20 rounded-xl px-2.5 py-2 text-xs font-bold text-white placeholder:text-slate-300 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={!extraSvcName.trim()}
+                            onClick={() => handleAddExtraService(extraSvcName, extraSvcPrice)}
+                            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-white text-xs font-black cursor-pointer shrink-0"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
