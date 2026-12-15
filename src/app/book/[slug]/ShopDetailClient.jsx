@@ -1242,13 +1242,39 @@ export default function ShopDetailClient() {
       // Backend shop UUID
       const validShopId = shop?.id;
 
+      // Live check against backend queue status before issuing tokens so remaining cap is enforced in real time
+      if (validShopId && String(validShopId).includes('-')) {
+        try {
+          const qCheck = await shopApi.getQueueStatus(validShopId);
+          const qLive = qCheck?.data?.data;
+          if (qLive) {
+            const liveIssued = Number(qLive.totalTokensIssued) || 0;
+            const liveCap = Number(shop?.tokenCap) || 50;
+            const liveLeft = Math.max(0, liveCap - liveIssued);
+            setShop((prev) => prev ? {
+              ...prev,
+              totalTokensIssued: liveIssued,
+              waitingCount: qLive.waitingCount ?? prev.waitingCount
+            } : prev);
+            if (liveLeft <= 0) {
+              setErrorMsg('Tokens are not available today. Daily limit reached.');
+              return;
+            }
+            if (effectiveGroupSize > liveLeft) {
+              setErrorMsg(`Only ${liveLeft} ${liveLeft === 1 ? 'token is' : 'tokens are'} left today. Please reduce the number of people to ${liveLeft} or fewer.`);
+              return;
+            }
+          }
+        } catch (e) { }
+      }
+
       const selectedNames = selectedServicesList.map(s => s.price > 0 ? `${s.name} (₹${s.price})` : s.name);
       const totalServiceTime = selectedServicesList.reduce((acc, s) => acc + (s.duration || s.durationMin || 15), 0) || (shop?.avgWaitMin || 15);
 
       const payload = {
         customerName: mainName,
         customerPhone: cleanPhone,
-        groupSize: Math.min(effectiveGroupSize, 4), // Cap at 4 for legacy backend DTO limit
+        groupSize: effectiveGroupSize,
         memberNames: memberEntries,
         selectedServices: selectedNames.length > 0 ? selectedNames : (customerPurpose ? [customerPurpose] : ['General Service']),
         serviceDurationMin: totalServiceTime,
@@ -1436,6 +1462,19 @@ export default function ShopDetailClient() {
         ...primaryTokenEnhanced,
         allTokens: allGroupTokensSummary
       });
+
+      if (validShopId && String(validShopId).includes('-')) {
+        shopApi.getQueueStatus(validShopId).then((qRes) => {
+          const qData = qRes?.data?.data;
+          if (qData) {
+            setShop((prev) => prev ? {
+              ...prev,
+              totalTokensIssued: qData.totalTokensIssued ?? prev.totalTokensIssued,
+              waitingCount: qData.waitingCount ?? prev.waitingCount
+            } : prev);
+          }
+        }).catch(() => { });
+      }
     } catch (err) {
       const msg = err?.message || 'Error occurred while generating token';
       const slotsMatch = msg.match(/Available slots:\s*(\d+)/i);
