@@ -8082,48 +8082,66 @@ export default function MerchantDashboardPage() {
               })()}
             </div>
 
-            {/* CUSTOMER DETAILS & ACTIVITY TABLE */}
+            {/* CUSTOMER DETAILS & ACTIVITY LOG */}
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm space-y-4">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#DCE9E3] pb-4">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-[#176B65] shrink-0" />
-                  <h3 className="font-black text-base text-[#283B3D]">
-                    Customer Activity Log
-                  </h3>
+              <div className="flex flex-col gap-3 border-b border-[#DCE9E3] pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-[#176B65]/10 text-[#176B65] flex items-center justify-center shrink-0">
+                      <Users className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-sm sm:text-base text-[#283B3D] leading-tight">
+                        Customer Activity Log
+                      </h3>
+                      <p className="text-[11px] text-slate-400 font-semibold">
+                        {displayedTableRecords.length} {displayedTableRecords.length === 1 ? 'record' : 'records'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Search & Status Filters */}
-                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto">
-                  <div className="relative w-full sm:w-52">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                {/* Search & Clean Pill Filters */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
-                      placeholder="Search..."
+                      placeholder="Search name, token, service..."
                       value={customerTableSearch}
                       onChange={(e) => setCustomerTableSearch(e.target.value)}
-                      className="pl-9 pr-3 py-2 sm:py-1.5 rounded-xl border border-[#DCE9E3] bg-[#F3F1E9]/60 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65] w-full"
+                      className="pl-9 pr-3 py-2 rounded-2xl border border-[#DCE9E3] bg-[#F8FAF9] text-xs font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65] focus:bg-white w-full transition-colors"
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 sm:inline-flex items-center bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3] text-[11px] font-bold gap-1 w-full sm:w-auto">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {[
-                      { id: 'ALL', label: `All (${currentFiltered.length})` },
-                      { id: 'COMPLETED', label: `Completed (${completedFilteredCount})` },
-                      { id: 'WAITING', label: `In Queue (${waitingFilteredCount + servingFilteredCount})` },
-                      { id: 'NO_SHOW', label: `No-Show (${noShowFilteredCount})` }
-                    ].map(tab => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setCustomerStatusFilter(tab.id)}
-                        className={`px-2.5 py-1.5 sm:py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap text-center ${customerStatusFilter === tab.id
-                          ? 'bg-[#176B65] text-white shadow-xs'
-                          : 'text-[#283B3D]/70 hover:text-[#283B3D]'
+                      { id: 'ALL', label: 'All', count: currentFiltered.length },
+                      { id: 'COMPLETED', label: 'Completed', count: completedFilteredCount },
+                      { id: 'WAITING', label: 'In Queue', count: waitingFilteredCount + servingFilteredCount },
+                      { id: 'NO_SHOW', label: 'No-Show', count: noShowFilteredCount }
+                    ].map(tab => {
+                      const active = customerStatusFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setCustomerStatusFilter(tab.id)}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-all cursor-pointer inline-flex items-center gap-1.5 border ${
+                            active
+                              ? 'bg-[#176B65] text-white border-[#176B65] shadow-xs'
+                              : 'bg-[#F8FAF9] text-[#283B3D]/75 border-[#DCE9E3] hover:bg-[#DCE9E3]/40'
                           }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
+                        >
+                          <span>{tab.label}</span>
+                          <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                            active ? 'bg-white/20 text-white' : 'bg-white text-[#176B65] border border-[#DCE9E3]'
+                          }`}>
+                            {tab.count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
