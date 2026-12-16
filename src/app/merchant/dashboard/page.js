@@ -6049,44 +6049,43 @@ export default function MerchantDashboardPage() {
       {/* ========================================================= */}
       {activeTab === 'COUNTER' && (
         <div className="space-y-6">
-          {/* KEY METRICS SUMMARY */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 w-full">
-            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">In Queue Now</span>
+          {/* KEY METRICS SUMMARY (Balanced 2x2 on Mobile, 4-across on Desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 w-full">
+            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-0.5">
+              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Waiting</span>
               <div className="text-2xl sm:text-3xl font-token font-bold text-[#176B65]">
                 {waitingQueue.length}
               </div>
-              <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Customers Waiting</span>
+              <span className="text-[11px] text-[#283B3D]/60 font-medium block">In line now</span>
             </div>
 
-            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Served Today</span>
+            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-0.5">
+              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Served</span>
               <div className="text-2xl sm:text-3xl font-token font-bold text-[#283B3D]">
                 {todayCompletedCount}
               </div>
-              <span className="text-[11px] text-emerald-700 font-semibold block">Completed Visits</span>
+              <span className="text-[11px] text-emerald-700 font-medium block">Completed today</span>
             </div>
 
-            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1 bg-gradient-to-br from-white to-emerald-50/50 border-emerald-200 col-span-2 sm:col-span-1">
+            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-0.5 bg-gradient-to-br from-white to-emerald-50/50 border-emerald-200">
               <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider flex items-center gap-1">
                 <IndianRupee className="w-3 h-3 text-emerald-700" />
-                <span>Today's Ledger</span>
+                <span>Earnings</span>
               </span>
-              <div className="text-2xl sm:text-3xl font-token font-bold text-emerald-700">
-                ₹{(
-                  completedList.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) +
-                  shopRecords.filter(r => (r.date === new Date().toISOString().slice(0, 10)) && r.status === 'COMPLETED').reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
-                ).toLocaleString('en-IN')}
+              <div className="text-2xl sm:text-3xl font-token font-bold text-emerald-700 truncate">
+                ₹{Array.from(uniqueCompletedMap.values())
+                  .reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+                  .toLocaleString('en-IN')}
               </div>
-              <span className="text-[11px] text-emerald-700 font-semibold block">Live Earnings Today</span>
+              <span className="text-[11px] text-emerald-700 font-medium block">Today&apos;s total</span>
             </div>
 
-            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Skipped / Absent</span>
+            <div className="urban-card rounded-2xl p-3.5 sm:p-4 space-y-0.5">
+              <span className="text-[10px] uppercase font-bold text-[#283B3D]/60 tracking-wider">Skipped</span>
               <div className="text-2xl sm:text-3xl font-token font-bold text-amber-600">
                 {absentList.length}
               </div>
-              <span className="text-[11px] text-[#283B3D]/70 font-semibold block">Recalled if returned</span>
+              <span className="text-[11px] text-[#283B3D]/60 font-medium block">No-show today</span>
             </div>
           </div>
 
