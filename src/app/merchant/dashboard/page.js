@@ -426,6 +426,8 @@ export default function MerchantDashboardPage() {
 
   // BRD FR-709: Multi-Counter / Multi-Station State
   const [stationsList, setStationsList] = useState([]);
+  const lastStationEditRef = useRef(0);
+  const editingStationInputRef = useRef(false);
   const [stationModalOpen, setStationModalOpen] = useState(false);
   const [newStationName, setNewStationName] = useState('');
   const [newStationStaff, setNewStationStaff] = useState('');
@@ -1795,21 +1797,25 @@ export default function MerchantDashboardPage() {
       if (pollCount % 2 === 0) {
         fetchShopReviewsFromCloud(activeShop);
         if (activeShop.id && String(activeShop.id).includes('-')) {
-          shopApi.getShopById(activeShop.id).then((res) => {
-            const rawStations = res?.data?.data?.stationsJson;
-            if (!rawStations) return;
-            try {
-              const cloudStations = JSON.parse(rawStations);
-              if (Array.isArray(cloudStations) && cloudStations.length > 0) {
-                const localStr = localStorage.getItem(getStationsStorageKey(activeShop)) || '';
-                if (localStr !== rawStations) {
-                  stationsListRef.current = cloudStations;
-                  setStationsList(cloudStations);
-                  localStorage.setItem(getStationsStorageKey(activeShop), rawStations);
+          const recentlyEditedStation = editingStationInputRef.current || (Date.now() - lastStationEditRef.current < 8000);
+          if (!recentlyEditedStation) {
+            shopApi.getShopById(activeShop.id).then((res) => {
+              if (editingStationInputRef.current || (Date.now() - lastStationEditRef.current < 8000)) return;
+              const rawStations = res?.data?.data?.stationsJson;
+              if (!rawStations) return;
+              try {
+                const cloudStations = JSON.parse(rawStations);
+                if (Array.isArray(cloudStations) && cloudStations.length > 0) {
+                  const localStr = localStorage.getItem(getStationsStorageKey(activeShop)) || '';
+                  if (localStr !== rawStations) {
+                    stationsListRef.current = cloudStations;
+                    setStationsList(cloudStations);
+                    localStorage.setItem(getStationsStorageKey(activeShop), rawStations);
+                  }
                 }
-              }
-            } catch (e) { }
-          }).catch(() => { });
+              } catch (e) { }
+            }).catch(() => { });
+          }
         }
       }
     }, 3000);
@@ -2933,6 +2939,7 @@ export default function MerchantDashboardPage() {
 
   // BRD FR-709: Multi-Station / Multi-Counter Operations Handlers
   const saveStationsList = (updated) => {
+    lastStationEditRef.current = Date.now();
     stationsListRef.current = updated;
     setStationsList(updated);
     if (!activeShop || typeof window === 'undefined') return;
@@ -2941,7 +2948,9 @@ export default function MerchantDashboardPage() {
       window.dispatchEvent(new Event('storage'));
     } catch (e) { }
     if (activeShop.id && String(activeShop.id).includes('-')) {
-      shopApi.updateStations(activeShop.id, updated).catch(() => { });
+      shopApi.updateStations(activeShop.id, updated).then(() => {
+        lastStationEditRef.current = Date.now();
+      }).catch(() => { });
     }
   };
 
@@ -7274,7 +7283,10 @@ export default function MerchantDashboardPage() {
                             <input
                               type="text"
                               value={station.staffName || ''}
+                              onFocus={() => { editingStationInputRef.current = true; lastStationEditRef.current = Date.now(); }}
+                              onBlur={() => { editingStationInputRef.current = false; lastStationEditRef.current = Date.now(); }}
                               onChange={(e) => {
+                                lastStationEditRef.current = Date.now();
                                 setSavedChairMap(prev => ({ ...prev, [station.id]: false }));
                                 handleUpdateStationStaff(station.id, e.target.value);
                               }}
@@ -7287,6 +7299,8 @@ export default function MerchantDashboardPage() {
                                 type="tel"
                                 maxLength={10}
                                 value={station.staffPhone || ''}
+                                onFocus={() => { editingStationInputRef.current = true; lastStationEditRef.current = Date.now(); }}
+                                onBlur={() => { editingStationInputRef.current = false; lastStationEditRef.current = Date.now(); }}
                                 onChange={(e) => {
                                   const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                                   setSavedChairMap(prev => ({ ...prev, [station.id]: false }));
@@ -7302,6 +7316,8 @@ export default function MerchantDashboardPage() {
                                 inputMode="numeric"
                                 maxLength={4}
                                 value={station.pin ?? String(1001 + Math.max(0, stationsList.findIndex(s => s.id === station.id)))}
+                                onFocus={() => { editingStationInputRef.current = true; lastStationEditRef.current = Date.now(); }}
+                                onBlur={() => { editingStationInputRef.current = false; lastStationEditRef.current = Date.now(); }}
                                 onChange={(e) => {
                                   const val = e.target.value.replace(/\D/g, '').slice(0, 4);
                                   setSavedChairMap(prev => ({ ...prev, [station.id]: false }));
