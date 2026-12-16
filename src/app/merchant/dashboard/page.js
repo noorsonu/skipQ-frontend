@@ -481,27 +481,9 @@ export default function MerchantDashboardPage() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Clean any leftover demo staff names from previous mock seeds
           const sanitized = parsed.map(s => {
-            const isDemoStaff = s.staffName && (
-              s.staffName.includes('Ramesh') ||
-              s.staffName.includes('Sonu') ||
-              s.staffName.includes('Wasim') ||
-              s.staffName.includes('Verma') ||
-              s.staffName.includes('Sunita') ||
-              s.staffName.includes('Neha') ||
-              s.staffName.includes('Imran') ||
-              s.staffName.includes('Alok') ||
-              s.staffName.includes('Rajesh') ||
-              s.staffName.includes('Preeti') ||
-              s.staffName.includes('Manoj') ||
-              s.staffName.includes('Aslam') ||
-              s.staffName.includes('Deepu') ||
-              s.staffName.includes('Vikas') ||
-              s.staffName.includes('Priya')
-            );
             const cleanName = typeof s.name === 'string' ? s.name.replace(/#(\d+)/g, '$1') : s.name;
-            return { ...s, name: cleanName, staffName: isDemoStaff ? '' : s.staffName };
+            return { ...s, name: cleanName };
           });
           return sanitized;
         }
@@ -612,28 +594,7 @@ export default function MerchantDashboardPage() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          // Purge demo mock staff names from previous test sessions
-          const sanitized = parsed.filter(s => {
-            const isDemoStaff = s.name && (
-              s.name.includes('Ramesh') ||
-              s.name.includes('Sonu') ||
-              s.name.includes('Wasim') ||
-              s.name.includes('Verma') ||
-              s.name.includes('Sunita') ||
-              s.name.includes('Neha') ||
-              s.name.includes('Imran') ||
-              s.name.includes('Alok') ||
-              s.name.includes('Rajesh') ||
-              s.name.includes('Preeti') ||
-              s.name.includes('Manoj') ||
-              s.name.includes('Aslam') ||
-              s.name.includes('Deepu') ||
-              s.name.includes('Vikas') ||
-              s.name.includes('Priya')
-            );
-            return !isDemoStaff;
-          });
-          return sanitized;
+          return parsed;
         }
       }
     } catch (e) { }
