@@ -436,6 +436,9 @@ export default function MerchantDashboardPage() {
   const [billingStationId, setBillingStationId] = useState(null);
   const [chairSaveToast, setChairSaveToast] = useState('');
   const [savedChairMap, setSavedChairMap] = useState({});
+  const [stationStatsTargetId, setStationStatsTargetId] = useState(null);
+  const [stationStatsRange, setStationStatsRange] = useState('TODAY'); // TODAY | YESTERDAY | 7D | 30D
+  const [stationStatsSearch, setStationStatsSearch] = useState('');
 
   // Industry Archetypes for Multi-Counter Stations (BRD FR-709)
   const CATEGORY_DEFAULT_STATIONS = {
@@ -3243,15 +3246,49 @@ export default function MerchantDashboardPage() {
 
     const completedCust = station.currentToken;
     const durationMins = Math.max(1, Math.floor((station.timerSeconds || 0) / 60));
+    const nowDate = new Date();
+    const todayKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+    const parsedSvc = parseServiceDetails(completedCust.service || completedCust.customerPurpose);
+    const earnedAmt = (parsedSvc.items || []).reduce((sum, it) => {
+      const m = String(it).match(/₹\s*(\d+(?:,\d+)*)/);
+      return sum + (m ? Number(m[1].replace(/,/g, '')) || 0 : 0);
+    }, 0);
+    const histEntry = {
+      id: completedCust.id || `hist-${Date.now()}`,
+      tokenNumber: completedCust.tokenNumber,
+      customerName: completedCust.customerName || 'Walk-in Guest',
+      customerPhone: completedCust.customerPhone || '',
+      services: parsedSvc.items && parsedSvc.items.length > 0 ? parsedSvc.items : ['General Service'],
+      serviceText: (parsedSvc.items || []).join(', ') || 'General Service',
+      amount: earnedAmt,
+      durationSec: station.timerSeconds || 0,
+      completedAt: nowDate.toISOString(),
+      dateKey: todayKey,
+      chairId: station.id,
+      chairName: station.name
+    };
 
-    // 1. Clear station & mark Free 🟢
+    // 1. Clear station & mark Free 🟢 + record history/metrics
     const updatedStations = stationsList.map(st => {
       if (st.id === stationId) {
+        const prevMetrics = st.dailyMetrics || {};
+        const dayMetric = prevMetrics[todayKey] || { workSeconds: 0, breakSeconds: 0, earned: 0, served: 0 };
+        const prevHist = Array.isArray(st.recentHistory) ? st.recentHistory : [];
         return {
           ...st,
           currentToken: null,
           timerSeconds: 0,
-          totalServedToday: (st.totalServedToday || 0) + 1
+          totalServedToday: (st.totalServedToday || 0) + 1,
+          dailyMetrics: {
+            ...prevMetrics,
+            [todayKey]: {
+              ...dayMetric,
+              workSeconds: (Number(dayMetric.workSeconds) || 0) + (Number(st.timerSeconds) || 0),
+              earned: (Number(dayMetric.earned) || 0) + earnedAmt,
+              served: (Number(dayMetric.served) || 0) + 1
+            }
+          },
+          recentHistory: [histEntry, ...prevHist].slice(0, 120)
         };
       }
       return st;
@@ -7329,6 +7366,19 @@ export default function MerchantDashboardPage() {
                                 }`}
                               >
                                 {savedChairMap[station.id] ? 'Saved ✓' : 'Save'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStationStatsTargetId(station.id);
+                                  setStationStatsRange('TODAY');
+                                  setStationStatsSearch('');
+                                }}
+                                className="px-2 py-1 rounded-lg bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#176B65] border border-[#DCE9E3] text-[10px] font-black cursor-pointer inline-flex items-center gap-1"
+                                title="View worker hours, break time, customers & earnings"
+                              >
+                                <BarChart3 className="w-3 h-3" />
+                                <span>Work &amp; Earnings</span>
                               </button>
                             </div>
                           </div>
@@ -13881,6 +13931,249 @@ export default function MerchantDashboardPage() {
                                 </motion.div>
                               </div>
                             )}
+                          </AnimatePresence>
+
+                          {/* ========================================================= */}
+                          {/* MODAL 12B: WORKER / COUNTER WORK, HOURS & EARNINGS MODAL */}
+                          {/* ========================================================= */}
+                          <AnimatePresence>
+                            {stationStatsTargetId && (() => {
+                              const targetSt = stationsList.find(s => s.id === stationStatsTargetId);
+                              if (!targetSt) return null;
+
+                              const toLocalDateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                              const getOffsetKey = (daysAgo) => {
+                                const d = new Date();
+                                d.setDate(d.getDate() - daysAgo);
+                                return toLocalDateKey(d);
+                              };
+                              const todayK = toLocalDateKey();
+                              const yestK = getOffsetKey(1);
+                              const inRange = (dk) => {
+                                if (!dk) return false;
+                                if (stationStatsRange === 'TODAY') return dk === todayK;
+                                if (stationStatsRange === 'YESTERDAY') return dk === yestK;
+                                const cutoff = getOffsetKey(stationStatsRange === '7D' ? 6 : 29);
+                                return dk >= cutoff && dk <= todayK;
+                              };
+                              const fmtHumanDur = (sec = 0) => {
+                                const s = Math.max(0, Math.floor(Number(sec) || 0));
+                                const h = Math.floor(s / 3600);
+                                const m = Math.floor((s % 3600) / 60);
+                                if (h > 0) return `${h}h ${m}m`;
+                                if (m > 0) return `${m}m`;
+                                return `${s}s`;
+                              };
+
+                              const metricsMap = targetSt.dailyMetrics || {};
+                              let workSec = 0;
+                              let breakSec = 0;
+                              Object.entries(metricsMap).forEach(([dk, m]) => {
+                                if (inRange(dk)) {
+                                  workSec += Number(m?.workSeconds) || 0;
+                                  breakSec += Number(m?.breakSeconds) || 0;
+                                }
+                              });
+
+                              // Merge station.recentHistory + shopRecords for this station
+                              const histMap = new Map();
+                              (Array.isArray(targetSt.recentHistory) ? targetSt.recentHistory : []).forEach((h) => {
+                                const k = `${h.id || ''}_${h.completedAt || ''}`;
+                                if (!histMap.has(k)) histMap.set(k, h);
+                              });
+                              shopRecords
+                                .filter(r => r.status === 'COMPLETED' && (r.assignedStation === targetSt.name || r.stationCompletedFrom === targetSt.name))
+                                .forEach((r) => {
+                                  const dk = r.date || (r.createdAt ? toLocalDateKey(new Date(r.createdAt)) : todayK);
+                                  const k = `${r.id || r.tokenNumber}_${dk}`;
+                                  if (!Array.from(histMap.values()).some(x => String(x.id || x.tokenNumber) === String(r.id || r.tokenNumber) && (x.dateKey || '') === dk)) {
+                                    const p = parseServiceDetails(r.serviceBreakdown || r.service);
+                                    histMap.set(k, {
+                                      id: r.id || r.tokenNumber,
+                                      tokenNumber: r.tokenNumber,
+                                      customerName: r.customerName || 'Customer',
+                                      services: p.items && p.items.length > 0 ? p.items : ['General Service'],
+                                      serviceText: (p.items || []).join(', ') || 'General Service',
+                                      amount: Number(r.amount) || 0,
+                                      durationSec: (Number(r.durationMin) || 0) * 60,
+                                      completedAt: r.createdAt || new Date().toISOString(),
+                                      dateKey: dk
+                                    });
+                                  }
+                                });
+
+                              const rangeList = Array.from(histMap.values())
+                                .filter((item) => {
+                                  const dk = item.dateKey || (item.completedAt ? toLocalDateKey(new Date(item.completedAt)) : '');
+                                  return inRange(dk);
+                                })
+                                .sort((a, b) => new Date(b.completedAt || 0).getTime() - new Date(a.completedAt || 0).getTime());
+
+                              const sq = stationStatsSearch.trim().toLowerCase();
+                              const filteredList = sq
+                                ? rangeList.filter((i) =>
+                                    String(i.customerName || '').toLowerCase().includes(sq) ||
+                                    String(i.serviceText || '').toLowerCase().includes(sq) ||
+                                    String(i.tokenNumber || '').toLowerCase().includes(sq)
+                                  )
+                                : rangeList;
+
+                              const totalEarned = rangeList.reduce((sum, i) => sum + (Number(i.amount) || 0), 0) ||
+                                Object.entries(metricsMap).reduce((sum, [dk, m]) => (inRange(dk) ? sum + (Number(m?.earned) || 0) : sum), 0);
+                              const totalServed = rangeList.length ||
+                                Object.entries(metricsMap).reduce((sum, [dk, m]) => (inRange(dk) ? sum + (Number(m?.served) || 0) : sum), 0);
+
+                              return (
+                                <motion.div
+                                  initial={{ opacity: 0, y: 12 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: 12 }}
+                                  className="fixed inset-0 z-50 bg-[#FAF8F5] text-[#283B3D] overflow-y-auto no-scrollbar"
+                                >
+                                  <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#DCE9E3]">
+                                    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="w-9 h-9 rounded-xl bg-[#176B65]/10 text-[#176B65] flex items-center justify-center shrink-0">
+                                          <BarChart3 className="w-4 h-4" />
+                                        </div>
+                                        <div className="min-w-0">
+                                          <h3 className="text-sm sm:text-base font-black text-[#283B3D] truncate">
+                                            {targetSt.name}{targetSt.staffName ? ` • ${targetSt.staffName}` : ''}
+                                          </h3>
+                                          <p className="text-[11px] text-slate-500 font-semibold truncate">
+                                            Work Hours, Break Time &amp; Earnings
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setStationStatsTargetId(null)}
+                                        className="p-2 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#283B3D] cursor-pointer"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                      <div className="bg-white rounded-2xl p-1 border border-[#DCE9E3] inline-flex flex-wrap gap-1 shadow-2xs">
+                                        {[
+                                          { id: 'TODAY', label: 'Today' },
+                                          { id: 'YESTERDAY', label: 'Yesterday' },
+                                          { id: '7D', label: '1 Week' },
+                                          { id: '30D', label: '1 Month' }
+                                        ].map((r) => (
+                                          <button
+                                            key={r.id}
+                                            type="button"
+                                            onClick={() => setStationStatsRange(r.id)}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer transition-all ${
+                                              stationStatsRange === r.id
+                                                ? 'bg-[#176B65] text-white shadow-xs'
+                                                : 'text-slate-600 hover:bg-[#F3F1E9]'
+                                            }`}
+                                          >
+                                            {r.label}
+                                          </button>
+                                        ))}
+                                      </div>
+
+                                      <div className="relative w-full sm:w-64">
+                                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                        <input
+                                          type="text"
+                                          placeholder="Search customer or service..."
+                                          value={stationStatsSearch}
+                                          onChange={(e) => setStationStatsSearch(e.target.value)}
+                                          className="w-full bg-white border border-[#DCE9E3] rounded-2xl pl-8 pr-3 py-2 text-xs font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                      <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] shadow-2xs">
+                                        <p className="text-[11px] font-bold text-slate-500">Total Earned</p>
+                                        <p className="text-lg font-black text-[#176B65] mt-0.5">₹{totalEarned.toLocaleString('en-IN')}</p>
+                                      </div>
+                                      <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] shadow-2xs">
+                                        <p className="text-[11px] font-bold text-slate-500">Customers</p>
+                                        <p className="text-lg font-black text-[#283B3D] mt-0.5">{totalServed}</p>
+                                      </div>
+                                      <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] shadow-2xs">
+                                        <p className="text-[11px] font-bold text-slate-500">Work Hours</p>
+                                        <p className="text-lg font-black text-emerald-700 mt-0.5">{fmtHumanDur(workSec)}</p>
+                                      </div>
+                                      <div className="bg-white rounded-2xl p-3.5 border border-[#DCE9E3] shadow-2xs">
+                                        <p className="text-[11px] font-bold text-slate-500">Break Time</p>
+                                        <p className="text-lg font-black text-amber-600 mt-0.5">{fmtHumanDur(breakSec)}</p>
+                                      </div>
+                                    </div>
+
+                                    <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#DCE9E3] space-y-3 shadow-2xs">
+                                      <div className="flex items-center justify-between">
+                                        <h4 className="text-xs font-black uppercase tracking-wider text-[#283B3D]">
+                                          Customer &amp; Service History
+                                        </h4>
+                                        <span className="text-[11px] font-bold text-[#176B65]">
+                                          {filteredList.length} {filteredList.length === 1 ? 'record' : 'records'}
+                                        </span>
+                                      </div>
+
+                                      {filteredList.length === 0 ? (
+                                        <div className="py-8 text-center text-xs font-semibold text-slate-400">
+                                          No completed services recorded in this period.
+                                        </div>
+                                      ) : (
+                                        <div className="space-y-2">
+                                          {filteredList.map((item, idx) => (
+                                            <div
+                                              key={item.id || idx}
+                                              className="p-3 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                            >
+                                              <div className="min-w-0 space-y-1">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                  <span className="px-2 py-0.5 rounded-lg bg-[#176B65] text-white text-[11px] font-black">
+                                                    {formatTokenNum(item.tokenNumber)}
+                                                  </span>
+                                                  <span className="text-xs font-black text-[#283B3D]">
+                                                    {item.customerName || 'Customer'}
+                                                  </span>
+                                                  {item.completedAt && (
+                                                    <span className="text-[10px] font-semibold text-slate-400">
+                                                      {new Date(item.completedAt).toLocaleDateString([], { day: '2-digit', month: 'short' })} • {new Date(item.completedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                    </span>
+                                                  )}
+                                                  {item.durationSec > 0 && (
+                                                    <span className="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded-md border border-[#DCE9E3]">
+                                                      {fmtHumanDur(item.durationSec)}
+                                                    </span>
+                                                  )}
+                                                </div>
+                                                <div className="flex flex-wrap gap-1">
+                                                  {(Array.isArray(item.services) && item.services.length > 0 ? item.services : ['General Service']).map((svc, sIdx) => (
+                                                    <span
+                                                      key={sIdx}
+                                                      className="text-[10px] font-bold text-[#176B65] bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-lg"
+                                                    >
+                                                      {svc}
+                                                    </span>
+                                                  ))}
+                                                </div>
+                                              </div>
+                                              <div className="sm:text-right shrink-0 flex sm:block items-center justify-between pt-1 sm:pt-0 border-t sm:border-t-0 border-[#DCE9E3]">
+                                                <span className="text-[10px] font-bold text-slate-400 sm:hidden">Earned</span>
+                                                <span className="text-sm font-black text-[#176B65]">₹{Number(item.amount) || 0}</span>
+                                              </div>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </motion.div>
+                              );
+                            })()}
                           </AnimatePresence>
 
                           {/* ========================================================= */}
