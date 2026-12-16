@@ -1092,11 +1092,24 @@ export default function MerchantRegisterPage() {
       createdAt: new Date().toISOString()
     };
 
-    // Save to localStorage merchant shops as unified client state
+    // Save to localStorage merchant shops as unified client state & ensure clean slate for new shop
     if (typeof window !== 'undefined') {
       try {
+        const cleanSlugKey = (createdSlug || 'shop').toLowerCase();
+        localStorage.removeItem(`ak_shop_stations_${cleanSlugKey}`);
+        localStorage.removeItem(`ak_ready_for_billing_${cleanSlugKey}`);
+        localStorage.removeItem(`ak_shop_completed_${cleanSlugKey}`);
+        localStorage.removeItem(`ak_shop_records_${cleanSlugKey}`);
+        localStorage.removeItem(`ak_chair_history_${cleanSlugKey}`);
+        try {
+          const oldTokens = JSON.parse(localStorage.getItem('ak_customer_tokens') || '[]');
+          if (Array.isArray(oldTokens)) {
+            const filtered = oldTokens.filter(t => (t.shopSlug || '').toLowerCase() !== cleanSlugKey && String(t.shopId) !== String(createdId));
+            localStorage.setItem('ak_customer_tokens', JSON.stringify(filtered));
+          }
+        } catch (e2) { }
         if (regPhotos.length > 0) {
-          localStorage.setItem(`ak_shop_photos_${(createdSlug || 'shop').toLowerCase()}`, JSON.stringify(regPhotos));
+          localStorage.setItem(`ak_shop_photos_${cleanSlugKey}`, JSON.stringify(regPhotos));
         }
         const existing = JSON.parse(localStorage.getItem('ak_merchant_shops') || '[]');
         const updated = [newShop, ...existing.filter(s => s.slug !== newShop.slug && s.id !== newShop.id)];

@@ -114,21 +114,25 @@ export default function ShopDetailClient() {
   const [liveMemberStatuses, setLiveMemberStatuses] = useState({});
   const [postServiceReviewOpen, setPostServiceReviewOpen] = useState(false);
   const [postServiceReviewed, setPostServiceReviewed] = useState(false);
+  const postServicePromptedRef = React.useRef('');
   const [postReviewStars, setPostReviewStars] = useState(5);
   const [postReviewText, setPostReviewText] = useState('');
   const [postReviewSubmitting, setPostReviewSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Live Queue Polling for Confirmed Token: dynamically updates Ahead, Est. Wait, Status, and triggers Review popup when all services complete
+  // Live Queue Polling for Confirmed Token: dynamically updates Ahead, Est. Wait, Status, and triggers Review popup ONCE when all services complete
   useEffect(() => {
     if (!bookedToken) return;
+
+    const tokReviewKey = `ak_reviewed_token_${bookedToken.id || bookedToken.tokenNumber || ''}`;
+    const alreadyDone = typeof window !== 'undefined' && localStorage.getItem(tokReviewKey) === '1';
 
     setLivePeopleAhead(bookedToken.peopleAhead ?? 0);
     const initialMin = bookedToken.estimatedWaitMin ?? 0;
     setLiveEstWait(initialMin);
     setLiveEstWaitSec(initialMin * 60);
     setLiveTokenStatus(bookedToken.status || 'ACTIVE');
-    setPostServiceReviewed(false);
+    setPostServiceReviewed(alreadyDone);
     setPostServiceReviewOpen(false);
 
     const normalizeNum = (val) => Number(String(val || '').replace(/\D/g, '')) || 0;
@@ -239,10 +243,12 @@ export default function ShopDetailClient() {
           setLiveEstWait(0);
           setLiveEstWaitSec(0);
           setLiveTokenStatus('COMPLETED');
-          setPostServiceReviewOpen((prevOpen) => {
-            if (!prevOpen && !postServiceReviewed) return true;
-            return prevOpen;
-          });
+          const promptId = String(bookedToken.id || bookedToken.tokenNumber || 'done');
+          const isStoredReviewed = typeof window !== 'undefined' && localStorage.getItem(`ak_reviewed_token_${bookedToken.id || bookedToken.tokenNumber || ''}`) === '1';
+          if (!isStoredReviewed && postServicePromptedRef.current !== promptId) {
+            postServicePromptedRef.current = promptId;
+            setPostServiceReviewOpen(true);
+          }
         } else if (servingCount > 0 && firstWaitingNum === null) {
           setLivePeopleAhead(0);
           setLiveEstWait(0);
@@ -319,7 +325,7 @@ export default function ShopDetailClient() {
       clearInterval(timer);
       clearInterval(countdown);
     };
-  }, [bookedToken, shop?.id, slug, postServiceReviewed]);
+  }, [bookedToken, shop?.id, slug]);
 
   // OTP Verification State
   const [showOtpModal, setShowOtpModal] = useState(false);
@@ -1970,6 +1976,10 @@ export default function ShopDetailClient() {
                   <button
                     type="button"
                     onClick={() => {
+                      try {
+                        localStorage.setItem(`ak_reviewed_token_${bookedToken.id || bookedToken.tokenNumber || ''}`, '1');
+                      } catch (e) { }
+                      postServicePromptedRef.current = String(bookedToken.id || bookedToken.tokenNumber || 'done');
                       setPostServiceReviewOpen(false);
                       setPostServiceReviewed(true);
                     }}
@@ -1997,6 +2007,10 @@ export default function ShopDetailClient() {
                           });
                         }
                       } catch (e) { }
+                      try {
+                        localStorage.setItem(`ak_reviewed_token_${bookedToken.id || bookedToken.tokenNumber || ''}`, '1');
+                      } catch (e) { }
+                      postServicePromptedRef.current = String(bookedToken.id || bookedToken.tokenNumber || 'done');
                       setPostReviewSubmitting(false);
                       setPostServiceReviewed(true);
                       setPostServiceReviewOpen(false);

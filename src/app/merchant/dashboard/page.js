@@ -1237,11 +1237,11 @@ export default function MerchantDashboardPage() {
       const sSlug = (shop.slug || '').toLowerCase();
       const sName = (shop.name || '').toLowerCase();
 
-      // Find local tokens for this shop
+      // Find local tokens strictly for this shop (by slug or shopId, never by generic shop name)
       const shopLocalTokens = allTokens.filter(t => {
         const tSlug = (t.shopSlug || '').toLowerCase();
-        const tName = (t.shopName || '').toLowerCase();
-        return (tSlug && tSlug === sSlug) || (tName && tName === sName);
+        const matchesId = shop.id && t.shopId && String(t.shopId) === String(shop.id);
+        return Boolean(matchesId || (tSlug && sSlug && tSlug === sSlug));
       });
 
       // Unified map of tokens: backend cloud tokens + local walk-ins
