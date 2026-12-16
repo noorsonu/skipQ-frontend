@@ -153,6 +153,7 @@ export default function MerchantRegisterPage() {
   const [avgWaitMin, setAvgWaitMin] = useState(12);
   const [dailyTokenCap, setDailyTokenCap] = useState(100);
   const [chairCount, setChairCount] = useState(1);
+  const [stationWorkerNames, setStationWorkerNames] = useState({});
   const [tokenPrefix, setTokenPrefix] = useState('SQ');
   const [enableWhatsapp, setEnableWhatsapp] = useState(true);
 
@@ -1060,8 +1061,8 @@ export default function MerchantRegisterPage() {
       const totalChairs = Math.max(1, Number(chairCount) || 1);
       const initialStations = Array.from({ length: totalChairs }, (_, idx) => ({
         id: `station-${Date.now()}-${idx + 1}`,
-        name: `Chair ${idx + 1}`,
-        staffName: '',
+        name: `Counter ${idx + 1}`,
+        staffName: String(stationWorkerNames[idx] || '').trim(),
         staffPhone: '',
         pin: String(1001 + idx),
         active: true,
@@ -1795,11 +1796,11 @@ export default function MerchantRegisterPage() {
               }}
             />
 
-            {/* Mandatory Chairs / Counters Setup */}
-            <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-2.5">
+            {/* Mandatory Counters / Workers Setup */}
+            <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-bold text-[#283B3D]">
-                  Chairs / Counters *
+                  Counters / Workers *
                 </label>
                 <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3] px-2 py-0.5 rounded-full">
                   Required to accept tokens
@@ -1817,7 +1818,7 @@ export default function MerchantRegisterPage() {
                         : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]/40'
                     }`}
                   >
-                    {n} {n === 1 ? 'Chair' : 'Chairs'}
+                    {n}
                   </button>
                 ))}
                 <input
@@ -1827,8 +1828,26 @@ export default function MerchantRegisterPage() {
                   value={chairCount}
                   onChange={(e) => setChairCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                   className="bg-white border border-[#DCE9E3] rounded-xl px-2 py-2 text-xs font-black text-center text-[#283B3D] focus:outline-none focus:border-[#176B65]"
-                  title="Custom number of chairs"
+                  title="Custom count"
                 />
+              </div>
+
+              {/* Per-Counter Worker Name Inputs */}
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                {Array.from({ length: Math.max(1, Number(chairCount) || 1) }, (_, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-[#176B65]/10 text-[#176B65] text-xs font-black flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      placeholder={`Worker ${idx + 1} name (Optional)`}
+                      value={stationWorkerNames[idx] || ''}
+                      onChange={(e) => setStationWorkerNames((prev) => ({ ...prev, [idx]: e.target.value }))}
+                      className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
 
