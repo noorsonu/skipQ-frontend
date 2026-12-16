@@ -304,8 +304,9 @@ export default function HomePage() {
   });
 
   return (
-    <div className="space-y-6 sm:space-y-10">
+    <>
       <MobileOnboarding />
+      <div className="space-y-6 sm:space-y-10">
 
       {/* ========================================================= */}
       {/* SECTION 1: HERO SECTION                                   */}
@@ -988,5 +989,6 @@ export default function HomePage() {
       </section>
 
     </div>
+    </>
   );
 }

@@ -84,7 +84,7 @@ export default function MobileOnboarding() {
   const IconComp = slide.icon;
 
   return (
-    <div className="fixed inset-0 z-[120] md:hidden bg-[#0A1D1B] text-white flex flex-col justify-between overflow-hidden select-none">
+    <div className="fixed inset-0 w-full h-[100dvh] min-h-[100svh] !m-0 z-[120] md:hidden bg-[#061413] text-white flex flex-col justify-between overflow-hidden select-none">
       {/* Full-Screen Animated Background Image */}
       <AnimatePresence mode="wait" custom={direction}>
         <motion.div
