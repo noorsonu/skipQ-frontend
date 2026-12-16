@@ -324,6 +324,8 @@ export default function MerchantDashboardPage() {
   // Persistent Real Records for Analytics & Customer Logs
   const [shopRecords, setShopRecords] = useState([]);
   const [customerTableSearch, setCustomerTableSearch] = useState('');
+  const [rushChartType, setRushChartType] = useState('LINE'); // 'LINE' | 'BAR' | 'PIE'
+  const [selectedRushHour, setSelectedRushHour] = useState(null);
   const [customerStatusFilter, setCustomerStatusFilter] = useState('ALL'); // ALL, COMPLETED, SERVING, WAITING, NO_SHOW
 
   // BRD FR-707: Quick Break / Pause Timer State
@@ -7844,63 +7846,230 @@ export default function MerchantDashboardPage() {
               </div>
             </div>
 
-            {/* 24-HOUR GRAPH (12 AM TO 12 AM) */}
+            {/* 24-HOUR GRAPH (12 AM TO 12 AM) — ALL ON ONE SCREEN WITH LINE / BAR / PIE SWITCHER */}
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE9E3] pb-3.5">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#DCE9E3] pb-3.5">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Flame className="w-5 h-5 text-amber-500 shrink-0" />
                   <h3 className="font-black text-base text-[#283B3D]">
-                    Today&apos;s Rush Hours
+                    24-Hour Rush Stats (12 AM – 12 AM)
                   </h3>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold self-start sm:self-auto">
-                  <span>🔥 Peak:</span>
-                  <span className="font-black text-amber-700">{peakHourSummary}</span>
+                <div className="flex items-center justify-between sm:justify-end gap-2 flex-wrap">
+                  <div className="inline-flex items-center bg-[#F3F1E9] p-1 rounded-xl border border-[#DCE9E3] text-[11px] font-black gap-0.5">
+                    {[
+                      { id: 'LINE', label: 'Line' },
+                      { id: 'BAR', label: 'Bar' },
+                      { id: 'PIE', label: 'Pie' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setRushChartType(opt.id)}
+                        className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all ${
+                          rushChartType === opt.id
+                            ? 'bg-[#176B65] text-white shadow-xs'
+                            : 'text-[#283B3D]/70 hover:text-[#283B3D]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                    <span>🔥 Peak:</span>
+                    <span className="font-black text-amber-700">{peakHourSummary}</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Compact 8-Slot Responsive Bar Visualizer (Zero Horizontal Scroll) */}
-              {(() => {
-                const slotLabels = ['12-3a', '3-6a', '6-9a', '9-12p', '12-3p', '3-6p', '6-9p', '9-12a'];
-                const slots = slotLabels.map((label, sIdx) => {
-                  const startH = sIdx * 3;
-                  const count = hourly24Data
-                    .slice(startH, startH + 3)
-                    .reduce((sum, h) => sum + (Number(h.count) || 0), 0);
-                  return { label, count };
+              {selectedRushHour && (
+                <div className="px-3 py-1.5 rounded-xl bg-[#F3F1E9] border border-[#DCE9E3] text-xs font-bold text-[#283B3D] flex items-center justify-between">
+                  <span>{selectedRushHour.displayLabel}: <strong className="text-[#176B65]">{selectedRushHour.count}</strong> {selectedRushHour.count === 1 ? 'token' : 'tokens'}</span>
+                  <button type="button" onClick={() => setSelectedRushHour(null)} className="text-[10px] text-slate-500 font-bold cursor-pointer">Clear</button>
+                </div>
+              )}
+
+              {rushChartType === 'LINE' && (() => {
+                const w = 600;
+                const h = 160;
+                const padL = 20;
+                const padR = 20;
+                const padT = 18;
+                const padB = 26;
+                const plotW = w - padL - padR;
+                const plotH = h - padT - padB;
+                const maxVal = Math.max(1, maxHourTokens);
+                const pts = hourly24Data.map((item, idx) => {
+                  const x = padL + (idx / 23) * plotW;
+                  const y = padT + plotH - ((Number(item.count) || 0) / maxVal) * plotH;
+                  return { ...item, x, y, idx };
                 });
-                const maxSlotCount = Math.max(0, ...slots.map((s) => s.count));
+                const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+                const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+                const xTicks = [
+                  { idx: 0, label: '12a' },
+                  { idx: 3, label: '3a' },
+                  { idx: 6, label: '6a' },
+                  { idx: 9, label: '9a' },
+                  { idx: 12, label: '12p' },
+                  { idx: 15, label: '3p' },
+                  { idx: 18, label: '6p' },
+                  { idx: 21, label: '9p' },
+                  { idx: 23, label: '12a' }
+                ];
+
                 return (
-                  <div className="pt-1 space-y-2">
-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-2.5 items-end h-36 border-b border-slate-200 pb-2">
-                      {slots.map((slot, idx) => {
-                        const isPeak = maxSlotCount > 0 && slot.count === maxSlotCount;
-                        const heightPercent = maxSlotCount > 0 && slot.count > 0
-                          ? Math.max(18, Math.round((slot.count / maxSlotCount) * 100))
-                          : 8;
+                  <div className="w-full pt-1">
+                    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-44 sm:h-48 overflow-visible">
+                      <defs>
+                        <linearGradient id="rushLineGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#176B65" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#176B65" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      {[0, 0.5, 1].map((frac, gi) => {
+                        const gy = padT + plotH * (1 - frac);
                         return (
-                          <div key={idx} className="flex flex-col items-center gap-1 h-full justify-end">
-                            <span className={`text-[10px] font-black ${
-                              isPeak ? 'text-amber-700' : slot.count > 0 ? 'text-[#176B65]' : 'text-slate-300'
-                            }`}>
-                              {slot.count}
+                          <line key={gi} x1={padL} y1={gy} x2={w - padR} y2={gy} stroke="#E2E8F0" strokeDasharray="3 3" strokeWidth="1" />
+                        );
+                      })}
+                      <path d={areaPath} fill="url(#rushLineGrad)" />
+                      <path d={linePath} fill="none" stroke="#176B65" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                      {pts.map((p) => {
+                        const isPeak = maxHourTokens > 0 && p.count === maxHourTokens;
+                        return (
+                          <g key={p.idx} className="cursor-pointer" onClick={() => setSelectedRushHour(p)}>
+                            <circle cx={p.x} cy={p.y} r={p.count > 0 ? (isPeak ? 5 : 3.5) : 2} fill={isPeak ? '#F2A15A' : p.count > 0 ? '#176B65' : '#CBD5E1'} stroke="#FFFFFF" strokeWidth="1.5" />
+                            {p.count > 0 && (
+                              <text x={p.x} y={p.y - 8} textAnchor="middle" fontSize="10" fontWeight="800" fill={isPeak ? '#B45309' : '#176B65'}>
+                                {p.count}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                      {xTicks.map((t) => {
+                        const tx = padL + (t.idx / 23) * plotW;
+                        return (
+                          <text key={`${t.idx}-${t.label}`} x={tx} y={h - 6} textAnchor="middle" fontSize="10" fontWeight="700" fill="#64748B">
+                            {t.label}
+                          </text>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                );
+              })()}
+
+              {rushChartType === 'BAR' && (
+                <div className="w-full pt-1 space-y-1.5">
+                  <div className="grid items-end gap-0.5 sm:gap-1 h-40 border-b border-slate-200 pb-1.5" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
+                    {hourly24Data.map((item) => {
+                      const isPeak = maxHourTokens > 0 && item.count === maxHourTokens;
+                      const heightPercent = maxHourTokens > 0 && item.count > 0
+                        ? Math.max(14, Math.round((item.count / maxHourTokens) * 100))
+                        : 6;
+                      return (
+                        <button
+                          key={item.hour}
+                          type="button"
+                          onClick={() => setSelectedRushHour(item)}
+                          className="flex flex-col items-center justify-end h-full gap-0.5 cursor-pointer group"
+                          title={`${item.displayLabel}: ${item.count}`}
+                        >
+                          {item.count > 0 && (
+                            <span className={`text-[8px] sm:text-[9px] font-black leading-none ${isPeak ? 'text-amber-700' : 'text-[#176B65]'}`}>
+                              {item.count}
                             </span>
-                            <div
-                              style={{ height: `${heightPercent}%` }}
-                              className={`w-full max-w-[36px] rounded-t-lg transition-all ${
-                                isPeak
-                                  ? 'bg-gradient-to-t from-amber-500 to-[#F2A15A] shadow-sm'
-                                  : slot.count > 0
-                                    ? 'bg-gradient-to-t from-[#176B65] to-[#283B3D]'
-                                    : 'bg-slate-100'
-                              }`}
+                          )}
+                          <div
+                            style={{ height: `${heightPercent}%` }}
+                            className={`w-full rounded-t-sm sm:rounded-t-md transition-all ${
+                              isPeak
+                                ? 'bg-gradient-to-t from-amber-500 to-[#F2A15A]'
+                                : item.count > 0
+                                  ? 'bg-gradient-to-t from-[#176B65] to-[#283B3D]'
+                                  : 'bg-slate-100 group-hover:bg-slate-200'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 px-0.5">
+                    <span>12a</span>
+                    <span>3a</span>
+                    <span>6a</span>
+                    <span>9a</span>
+                    <span>12p</span>
+                    <span>3p</span>
+                    <span>6p</span>
+                    <span>9p</span>
+                    <span>12a</span>
+                  </div>
+                </div>
+              )}
+
+              {rushChartType === 'PIE' && (() => {
+                const buckets = [
+                  { label: 'Morning (6a–12p)', hours: [6, 7, 8, 9, 10, 11], color: '#176B65' },
+                  { label: 'Afternoon (12p–5p)', hours: [12, 13, 14, 15, 16], color: '#F2A15A' },
+                  { label: 'Evening (5p–9p)', hours: [17, 18, 19, 20], color: '#0EA5E9' },
+                  { label: 'Night (9p–6a)', hours: [21, 22, 23, 0, 1, 2, 3, 4, 5], color: '#64748B' }
+                ].map((b) => ({
+                  ...b,
+                  count: hourly24Data
+                    .filter((h) => b.hours.includes(h.hour))
+                    .reduce((sum, h) => sum + (Number(h.count) || 0), 0)
+                }));
+                const totalPie = buckets.reduce((sum, b) => sum + b.count, 0);
+                const r = 48;
+                const circ = 2 * Math.PI * r;
+                let accOffset = 0;
+
+                return (
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-6 py-2">
+                    <div className="relative w-36 h-36 shrink-0">
+                      <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
+                        <circle cx="60" cy="60" r={r} fill="none" stroke="#E2E8F0" strokeWidth="18" />
+                        {totalPie > 0 && buckets.map((b, i) => {
+                          if (b.count === 0) return null;
+                          const segLen = (b.count / totalPie) * circ;
+                          const dashOffset = -accOffset;
+                          accOffset += segLen;
+                          return (
+                            <circle
+                              key={i}
+                              cx="60"
+                              cy="60"
+                              r={r}
+                              fill="none"
+                              stroke={b.color}
+                              strokeWidth="18"
+                              strokeDasharray={`${segLen} ${circ - segLen}`}
+                              strokeDashoffset={dashOffset}
                             />
-                            <span className={`text-[10px] font-bold whitespace-nowrap ${
-                              isPeak ? 'text-amber-700 font-black' : slot.count > 0 ? 'text-[#283B3D]' : 'text-slate-400'
-                            }`}>
-                              {slot.label}
-                            </span>
+                          );
+                        })}
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-lg font-black text-[#283B3D]">{totalPie}</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">Tokens</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 w-full sm:w-auto">
+                      {buckets.map((b, i) => {
+                        const pct = totalPie > 0 ? Math.round((b.count / totalPie) * 100) : 0;
+                        return (
+                          <div key={i} className="p-2.5 rounded-2xl bg-[#F8FAF9] border border-[#DCE9E3] flex items-center gap-2">
+                            <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-bold text-[#283B3D] truncate">{b.label}</p>
+                              <p className="text-xs font-black text-[#176B65]">{b.count} ({pct}%)</p>
+                            </div>
                           </div>
                         );
                       })}
@@ -7908,40 +8077,6 @@ export default function MerchantDashboardPage() {
                   </div>
                 );
               })()}
-            </div>
-
-            {/* Service Mix Breakdown */}
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#DCE9E3] shadow-sm space-y-4">
-              <div className="border-b border-[#DCE9E3] pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#176B65] shrink-0" />
-                  <h3 className="font-black text-base text-[#283B3D]">Services Breakdown</h3>
-                </div>
-                <span className="text-xs font-bold text-slate-500">
-                  {serviceMixList.length} {serviceMixList.length === 1 ? 'Service' : 'Services'}
-                </span>
-              </div>
-
-              {serviceMixList.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-1">
-                  {serviceMixList.map((item, idx) => (
-                    <div key={idx} className="p-4 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-2">
-                      <div className="flex items-center justify-between text-xs font-black text-[#283B3D]">
-                        <span className="truncate pr-2">{item.service}</span>
-                        <span className="text-[#176B65] shrink-0">{item.percent}% ({item.count})</span>
-                      </div>
-                      <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#176B65] rounded-full transition-all"
-                          style={{ width: `${item.percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-400 py-3">No service data yet.</p>
-              )}
             </div>
 
             {/* CUSTOMER DETAILS & ACTIVITY TABLE */}
