@@ -2816,8 +2816,44 @@ export default function ShopDetailClient() {
                 </div>
               )}
 
-              {/* Daily Token Availability Guard */}
+              {/* Daily Token Availability & Active Chair Guard */}
               {(() => {
+                let activeChairsCount = 0;
+                if (shop?.stationsJson) {
+                  try {
+                    const parsedSt = JSON.parse(shop.stationsJson);
+                    if (Array.isArray(parsedSt)) {
+                      activeChairsCount = parsedSt.filter((s) => s && s.active !== false).length;
+                    }
+                  } catch (e) { }
+                }
+
+                if (activeChairsCount === 0) {
+                  return (
+                    <div className="py-8 px-5 rounded-3xl bg-amber-50/80 border border-amber-200 text-center space-y-4">
+                      <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto border border-amber-200">
+                        <Store className="w-7 h-7" />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="inline-block text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                          Setup In Progress
+                        </span>
+                        <h3 className="text-lg font-black text-[#283B3D]">Counter Not Ready Yet</h3>
+                        <p className="text-xs text-slate-600 font-medium max-w-sm mx-auto leading-relaxed">
+                          {shop?.name || 'This shop'} has not added any active Chairs / Counters yet. Token booking will open as soon as a counter is added.
+                        </p>
+                      </div>
+                      <Link
+                        href="/shops"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black shadow-sm"
+                      >
+                        <span>Browse Nearby Shops</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
+                  );
+                }
+
                 const cap = Number(shop?.tokenCap) || 50;
                 const issued = Number(shop?.totalTokensIssued) || 0;
                 const tokensLeft = Math.max(0, cap - issued);

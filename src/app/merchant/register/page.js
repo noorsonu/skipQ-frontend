@@ -152,6 +152,7 @@ export default function MerchantRegisterPage() {
   // Step 3: Queue Settings
   const [avgWaitMin, setAvgWaitMin] = useState(12);
   const [dailyTokenCap, setDailyTokenCap] = useState(100);
+  const [chairCount, setChairCount] = useState(1);
   const [tokenPrefix, setTokenPrefix] = useState('SQ');
   const [enableWhatsapp, setEnableWhatsapp] = useState(true);
 
@@ -1056,6 +1057,23 @@ export default function MerchantRegisterPage() {
       if (regPhotos.length > 0 && createdId && String(createdId).includes('-')) {
         await shopApi.updatePhotos(createdId, regPhotos).catch(() => {});
       }
+      const totalChairs = Math.max(1, Number(chairCount) || 1);
+      const initialStations = Array.from({ length: totalChairs }, (_, idx) => ({
+        id: `station-${Date.now()}-${idx + 1}`,
+        name: `Chair ${idx + 1}`,
+        staffName: '',
+        staffPhone: '',
+        pin: String(1001 + idx),
+        active: true,
+        paused: false,
+        attendanceStatus: 'PRESENT',
+        currentToken: null,
+        timerSeconds: 0,
+        totalServedToday: 0
+      }));
+      if (createdId && String(createdId).includes('-')) {
+        await shopApi.updateStations(createdId, initialStations).catch(() => {});
+      }
     } catch (apiErr) {
       const msg = apiErr?.response?.data?.message || apiErr?.message || 'Unable to register shop on server.';
       console.warn("Backend createShop response notice:", apiErr?.response?.data || apiErr?.message);
@@ -1111,6 +1129,9 @@ export default function MerchantRegisterPage() {
         if (regPhotos.length > 0) {
           localStorage.setItem(`ak_shop_photos_${cleanSlugKey}`, JSON.stringify(regPhotos));
         }
+        try {
+          localStorage.setItem(`ak_shop_stations_${cleanSlugKey}`, JSON.stringify(initialStations));
+        } catch (e3) { }
         const existing = JSON.parse(localStorage.getItem('ak_merchant_shops') || '[]');
         const updated = [newShop, ...existing.filter(s => s.slug !== newShop.slug && s.id !== newShop.id)];
         localStorage.setItem('ak_logged_in', 'true');
@@ -1773,6 +1794,43 @@ export default function MerchantRegisterPage() {
                 }
               }}
             />
+
+            {/* Mandatory Chairs / Counters Setup */}
+            <div className="p-4 rounded-2xl bg-[#F3F1E9]/70 border border-[#DCE9E3] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-[#283B3D]">
+                  Chairs / Counters *
+                </label>
+                <span className="text-[10px] font-bold text-[#176B65] bg-[#DCE9E3] px-2 py-0.5 rounded-full">
+                  Required to accept tokens
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 2, 3].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setChairCount(n)}
+                    className={`py-2 rounded-xl text-xs font-black border cursor-pointer transition-all ${
+                      chairCount === n
+                        ? 'bg-[#176B65] text-white border-[#176B65]'
+                        : 'bg-white text-[#283B3D] border-[#DCE9E3] hover:bg-[#DCE9E3]/40'
+                    }`}
+                  >
+                    {n} {n === 1 ? 'Chair' : 'Chairs'}
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={chairCount}
+                  onChange={(e) => setChairCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                  className="bg-white border border-[#DCE9E3] rounded-xl px-2 py-2 text-xs font-black text-center text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                  title="Custom number of chairs"
+                />
+              </div>
+            </div>
 
             <ShopPhotosUploader
               photos={regPhotos}

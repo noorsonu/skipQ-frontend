@@ -6194,21 +6194,14 @@ export default function MerchantDashboardPage() {
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>{stationsList.filter(s => s.active).length > 0 ? "Calling Desk" : "Live Desk"}</span>
                   </span>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200 bg-black/35 border border-white/15 px-3 py-1.5 rounded-xl">
-                    {stationsList.filter(s => s.active).length > 0 ? (
-                      <>
-                        <Users className="w-3.5 h-3.5 text-[#F2A15A] shrink-0" />
-                        <span className="font-mono font-black text-white">
-                          {stationsList.filter(s => s.active && s.currentToken).length}/{stationsList.filter(s => s.active).length} Active
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="font-mono font-black text-white">{formatTimer(counterSeconds)}</span>
-                      </>
-                    )}
-                  </div>
+                  {stationsList.filter(s => s.active).length > 0 && (
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200 bg-black/35 border border-white/15 px-3 py-1.5 rounded-xl">
+                      <Users className="w-3.5 h-3.5 text-[#F2A15A] shrink-0" />
+                      <span className="font-mono font-black text-white">
+                        {stationsList.filter(s => s.active && s.currentToken).length}/{stationsList.filter(s => s.active).length} Active
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Live Multi-Staff Chairs Service: Collapsible Grid (Scalable for 8-9+ Counters) */}
@@ -6850,6 +6843,19 @@ export default function MerchantDashboardPage() {
                       }`}>
                       {shopStatus === 'CLOSED' ? 'Shop Closed' : 'On Break'}
                     </span>
+                  ) : stationsList.filter(s => s.active).length === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStationModalOpen(true);
+                        setAnnouncementMsg('Please create at least 1 Chair / Counter before issuing tokens.');
+                        setTimeout(() => setAnnouncementMsg(''), 3500);
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Chair First</span>
+                    </button>
                   ) : (
                     <button
                       type="button"
