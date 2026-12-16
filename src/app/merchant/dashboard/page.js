@@ -1974,7 +1974,8 @@ export default function MerchantDashboardPage() {
       stationModalOpen ||
       broadcastModalOpen ||
       resetModalOpen ||
-      selectedChairDetailId
+      selectedChairDetailId ||
+      stationStatsTargetId
     );
     if (typeof document !== 'undefined') {
       document.body.style.overflow = anyFullPageOpen ? 'hidden' : '';
@@ -1998,7 +1999,8 @@ export default function MerchantDashboardPage() {
     stationModalOpen,
     broadcastModalOpen,
     resetModalOpen,
-    selectedChairDetailId
+    selectedChairDetailId,
+    stationStatsTargetId
   ]);
 
   // Countdown Timer for Quick Break (BRD FR-707)
@@ -6272,10 +6274,11 @@ export default function MerchantDashboardPage() {
                               key={st.id}
                               type="button"
                               onClick={() => {
-                                setChairDetailPage(1);
-                                setSelectedChairDetailId(st.id);
+                                setStationStatsTargetId(st.id);
+                                setStationStatsRange('TODAY');
+                                setStationStatsSearch('');
                               }}
-                              title={`Click to view ${st.name} details, Counter Link & PIN`}
+                              title={`Click to view ${st.name} Work, Hours & Earnings`}
                               className={`px-2.5 py-2 rounded-xl text-xs font-bold flex flex-col gap-1 border text-left cursor-pointer transition-all hover:ring-1 hover:ring-white/30 active:scale-98 min-w-0 ${
                                 isAbsent
                                   ? 'bg-rose-950/40 border-rose-400/40 text-rose-200 hover:bg-rose-900/40'
@@ -7366,19 +7369,6 @@ export default function MerchantDashboardPage() {
                                 }`}
                               >
                                 {savedChairMap[station.id] ? 'Saved ✓' : 'Save'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setStationStatsTargetId(station.id);
-                                  setStationStatsRange('TODAY');
-                                  setStationStatsSearch('');
-                                }}
-                                className="px-2 py-1 rounded-lg bg-[#F3F1E9] hover:bg-[#DCE9E3] text-[#176B65] border border-[#DCE9E3] text-[10px] font-black cursor-pointer inline-flex items-center gap-1"
-                                title="View worker hours, break time, customers & earnings"
-                              >
-                                <BarChart3 className="w-3 h-3" />
-                                <span>Work &amp; Earnings</span>
                               </button>
                             </div>
                           </div>
