@@ -1986,21 +1986,17 @@ export default function MerchantRegisterPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={handleDownloadRegistrationStandee}
+              onClick={async () => {
+                await handleDownloadRegistrationStandee();
+                if (typeof window !== 'undefined' && typeof window.print === 'function') {
+                  window.print();
+                }
+              }}
               disabled={isDownloadingRegStandee}
               className="py-3 px-5 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer active:scale-98 disabled:opacity-50"
             >
               <Download className={`w-4 h-4 text-[#F2A15A] ${isDownloadingRegStandee ? 'animate-bounce' : ''}`} />
-              <span>{isDownloadingRegStandee ? 'Generating Poster...' : 'Download Standee Poster'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="py-3 px-5 rounded-2xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-xs font-bold text-[#283B3D] flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-            >
-              <Printer className="w-4 h-4 text-[#176B65]" />
-              <span>Print Poster</span>
+              <span>{isDownloadingRegStandee ? 'Generating Poster...' : 'Download / Print Poster'}</span>
             </button>
 
             <button
