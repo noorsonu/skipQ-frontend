@@ -418,13 +418,12 @@ export default function MyTokensPage() {
         localTokens = cleanedLocal;
       }
 
-      // Strictly isolate tokens: phone matches ONLY phone's data, guest gets ONLY unassigned guest tokens
+      // Strictly isolate tokens: require logged-in user (token + phone), never leak cached tokens to Guest
       let scopedLocal = [];
-      if (cleanPhone) {
+      if (token && cleanPhone) {
         scopedLocal = localTokens.filter(t => normalizePhone(t.customerPhone) === cleanPhone);
       } else {
-        // Guest mode: only show tokens created in guest mode without a phone number
-        scopedLocal = localTokens.filter(t => !t.customerPhone || t.isGuest);
+        scopedLocal = [];
       }
 
       // Check if any scopedLocal token has been completed or cancelled
@@ -466,7 +465,12 @@ export default function MyTokensPage() {
                 lt.peopleAhead = bToken.waitingAhead;
               }
             }
-          } catch (e) { }
+          } catch (e) {
+            if (e?.response?.status === 404) {
+              // Token or shop was deleted/purged from database — do not show stale local entry
+              continue;
+            }
+          }
         }
 
         remainingScopedLocal.push(lt);
