@@ -1094,15 +1094,31 @@ export default function MerchantDashboardPage() {
       ])
     ];
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvText = rows.map(e => e.join(',')).join('\n');
+    const fileName = `${activeShop?.slug || 'shop'}-${analyticsDateRange.toLowerCase()}-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `${activeShop?.slug || 'shop'}-${analyticsDateRange.toLowerCase()}-hisaab-report-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('href', url);
+    link.setAttribute('download', fileName);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setAnnouncementMsg(`📥 Exported ${recordsToExport.length} customer records & bill amounts to CSV.`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        const file = new File([blob], fileName, { type: 'text/csv' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({
+            title: `${activeShop?.name || 'SkipQ'} Report`,
+            files: [file]
+          }).catch(() => { });
+        }
+      } catch (e) { }
+    }
+
+    setAnnouncementMsg(`📥 Downloaded ${recordsToExport.length} customer records.`);
     setTimeout(() => setAnnouncementMsg(''), 4000);
   };
 
@@ -7727,28 +7743,16 @@ export default function MerchantDashboardPage() {
                   ))}
                 </div>
 
-                {/* Export CSV & Print Buttons */}
-                <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={handleDownloadCsv}
-                    className="px-3.5 py-2 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                    title="Download customer records in CSV format (FR-1203)"
-                  >
-                    <Download className="w-4 h-4 text-[#F2A15A] shrink-0" />
-                    <span>Export CSV</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => typeof window !== 'undefined' && window.print()}
-                    className="px-3.5 py-2 rounded-2xl bg-white border border-[#DCE9E3] hover:bg-slate-50 text-[#283B3D] font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
-                    title="Print Analytics & Customer Summary Sheet"
-                  >
-                    <Printer className="w-4 h-4 text-[#176B65] shrink-0" />
-                    <span>Print Sheet</span>
-                  </button>
-                </div>
+                {/* Single Share / Download Report Button */}
+                <button
+                  type="button"
+                  onClick={handleDownloadCsv}
+                  className="px-4 py-2 rounded-2xl bg-[#176B65] hover:bg-[#125550] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap w-full sm:w-auto"
+                  title="Download or Share Report"
+                >
+                  <Download className="w-4 h-4 text-[#F2A15A] shrink-0" />
+                  <span>Share / Download</span>
+                </button>
               </div>
             </div>
 
@@ -7909,15 +7913,15 @@ export default function MerchantDashboardPage() {
                 const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
                 const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
                 const xTicks = [
-                  { idx: 0, label: '12a' },
-                  { idx: 3, label: '3a' },
-                  { idx: 6, label: '6a' },
-                  { idx: 9, label: '9a' },
-                  { idx: 12, label: '12p' },
-                  { idx: 15, label: '3p' },
-                  { idx: 18, label: '6p' },
-                  { idx: 21, label: '9p' },
-                  { idx: 23, label: '12a' }
+                  { idx: 0, label: '12 AM' },
+                  { idx: 3, label: '3 AM' },
+                  { idx: 6, label: '6 AM' },
+                  { idx: 9, label: '9 AM' },
+                  { idx: 12, label: '12 PM' },
+                  { idx: 15, label: '3 PM' },
+                  { idx: 18, label: '6 PM' },
+                  { idx: 21, label: '9 PM' },
+                  { idx: 23, label: '12 AM' }
                 ];
 
                 return (
@@ -7998,26 +8002,26 @@ export default function MerchantDashboardPage() {
                       );
                     })}
                   </div>
-                  <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 px-0.5">
-                    <span>12a</span>
-                    <span>3a</span>
-                    <span>6a</span>
-                    <span>9a</span>
-                    <span>12p</span>
-                    <span>3p</span>
-                    <span>6p</span>
-                    <span>9p</span>
-                    <span>12a</span>
+                  <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-bold text-slate-500 px-0.5">
+                    <span>12 AM</span>
+                    <span>3 AM</span>
+                    <span>6 AM</span>
+                    <span>9 AM</span>
+                    <span>12 PM</span>
+                    <span>3 PM</span>
+                    <span>6 PM</span>
+                    <span>9 PM</span>
+                    <span>12 AM</span>
                   </div>
                 </div>
               )}
 
               {rushChartType === 'PIE' && (() => {
                 const buckets = [
-                  { label: 'Morning (6a–12p)', hours: [6, 7, 8, 9, 10, 11], color: '#176B65' },
-                  { label: 'Afternoon (12p–5p)', hours: [12, 13, 14, 15, 16], color: '#F2A15A' },
-                  { label: 'Evening (5p–9p)', hours: [17, 18, 19, 20], color: '#0EA5E9' },
-                  { label: 'Night (9p–6a)', hours: [21, 22, 23, 0, 1, 2, 3, 4, 5], color: '#64748B' }
+                  { label: 'Morning (6 AM–12 PM)', hours: [6, 7, 8, 9, 10, 11], color: '#176B65' },
+                  { label: 'Afternoon (12 PM–5 PM)', hours: [12, 13, 14, 15, 16], color: '#F2A15A' },
+                  { label: 'Evening (5 PM–9 PM)', hours: [17, 18, 19, 20], color: '#0EA5E9' },
+                  { label: 'Night (9 PM–6 AM)', hours: [21, 22, 23, 0, 1, 2, 3, 4, 5], color: '#64748B' }
                 ].map((b) => ({
                   ...b,
                   count: hourly24Data
