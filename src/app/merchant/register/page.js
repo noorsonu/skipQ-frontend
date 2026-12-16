@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -953,9 +953,13 @@ export default function MerchantRegisterPage() {
     }
   };
 
-  // Handle Final Submit directly from Step 2
+  // Handle Final Submit directly from Step 2 (with strict double-submit lock)
+  const submittingShopRef = useRef(false);
   const handleFinalSubmit = async (e) => {
     e.preventDefault();
+    if (submittingShopRef.current) return;
+    submittingShopRef.current = true;
+    try {
     if (!shopName.trim()) {
       alert('Please enter your business / shop display name.');
       return;
@@ -1112,6 +1116,9 @@ export default function MerchantRegisterPage() {
     setRegisteredShop(newShop);
     setExistingShop(newShop);
     setStep(4);
+    } finally {
+      submittingShopRef.current = false;
+    }
   };
 
   return (
