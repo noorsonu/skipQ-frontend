@@ -13532,13 +13532,28 @@ export default function MerchantDashboardPage() {
                                           )}
                                         </div>
                                       </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => setSelectedChairDetailId(null)}
-                                        className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
-                                      >
-                                        <X className="w-4 h-4" />
-                                      </button>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedChairDetailId(null);
+                                            setStationStatsTargetId(chairObj.id);
+                                            setStationStatsRange('TODAY');
+                                            setStationStatsSearch('');
+                                          }}
+                                          className="px-3 py-1.5 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-xs font-black inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                                        >
+                                          <BarChart3 className="w-3.5 h-3.5" />
+                                          <span>Work &amp; Earnings</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setSelectedChairDetailId(null)}
+                                          className="w-8 h-8 rounded-xl bg-[#F3F1E9] hover:bg-[#DCE9E3] text-slate-500 hover:text-[#283B3D] flex items-center justify-center transition-colors cursor-pointer"
+                                        >
+                                          <X className="w-4 h-4" />
+                                        </button>
+                                      </div>
                                     </div>
                                   </div>
 
