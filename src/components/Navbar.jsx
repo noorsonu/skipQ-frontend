@@ -316,13 +316,14 @@ export default function Navbar() {
         }
 
         if (token && cleanPhone) {
-          try {
-            const histRes = await queueApi.getMyTokenHistory();
-            const bHist = Array.isArray(histRes?.data?.data) ? histRes.data.data : [];
-            setHistoryCount(bHist.length);
-          } catch (e) {
-            setHistoryCount(0);
-          }
+          queueApi.getMyTokenHistory()
+            .then((histRes) => {
+              const bHist = Array.isArray(histRes?.data?.data) ? histRes.data.data : [];
+              setHistoryCount(bHist.length);
+            })
+            .catch(() => {
+              setHistoryCount(0);
+            });
         } else {
           setHistoryCount(0);
         }
