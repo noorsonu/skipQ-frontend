@@ -16,6 +16,7 @@ import { getFavoriteShopSlugs, toggleFavoriteShopSlug } from '@/lib/favorites';
 import { enforceCleanSlate } from '@/lib/storageSync';
 import FreshUrbanLogo from '@/components/FreshUrbanLogo';
 import OfficialBrandLogo from '@/components/OfficialBrandLogo';
+import MobileOnboarding from '@/components/MobileOnboarding';
 
 function resolveShopImage(shop) {
   const name = (shop?.name || '').toLowerCase();
@@ -304,6 +305,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6 sm:space-y-10">
+      <MobileOnboarding />
 
       {/* ========================================================= */}
       {/* SECTION 1: HERO SECTION                                   */}

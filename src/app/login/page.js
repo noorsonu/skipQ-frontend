@@ -27,7 +27,8 @@ function LoginContent() {
   const [loginEmail, setLoginEmail] = useState('');
 
   // Common Fields
-  const [phone, setPhone] = useState('');
+  const initialPhoneParam = searchParams.get('phone') || '';
+  const [phone, setPhone] = useState(initialPhoneParam);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -307,13 +308,19 @@ function LoginContent() {
       setTimeout(() => router.push(returnUrl), 800);
     } catch (err) {
       console.error("Auth error:", err);
+      const status = err.response?.status;
       let rawMsg = err.response?.data?.message || err.message || 'Authentication failed. Please verify your credentials.';
       let msg = rawMsg;
       const lower = String(rawMsg).toLowerCase();
-      if (lower.includes('not found') || lower.includes('no account') || lower.includes('user not found')) {
-        msg = 'Account not found with this mobile number or email.';
-      } else if (lower.includes('bad credentials') || lower.includes('invalid password') || lower.includes('wrong password') || lower.includes('unauthorized')) {
-        msg = 'Incorrect password. Please try again.';
+      if (activeTab === 'login' && (status === 404 || lower.includes('not found') || lower.includes('no account') || lower.includes('user not found') || lower.includes('register first'))) {
+        if (loginMethod === 'email' && loginEmail.trim()) {
+          setEmail(loginEmail.trim().toLowerCase());
+        }
+        setActiveTab('register');
+        setErrorMsg('Account not registered. Please complete registration below.');
+        return;
+      } else if (status === 401 || lower.includes('bad credentials') || lower.includes('invalid password') || lower.includes('wrong password') || lower.includes('incorrect password') || lower.includes('unauthorized')) {
+        msg = 'Password is incorrect. Please try again.';
       } else if (lower.includes('already exists') || lower.includes('already registered')) {
         msg = 'An account is already registered with this mobile number.';
       } else if (err.code === 'ECONNABORTED' || lower.includes('timeout')) {

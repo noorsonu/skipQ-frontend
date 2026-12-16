@@ -631,13 +631,20 @@ export default function MerchantRegisterPage() {
       }
     } catch (authErr) {
       setLoginLoading(false);
+      const status = authErr.response?.status;
       const rawMsg = authErr.response?.data?.message || authErr.message || '';
-      let msg = rawMsg || 'Account not found with this mobile number or email.';
       const lower = String(rawMsg).toLowerCase();
-      if (lower.includes('incorrect password') || lower.includes('bad credentials') || lower.includes('invalid password') || lower.includes('wrong password') || lower.includes('unauthorized')) {
-        msg = 'Incorrect password. Please try again.';
-      } else if (lower.includes('not found') || lower.includes('no account') || lower.includes('user not found')) {
-        msg = 'Account not found with this mobile number or email.';
+      if (status === 404 || lower.includes('not found') || lower.includes('no account') || lower.includes('user not found') || lower.includes('register first')) {
+        if (cleanPhone) setOwnerPhone(cleanPhone);
+        if (cleanEmail) setOwnerEmail(cleanEmail);
+        if (loginPassword) setOwnerPassword(loginPassword);
+        setIsLoginTab(false);
+        setAuthError('Mobile number not registered. Please complete your shopkeeper registration.');
+        return;
+      }
+      let msg = rawMsg || 'Password is incorrect. Please try again.';
+      if (status === 401 || lower.includes('incorrect password') || lower.includes('bad credentials') || lower.includes('invalid password') || lower.includes('wrong password') || lower.includes('unauthorized')) {
+        msg = 'Password is incorrect. Please try again.';
       }
       setLoginError(msg);
       return;
