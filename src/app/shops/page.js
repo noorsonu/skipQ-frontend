@@ -549,6 +549,9 @@ function ShopsDirectoryContent() {
   const didAutoGpsRef = useRef(false);
 
   const handleUseCurrentGps = async (isAutoOnOpen = false) => {
+    if (!isAutoOnOpen && typeof window !== 'undefined') {
+      try { localStorage.removeItem('ak_shops_pinned_location'); } catch (e) { }
+    }
     setDetectingGps(true);
     setLocationError('');
     try {
@@ -578,10 +581,25 @@ function ShopsDirectoryContent() {
     }
   };
 
-  // Auto-detect live GPS on page open (10 km default); if denied/blocked, open custom address search
+  // Restore saved Adjusted Pin / Address if set; otherwise auto-detect live GPS on page open (10 km default)
   useEffect(() => {
     if (didAutoGpsRef.current) return;
     didAutoGpsRef.current = true;
+    if (typeof window !== 'undefined') {
+      try {
+        const pinnedStr = localStorage.getItem('ak_shops_pinned_location');
+        if (pinnedStr) {
+          const pinned = JSON.parse(pinnedStr);
+          if (pinned && pinned.mode === 'ADDRESS' && pinned.lat && pinned.lng) {
+            setActiveCoords({ lat: Number(pinned.lat), lng: Number(pinned.lng) });
+            setLocationMode('ADDRESS');
+            if (pinned.label) setLocationLabel(pinned.label);
+            if (pinned.radiusKm !== undefined) setRadiusKm(Number(pinned.radiusKm));
+            return;
+          }
+        }
+      } catch (e) { }
+    }
     handleUseCurrentGps(true);
   }, []);
 
@@ -602,6 +620,17 @@ function ShopsDirectoryContent() {
     const label = [chosenLocality, loc.city, loc.pincode || loc.state].filter(Boolean).slice(0, 3).join(', ') || loc.displayName;
     setLocationLabel(label);
     setLocationError('');
+    if (typeof window !== 'undefined' && loc.lat && loc.lng) {
+      try {
+        localStorage.setItem('ak_shops_pinned_location', JSON.stringify({
+          mode: 'ADDRESS',
+          lat: loc.lat,
+          lng: loc.lng,
+          label,
+          radiusKm: !isCustomRadius ? 10 : radiusKm
+        }));
+      } catch (e) { }
+    }
     if (closePanel) setAddressPanelOpen(false);
   };
 

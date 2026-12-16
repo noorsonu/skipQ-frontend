@@ -1426,7 +1426,7 @@ export default function MerchantDashboardPage() {
           playChime('turn');
         }
         const newest = waitingOnly[waitingOnly.length - 1];
-        setAnnouncementMsg(`🔔 Naya Token Aaya! Token #${newest?.tokenNumber || ''} (${newest?.customerName || 'Customer'}) queue me shamil hua!`);
+        setAnnouncementMsg(`🔔 New Token Arrived! Token #${newest?.tokenNumber || ''} (${newest?.customerName || 'Customer'}) joined the queue.`);
         setTimeout(() => setAnnouncementMsg(''), 6000);
       }
       lastKnownTokenCountRef.current = waitingOnly.length;
@@ -1634,15 +1634,24 @@ export default function MerchantDashboardPage() {
           const oPin = loadOwnerPin(parsed);
           setOwnerMasterPin(oPin);
 
-          // Load Daily Token Cap (BRD FR-314)
+          // Load Daily Token Cap (BRD FR-314) & keep synced with backend shop.tokenCap
           try {
             const capKey = `ak_merchant_cap_${(parsed.slug || 'shop').toLowerCase()}`;
             const savedCapStr = localStorage.getItem(capKey);
             if (savedCapStr) {
               const capObj = JSON.parse(savedCapStr);
-              if (capObj.cap !== undefined) setDailyTokenCap(Number(capObj.cap));
+              if (capObj.cap !== undefined) {
+                const localCapNum = Number(capObj.cap);
+                setDailyTokenCap(localCapNum);
+                setTempCapInput(localCapNum || 50);
+                if (parsed.id && String(parsed.id).includes('-') && parsed.tokenCap !== localCapNum) {
+                  shopApi.updateShop(parsed.id, { tokenCap: localCapNum }).catch(() => { });
+                }
+              }
               if (capObj.enabled !== undefined) setIsCapEnabled(Boolean(capObj.enabled));
-              setTempCapInput(Number(capObj.cap || 50));
+            } else if (parsed.tokenCap) {
+              setDailyTokenCap(Number(parsed.tokenCap));
+              setTempCapInput(Number(parsed.tokenCap));
             }
           } catch (e) { }
 
@@ -2120,7 +2129,7 @@ export default function MerchantDashboardPage() {
   };
 
   // Daily Token Cap Limit Handlers (BRD FR-314)
-  const handleSaveCap = (newCap, enabled) => {
+  const handleSaveCap = async (newCap, enabled) => {
     const validCap = Math.max(5, Number(newCap) || 50);
     setDailyTokenCap(validCap);
     setIsCapEnabled(enabled);
@@ -2134,8 +2143,17 @@ export default function MerchantDashboardPage() {
           enabled: Boolean(enabled),
           updatedAt: new Date().toISOString()
         }));
+        const updatedShop = { ...activeShop, tokenCap: validCap };
+        setActiveShop(updatedShop);
+        localStorage.setItem('ak_active_merchant_shop', JSON.stringify(updatedShop));
         window.dispatchEvent(new Event('storage'));
       } catch (e) { }
+
+      if (activeShop.id && String(activeShop.id).includes('-')) {
+        try {
+          await shopApi.updateShop(activeShop.id, { tokenCap: validCap });
+        } catch (e) { }
+      }
     }
     setAnnouncementMsg(`Daily capacity cap updated to ${validCap} tokens (${enabled ? 'Active' : 'Disabled'}).`);
   };

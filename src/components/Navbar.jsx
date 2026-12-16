@@ -315,15 +315,17 @@ export default function Navbar() {
           }
         }
 
-        const histStr = localStorage.getItem('ak_customer_history');
-        const histList = histStr ? JSON.parse(histStr) : [];
-        const userHist = Array.isArray(histList) ? histList.filter(t => {
-          if (cleanPhone) {
-            return (t.customerPhone || '').replace(/\D/g, '').slice(-10) === cleanPhone;
+        if (token && cleanPhone) {
+          try {
+            const histRes = await queueApi.getMyTokenHistory();
+            const bHist = Array.isArray(histRes?.data?.data) ? histRes.data.data : [];
+            setHistoryCount(bHist.length);
+          } catch (e) {
+            setHistoryCount(0);
           }
-          return false;
-        }) : [];
-        setHistoryCount(userHist.length);
+        } else {
+          setHistoryCount(0);
+        }
       } catch (e) { }
     }
   };
