@@ -165,7 +165,8 @@ export default function LocationPinMap({ lat, lng, onPinChange }) {
       const nextLng = Number(lng);
       if (!Number.isNaN(nextLat) && !Number.isNaN(nextLng)) {
         markerRef.current.setLatLng([nextLat, nextLng]);
-        mapRef.current.setView([nextLat, nextLng], mapRef.current.getZoom(), { animate: true });
+        const targetZoom = Math.max(mapRef.current.getZoom() || 17, 18);
+        mapRef.current.setView([nextLat, nextLng], targetZoom, { animate: true });
       }
     }
   }, [lat, lng]);

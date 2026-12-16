@@ -59,11 +59,15 @@ export default function SmartAddressPicker({
   const [houseNo, setHouseNo] = useState(addressVal || '');
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState('');
+  const [gpsAccuracy, setGpsAccuracy] = useState(null);
   const [pinLoading, setPinLoading] = useState(false);
   const [pinError, setPinError] = useState('');
   const [resolvedPinInfo, setResolvedPinInfo] = useState(null);
   const [showPinMap, setShowPinMap] = useState(false);
   const [pinResolving, setPinResolving] = useState(false);
+  const [mapSearchQuery, setMapSearchQuery] = useState('');
+  const [mapSearchResults, setMapSearchResults] = useState([]);
+  const [mapSearching, setMapSearching] = useState(false);
   const isHouseNoFromMapRef = useRef(Boolean(addressVal));
   const hasUserEditedHouseNoRef = useRef(false);
   const lastPinLookedUpRef = useRef('');
@@ -608,6 +612,7 @@ export default function SmartAddressPicker({
     setGpsStatus('');
     try {
       const coords = await getCurrentGpsPosition();
+      setGpsAccuracy(coords.accuracy || null);
       let rev = {};
       try {
         rev = (await reverseGeocode(coords.lat, coords.lng)) || {};
@@ -656,8 +661,8 @@ export default function SmartAddressPicker({
       setSearchQuery('');
       setGpsStatus(
         rev.city || rev.locality
-          ? `Live GPS detected: ${[rev.locality, rev.city, rev.pincode].filter(Boolean).join(', ')}`
-          : `Live GPS coordinates captured (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`
+          ? `Live GPS detected${coords.accuracy ? ` (±${coords.accuracy}m)` : ''}: ${[rev.locality, rev.city, rev.pincode].filter(Boolean).join(', ')}`
+          : `Live GPS coordinates captured (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})${coords.accuracy ? ` ±${coords.accuracy}m` : ''}`
       );
       setTimeout(() => setGpsStatus(''), 4000);
     } catch (err) {
@@ -1055,7 +1060,30 @@ export default function SmartAddressPicker({
               <label className="block text-xs font-bold text-[#283B3D]">Shop / House No., Building &amp; Landmark (Optional)</label>
               <button
                 type="button"
-                onClick={() => setShowPinMap((prev) => !prev)}
+                onClick={async () => {
+                  const nextOpen = !showPinMap;
+                  setShowPinMap(nextOpen);
+                  if (nextOpen && (!latVal || !lngVal)) {
+                    const qParts = [houseNo, localityVal, cityVal, pincodeVal].filter(Boolean);
+                    const fallbackParts = [localityVal, cityVal, pincodeVal].filter(Boolean);
+                    const qStr = qParts.join(', ') || fallbackParts.join(', ');
+                    if (qStr.length >= 3) {
+                      setPinResolving(true);
+                      try {
+                        let hits = await searchLocations({ query: qStr, state: stateVal, city: cityVal, pincode: pincodeVal });
+                        if ((!hits || hits.length === 0) && fallbackParts.length > 0) {
+                          hits = await searchLocations({ query: fallbackParts.join(', '), state: stateVal, city: cityVal, pincode: pincodeVal });
+                        }
+                        if (hits && hits.length > 0 && hits[0].lat && hits[0].lng) {
+                          updateFields({ lat: hits[0].lat, lng: hits[0].lng });
+                        }
+                      } catch (e) { }
+                      finally {
+                        setPinResolving(false);
+                      }
+                    }
+                  }
+                }}
                 className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <MapPin className="w-3 h-3" />
@@ -1074,6 +1102,126 @@ export default function SmartAddressPicker({
 
           {showPinMap && (
             <div className="p-3 rounded-2xl bg-[#F3F1E9]/60 border border-[#DCE9E3] space-y-3">
+              {/* In-Map Search for Specific Shop / House / Landmark + 1-Tap Accurate Live GPS */}
+              <div className="space-y-2">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      autoComplete="chrome-off"
+                      value={mapSearchQuery}
+                      onChange={async (e) => {
+                        const val = e.target.value;
+                        setMapSearchQuery(val);
+                        const trimmed = val.trim();
+                        if (trimmed.length < 2) {
+                          setMapSearchResults([]);
+                          return;
+                        }
+                        setMapSearching(true);
+                        try {
+                          const contextQuery = [trimmed, localityVal, cityVal].filter(Boolean).join(', ');
+                          let hits = await searchLocations({
+                            query: contextQuery,
+                            state: stateVal,
+                            city: cityVal,
+                            pincode: pincodeVal
+                          });
+                          if (!hits || hits.length === 0) {
+                            hits = await searchLocations({ query: trimmed, state: stateVal, city: cityVal, pincode: pincodeVal });
+                          }
+                          setMapSearchResults(Array.isArray(hits) ? hits.slice(0, 5) : []);
+                        } catch (err) {
+                          setMapSearchResults([]);
+                        } finally {
+                          setMapSearching(false);
+                        }
+                      }}
+                      placeholder="Search shop, house, masjid, gali or landmark..."
+                      className="w-full bg-white border border-[#DCE9E3] rounded-xl pl-8 pr-7 py-2 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
+                    />
+                    {mapSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => { setMapSearchQuery(''); setMapSearchResults([]); }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleUseGps}
+                    disabled={detectingGps}
+                    className="px-3 py-2 rounded-xl bg-[#176B65] hover:bg-[#125550] text-white text-[11px] font-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                  >
+                    {detectingGps ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
+                    <span>{detectingGps ? 'Detecting GPS...' : 'My Live GPS'}</span>
+                  </button>
+                </div>
+
+                {gpsAccuracy && (
+                  <p className="text-[10px] font-bold text-emerald-700">
+                    GPS Accuracy: ±{gpsAccuracy}m {gpsAccuracy <= 30 ? '• High Precision' : '• Drag pin on satellite map for exact shop'}
+                  </p>
+                )}
+
+                {(mapSearching || mapSearchResults.length > 0) && (
+                  <div className="bg-white border border-[#DCE9E3] rounded-xl shadow-sm divide-y divide-[#DCE9E3]/60 max-h-44 overflow-y-auto">
+                    {mapSearching ? (
+                      <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
+                        <span>Searching nearby places...</span>
+                      </div>
+                    ) : (
+                      mapSearchResults.map((loc) => (
+                        <button
+                          key={loc.id}
+                          type="button"
+                          onClick={() => {
+                            const nextCity = loc.city || cityVal;
+                            const nextState = loc.state || stateVal;
+                            const nextPin = loc.pincode || pincodeVal;
+                            const nextLocality = loc.locality || localityVal;
+                            const cleanFull = composeCleanAddress(
+                              isHouseNoFromMapRef.current ? '' : houseNo,
+                              loc.fullAddress || loc.displayName || nextLocality || '',
+                              nextCity,
+                              nextState,
+                              nextPin
+                            );
+                            if (nextLocality) manualLocalityRef.current = true;
+                            rememberLocalityPin(nextLocality, nextPin, nextCity, nextState);
+                            updateFields({
+                              lat: loc.lat,
+                              lng: loc.lng,
+                              ...(nextCity ? { city: nextCity } : {}),
+                              ...(nextState ? { state: nextState } : {}),
+                              ...(nextPin ? { pincode: nextPin } : {}),
+                              ...(nextLocality ? { locality: nextLocality } : {}),
+                              ...(cleanFull ? { fullAddress: cleanFull } : {})
+                            });
+                            setMapSearchResults([]);
+                            setMapSearchQuery(loc.locality || loc.displayName || '');
+                          }}
+                          className="w-full text-left p-2 hover:bg-[#F3F1E9]/70 flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-bold text-[#283B3D] truncate">{loc.displayName || loc.locality}</p>
+                            <p className="text-[10px] text-slate-500 truncate">
+                              {[loc.locality, loc.city, loc.pincode].filter(Boolean).join(', ')}
+                            </p>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+
               <LocationPinMap
                 lat={latVal}
                 lng={lngVal}
