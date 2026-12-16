@@ -42,9 +42,10 @@ export default function MobileOnboarding() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const seen = localStorage.getItem('ak_onboarding_seen');
+    const isLoggedIn = localStorage.getItem('ak_logged_in') === 'true' && Boolean(localStorage.getItem('ak_token'));
+    const dismissedThisSession = sessionStorage.getItem('ak_onboarding_dismissed_session') === 'true';
     const isMobile = window.innerWidth < 768;
-    if (seen !== 'true' && isMobile) {
+    if (!isLoggedIn && !dismissedThisSession && isMobile) {
       setVisible(true);
       document.body.style.overflow = 'hidden';
     }
@@ -55,7 +56,7 @@ export default function MobileOnboarding() {
 
   const finishOnboarding = () => {
     try {
-      localStorage.setItem('ak_onboarding_seen', 'true');
+      sessionStorage.setItem('ak_onboarding_dismissed_session', 'true');
     } catch (e) { }
     document.body.style.overflow = '';
     setVisible(false);
