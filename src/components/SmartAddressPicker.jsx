@@ -72,10 +72,16 @@ export default function SmartAddressPicker({
   const hasUserEditedHouseNoRef = useRef(false);
   const lastPinLookedUpRef = useRef('');
   const localityRef = useRef(localityVal || '');
+  const lastEmittedFullAddressRef = useRef('');
 
-  // Pre-fill existing saved address when opening Edit mode (if user hasn't typed yet)
+  // Pre-fill existing saved address when opening Edit mode (if user hasn't typed yet, and never from our own auto-composed fullAddress)
   useEffect(() => {
-    if (!hasUserEditedHouseNoRef.current && addressVal && !houseNo) {
+    if (
+      !hasUserEditedHouseNoRef.current &&
+      addressVal &&
+      !houseNo &&
+      addressVal !== lastEmittedFullAddressRef.current
+    ) {
       setHouseNo(addressVal);
       isHouseNoFromMapRef.current = true;
     }
@@ -110,6 +116,9 @@ export default function SmartAddressPicker({
   };
 
   const updateFields = (patch) => {
+    if (patch && patch.fullAddress !== undefined) {
+      lastEmittedFullAddressRef.current = patch.fullAddress;
+    }
     if (typeof onChangeFields === 'function') {
       onChangeFields(patch);
     }
@@ -230,9 +239,12 @@ export default function SmartAddressPicker({
         // Preserve user-typed / selected / GPS / map locality (e.g. Raghav Nagar) even if it's a colony not in India Post's Post Office list;
         // only replace with cleanPool[0] when user manually entered a new pincode (which clears manualLocalityRef).
         const keepUserLocality = Boolean(currentLoc) && (manualLocalityRef.current || isCurrentLocInPool || cleanPool.length === 0);
-        const nextLocality = keepUserLocality
+        const rawCandidateLoc = keepUserLocality
           ? currentLoc
           : (cleanPool[0] || info.locality || '');
+        const nextLocality = (rawCandidateLoc && !/^\d{4,6}$/.test(String(rawCandidateLoc).trim()))
+          ? String(rawCandidateLoc).trim()
+          : '';
 
         if (!keepUserLocality && nextLocality) {
           manualLocalityRef.current = false;

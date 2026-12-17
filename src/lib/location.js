@@ -426,7 +426,7 @@ export async function lookupIndianPincode(pincode) {
   const geo = await searchLocations({ pincode: cleanPin });
   if (geo.length > 0) {
     const postOffices = geo
-      .filter((g) => g.locality)
+      .filter((g) => g.locality && !/^\d{4,6}$/.test(String(g.locality).trim()))
       .map((g) => ({
         locality: g.locality,
         city: g.city || '',
