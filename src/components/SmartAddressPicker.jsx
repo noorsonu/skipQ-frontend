@@ -625,7 +625,8 @@ export default function SmartAddressPicker({
       const nextCity = rev.city || rev.locality || cityVal;
       const nextState = rev.state || stateVal;
       const nextPin = rev.pincode || pincodeVal;
-      const nextLocality = rev.locality || localityVal;
+      const safeLoc = (rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) ? String(rev.locality).trim() : '';
+      const nextLocality = safeLoc || (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
       const cleanFull = composeCleanAddress(
         detectedHouse || houseNo,
         rev.fullAddress || rev.locality || '',
@@ -674,9 +675,12 @@ export default function SmartAddressPicker({
 
   const handleSelectSuggestion = (loc) => {
     if (!loc) return;
+    const rawLoc = String(loc.locality || '').trim();
+    const safeLoc = rawLoc && !/^\d{4,6}$/.test(rawLoc) ? rawLoc : '';
+    const safePrevLoc = localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '';
     const cleanFull = composeCleanAddress(
       houseNo,
-      loc.fullAddress || loc.locality || loc.displayName || '',
+      loc.fullAddress || safeLoc || loc.displayName || '',
       loc.city || cityVal,
       loc.state || stateVal,
       loc.pincode || pincodeVal
@@ -685,7 +689,7 @@ export default function SmartAddressPicker({
       state: loc.state || stateVal,
       city: loc.city || cityVal,
       pincode: loc.pincode || pincodeVal,
-      locality: loc.locality || localityVal,
+      locality: safeLoc || safePrevLoc,
       fullAddress: cleanFull || addressVal,
       ...(loc.lat && loc.lng ? { lat: loc.lat, lng: loc.lng } : {})
     };
@@ -925,7 +929,7 @@ export default function SmartAddressPicker({
             }}
             onBlur={() => setTimeout(() => setShowCityDropdown(false), 180)}
             onChange={(e) => handleCityInputChange(e.target.value)}
-            placeholder="Type city for suggestions..."
+            placeholder="e.g. Deoria, Lucknow"
             className={`w-full min-w-0 bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none ${cityMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
 
@@ -975,7 +979,7 @@ export default function SmartAddressPicker({
             }}
             onBlur={() => setTimeout(() => setShowStateDropdown(false), 180)}
             onChange={(e) => handleStateInputChange(e.target.value)}
-            placeholder="Type state for suggestions..."
+            placeholder="e.g. Uttar Pradesh"
             className={`w-full min-w-0 bg-[#F3F1E9]/70 border rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none ${stateMismatch ? 'border-rose-400 focus:border-rose-500 bg-rose-50/40' : 'border-[#DCE9E3] focus:border-[#176B65]'}`}
           />
 
@@ -1184,9 +1188,17 @@ export default function SmartAddressPicker({
                             const nextCity = loc.city || cityVal;
                             const nextState = loc.state || stateVal;
                             const nextPin = loc.pincode || pincodeVal;
-                            const nextLocality = loc.locality || localityVal;
+                            const rawLoc = String(loc.locality || '').trim();
+                            const safeLoc = rawLoc && !/^\d{4,6}$/.test(rawLoc) ? rawLoc : '';
+                            const nextLocality = safeLoc || (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+                            const spotName = String(loc.houseNo || (loc.displayName ? loc.displayName.split(',')[0] : '') || '').trim();
+                            const isSpotMeaningful = spotName && !/^\d{4,6}$/.test(spotName) && spotName.toLowerCase() !== nextCity.toLowerCase() && spotName.toLowerCase() !== nextLocality.toLowerCase();
+                            if (isSpotMeaningful) {
+                              isHouseNoFromMapRef.current = true;
+                              setHouseNo(spotName);
+                            }
                             const cleanFull = composeCleanAddress(
-                              isHouseNoFromMapRef.current ? '' : houseNo,
+                              isSpotMeaningful ? spotName : (isHouseNoFromMapRef.current ? '' : houseNo),
                               loc.fullAddress || loc.displayName || nextLocality || '',
                               nextCity,
                               nextState,
@@ -1234,9 +1246,18 @@ export default function SmartAddressPicker({
                     const nextCity = rev.city || cityVal;
                     const nextState = rev.state || stateVal;
                     const nextPin = rev.pincode || pincodeVal;
-                    const nextLocality = rev.locality || localityVal;
-                    const effectiveHouseNo = isHouseNoFromMapRef.current ? '' : houseNo;
-                    if (isHouseNoFromMapRef.current) {
+                    const rawLoc = String(rev.locality || '').trim();
+                    const safeLoc = rawLoc && !/^\d{4,6}$/.test(rawLoc) ? rawLoc : '';
+                    const nextLocality = safeLoc || (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+                    const mapBuilding = String(rev.houseNo || '').trim();
+                    const hasMapBuilding = mapBuilding && !/^\d{4,6}$/.test(mapBuilding);
+                    const effectiveHouseNo = hasMapBuilding
+                      ? mapBuilding
+                      : (isHouseNoFromMapRef.current ? '' : houseNo);
+                    if (hasMapBuilding) {
+                      isHouseNoFromMapRef.current = true;
+                      setHouseNo(mapBuilding);
+                    } else if (isHouseNoFromMapRef.current) {
                       isHouseNoFromMapRef.current = false;
                       setHouseNo('');
                     }
@@ -1293,13 +1314,11 @@ export default function SmartAddressPicker({
               <button
                 type="button"
                 onClick={() => {
-                  const effectiveHouseNo = isHouseNoFromMapRef.current ? '' : houseNo;
+                  const effectiveHouseNo = isHouseNoFromMapRef.current ? houseNo : houseNo;
                   const confirmedAddress = deduplicateAddress(
                     (addressVal || composeCleanAddress(effectiveHouseNo, localityVal, cityVal, stateVal, pincodeVal)).trim()
                   );
                   if (confirmedAddress) {
-                    isHouseNoFromMapRef.current = true;
-                    setHouseNo(confirmedAddress);
                     updateFields({ fullAddress: confirmedAddress });
                   }
                   setShowPinMap(false);

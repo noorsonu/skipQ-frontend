@@ -154,6 +154,7 @@ export default function MerchantRegisterPage() {
   const [dailyTokenCap, setDailyTokenCap] = useState(100);
   const [chairCount, setChairCount] = useState(1);
   const [stationWorkerNames, setStationWorkerNames] = useState({});
+  const [stationWorkerPhones, setStationWorkerPhones] = useState({});
   const [tokenPrefix, setTokenPrefix] = useState('SQ');
   const [enableWhatsapp, setEnableWhatsapp] = useState(true);
 
@@ -1063,7 +1064,7 @@ export default function MerchantRegisterPage() {
         id: `station-${Date.now()}-${idx + 1}`,
         name: `Counter ${idx + 1}`,
         staffName: String(stationWorkerNames[idx] || '').trim(),
-        staffPhone: '',
+        staffPhone: String(stationWorkerPhones[idx] || '').replace(/\D/g, '').slice(0, 10),
         pin: String(1001 + idx),
         active: true,
         paused: false,
@@ -1840,7 +1841,16 @@ export default function MerchantRegisterPage() {
                       placeholder="Worker name"
                       value={stationWorkerNames[idx] || ''}
                       onChange={(e) => setStationWorkerNames((prev) => ({ ...prev, [idx]: e.target.value }))}
-                      className="flex-1 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                      className="flex-1 min-w-0 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65]"
+                    />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="Mobile number"
+                      value={stationWorkerPhones[idx] || ''}
+                      onChange={(e) => setStationWorkerPhones((prev) => ({ ...prev, [idx]: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
+                      className="w-32 sm:w-36 bg-white border border-[#DCE9E3] rounded-xl px-3 py-1.5 text-xs font-bold text-[#283B3D] placeholder:text-slate-400 focus:outline-none focus:border-[#176B65] shrink-0"
                     />
                   </div>
                 ))}
