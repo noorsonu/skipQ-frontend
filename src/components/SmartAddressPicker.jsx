@@ -865,7 +865,7 @@ export default function SmartAddressPicker({
 
         {/* Area / Locality / Mohalla with Live Dropdown Suggestions (auto-syncs with Pincode) */}
         <div className="space-y-1 relative min-w-0">
-          <label className="block text-xs font-bold text-[#283B3D]">Area / Locality / Mohalla</label>
+          <label className="block text-xs font-bold text-[#283B3D]">Area or Street</label>
           <input
             type="text"
             autoComplete="chrome-off"
@@ -875,7 +875,7 @@ export default function SmartAddressPicker({
             }}
             onBlur={() => setTimeout(() => setShowLocalityDropdown(false), 180)}
             onChange={(e) => handleLocalityChange(e.target.value)}
-            placeholder="Type area or mohalla for suggestions..."
+            placeholder="e.g. Ram Nath Nagar, Main Road"
             className="w-full min-w-0 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
           />
 
@@ -1057,7 +1057,7 @@ export default function SmartAddressPicker({
         <div className="space-y-2.5 min-w-0">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <label className="block text-xs font-bold text-[#283B3D]">Shop / House No., Building &amp; Landmark (Optional)</label>
+              <label className="block text-xs font-bold text-[#283B3D]">Shop &amp; Building</label>
               <button
                 type="button"
                 onClick={async () => {
@@ -1095,7 +1095,7 @@ export default function SmartAddressPicker({
               autoComplete="chrome-off"
               value={houseNo}
               onChange={(e) => handleHouseNoChange(e.target.value)}
-              placeholder="Shop No. / House No. / Building / Nearby Landmark"
+              placeholder="Shop No. or Building name"
               className="w-full min-w-0 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
             />
           </div>

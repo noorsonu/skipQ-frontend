@@ -870,7 +870,7 @@ export default function MerchantProfilePage() {
           <ShopPhotosUploader
             photos={shopPhotos}
             onChangePhotos={handleProfilePhotosChange}
-            maxWorkPhotos={5}
+            maxWorkPhotos={6}
             externalUploading={photosUploading}
           />
         </div>

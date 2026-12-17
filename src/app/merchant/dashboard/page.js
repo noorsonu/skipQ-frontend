@@ -13788,7 +13788,7 @@ export default function MerchantDashboardPage() {
                                       <ShopPhotosUploader
                                         photos={shopPhotosList}
                                         onChangePhotos={handlePhotosUpdated}
-                                        maxWorkPhotos={5}
+                                        maxWorkPhotos={6}
                                         externalUploading={photoUploading}
                                         onFeedback={(msg) => showPhotoToast(msg)}
                                       />

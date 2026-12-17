@@ -56,7 +56,7 @@ export const compressImageFile = (file) => new Promise((resolve) => {
 export default function ShopPhotosUploader({
   photos = [],
   onChangePhotos,
-  maxWorkPhotos = 5,
+  maxWorkPhotos = 6,
   optionalLabel = false,
   externalUploading = false,
   onFeedback
