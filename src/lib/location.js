@@ -586,6 +586,8 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
         displayName,
         lat,
         lng,
+        poiName: p.name && !hasDevanagari(p.name) ? p.name : '',
+        areaName: [p.suburb, p.locality, p.street].find((v) => v && !hasDevanagari(v) && v !== p.name) || '',
         locality: locName,
         city: resolvedCity,
         state: resolvedState,
@@ -621,11 +623,15 @@ export async function searchLocations({ query = '', state = '', city = '', pinco
             .join(', ')
         );
       }
+      const rawAreaCandidate = item.address?.suburb || item.address?.neighbourhood || item.address?.residential || item.address?.quarter || item.address?.road || '';
+      const areaName = rawAreaCandidate && !hasDevanagari(rawAreaCandidate) ? rawAreaCandidate : '';
       pushUnique({
         id: String(item.place_id || `${item.lat}-${item.lon}`),
         displayName: hasDevanagari(item.display_name) ? parsed.fullAddress : (item.display_name || parsed.fullAddress),
         lat: Number(Number(item.lat).toFixed(6)),
         lng: Number(Number(item.lon).toFixed(6)),
+        poiName: primaryPoi || topName || '',
+        areaName,
         ...parsed
       });
     }

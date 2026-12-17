@@ -57,6 +57,9 @@ export default function SmartAddressPicker({
   const [showStateDropdown, setShowStateDropdown] = useState(false);
 
   const [houseNo, setHouseNo] = useState(addressVal || '');
+  const [houseSuggestions, setHouseSuggestions] = useState([]);
+  const [houseSearching, setHouseSearching] = useState(false);
+  const [showHouseDropdown, setShowHouseDropdown] = useState(false);
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState('');
   const [gpsAccuracy, setGpsAccuracy] = useState(null);
@@ -188,7 +191,95 @@ export default function SmartAddressPicker({
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
+  };
+
+  return () => clearTimeout(timer);
   }, [searchQuery]);
 
   // 6-digit Indian Pincode auto-lookup
@@ -290,7 +381,95 @@ export default function SmartAddressPicker({
     };
 
     run();
-    return () => { cancelled = true; };
+    // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
+  };
+
+  return () => { cancelled = true; };
   }, [pincodeVal]);
 
   const cleanPin6 = String(pincodeVal || '').replace(/\D/g, '').slice(0, 6);
@@ -365,7 +544,95 @@ export default function SmartAddressPicker({
         }
       } catch (e) { }
     }, 450);
-    return () => clearTimeout(timer);
+    // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
+  };
+
+  return () => clearTimeout(timer);
   }, [cityVal, stateVal, pincodeVal]);
 
   // Real-time City autocomplete suggestions
@@ -434,7 +701,95 @@ export default function SmartAddressPicker({
       }
     }, 300);
 
+    // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
     return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
+  };
+
+  return () => {
       cancelled = true;
       clearTimeout(timer);
     };
@@ -561,7 +916,95 @@ export default function SmartAddressPicker({
       }
     }, 300);
 
-    return () => clearTimeout(timer);
+    // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
+  };
+
+  return () => clearTimeout(timer);
   }, [localityVal, showLocalityDropdown, localityPool, cityVal, stateVal, pincodeVal, houseNo]);
 
   // Area / Mohalla -> Pincode auto-sync: typing a known area sets its pincode.
@@ -613,7 +1056,95 @@ export default function SmartAddressPicker({
       updateFields(patch);
     }, 350);
 
+    // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
     return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
+  };
+
+  return () => {
       cancelled = true;
       clearTimeout(timer);
     };
@@ -727,6 +1258,7 @@ export default function SmartAddressPicker({
     hasUserEditedHouseNoRef.current = true;
     isHouseNoFromMapRef.current = false;
     setHouseNo(val);
+    setShowHouseDropdown(val.trim().length >= 2);
     const cleanFull = composeCleanAddress(
       val,
       localityVal || '',
@@ -784,6 +1316,94 @@ export default function SmartAddressPicker({
     );
     if (syncedFull) patch.fullAddress = syncedFull;
     updateFields(patch);
+  };
+
+  // Debounced live autocomplete for Shop & Building (specific shops, schools, landmarks in city)
+  useEffect(() => {
+    if (!hasUserEditedHouseNoRef.current) return;
+    const q = String(houseNo || '').trim();
+    if (q.length < 2) {
+      setHouseSuggestions([]);
+      setHouseSearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setHouseSearching(true);
+      try {
+        let hits = await searchLocations({
+          query: q,
+          state: stateVal,
+          city: cityVal,
+          pincode: ''
+        });
+        if ((!hits || hits.length === 0) && cityVal) {
+          hits = await searchLocations({ query: `${q}, ${cityVal}`, state: '', city: '', pincode: '' });
+        }
+        if (!cancelled) {
+          setHouseSuggestions(Array.isArray(hits) ? hits.slice(0, 6) : []);
+        }
+      } catch {
+        if (!cancelled) setHouseSuggestions([]);
+      } finally {
+        if (!cancelled) setHouseSearching(false);
+      }
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [houseNo, cityVal, stateVal]);
+
+  const handleSelectHouseSuggestion = async (loc) => {
+    if (!loc) return;
+    const chosenBuilding = String(loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : '') || loc.locality || '').trim();
+    setHouseNo(chosenBuilding);
+    hasUserEditedHouseNoRef.current = false;
+    isHouseNoFromMapRef.current = true;
+    setShowHouseDropdown(false);
+    setHouseSuggestions([]);
+
+    let resolvedArea = String(loc.areaName || '').trim();
+    let resolvedPin = loc.pincode || pincodeVal;
+    let resolvedCity = loc.city || cityVal;
+    let resolvedState = loc.state || stateVal;
+
+    // If areaName or pincode is missing from search hit, reverse-geocode the exact building coordinates so Area & Pincode auto-adjust accurately
+    if ((!resolvedArea || !resolvedPin) && loc.lat && loc.lng) {
+      try {
+        const rev = await reverseGeocode(loc.lat, loc.lng);
+        if (rev) {
+          if (!resolvedArea && rev.locality && !/^\d{4,6}$/.test(String(rev.locality).trim())) {
+            resolvedArea = String(rev.locality).trim();
+          }
+          if (rev.pincode) resolvedPin = rev.pincode;
+          if (rev.city && !resolvedCity) resolvedCity = rev.city;
+          if (rev.state && !resolvedState) resolvedState = rev.state;
+        }
+      } catch { }
+    }
+
+    if (!resolvedArea && loc.locality && loc.locality !== chosenBuilding && !/^\d{4,6}$/.test(String(loc.locality).trim())) {
+      resolvedArea = String(loc.locality).trim();
+    }
+    const safeArea = resolvedArea && !/^\d{4,6}$/.test(resolvedArea) ? resolvedArea : (localityVal && !/^\d{4,6}$/.test(String(localityVal).trim()) ? localityVal : '');
+
+    if (safeArea) manualLocalityRef.current = true;
+    rememberLocalityPin(safeArea, resolvedPin, resolvedCity, resolvedState);
+    if (safeArea && cleanDigits(resolvedPin).length === 6) {
+      autoPairRef.current = { localityNorm: normalizePlace(safeArea), pincode: cleanDigits(resolvedPin), source: 'building' };
+    }
+    const cleanFull = composeCleanAddress(chosenBuilding, safeArea, resolvedCity, resolvedState, resolvedPin);
+    updateFields({
+      lat: loc.lat,
+      lng: loc.lng,
+      ...(resolvedCity ? { city: resolvedCity } : {}),
+      ...(resolvedState ? { state: resolvedState } : {}),
+      ...(resolvedPin ? { pincode: resolvedPin } : {}),
+      ...(safeArea ? { locality: safeArea } : {}),
+      ...(cleanFull ? { fullAddress: cleanFull } : {})
+    });
   };
 
   return (
@@ -1071,49 +1691,96 @@ export default function SmartAddressPicker({
           The complete address is auto-composed from the structured fields above. */}
       {showStreetFields && (
         <div className="space-y-2.5 min-w-0">
-          <div className="space-y-1 min-w-0">
+          <div className="space-y-1 relative min-w-0">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <label className="block text-xs font-bold text-[#283B3D]">Shop &amp; Building</label>
-              <button
-                type="button"
-                onClick={async () => {
-                  const nextOpen = !showPinMap;
-                  setShowPinMap(nextOpen);
-                  if (nextOpen && (!latVal || !lngVal)) {
-                    const qParts = [houseNo, localityVal, cityVal, pincodeVal].filter(Boolean);
-                    const fallbackParts = [localityVal, cityVal, pincodeVal].filter(Boolean);
-                    const qStr = qParts.join(', ') || fallbackParts.join(', ');
-                    if (qStr.length >= 3) {
-                      setPinResolving(true);
-                      try {
-                        let hits = await searchLocations({ query: qStr, state: stateVal, city: cityVal, pincode: pincodeVal });
-                        if ((!hits || hits.length === 0) && fallbackParts.length > 0) {
-                          hits = await searchLocations({ query: fallbackParts.join(', '), state: stateVal, city: cityVal, pincode: pincodeVal });
+              <div className="flex items-center gap-3 shrink-0">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([houseNo, localityVal, cityVal, stateVal, pincodeVal].filter(Boolean).join(', ') || 'India')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-bold text-slate-500 hover:text-[#176B65] hover:underline flex items-center gap-0.5"
+                >
+                  <span>Google Maps ↗</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const nextOpen = !showPinMap;
+                    setShowPinMap(nextOpen);
+                    if (nextOpen && (!latVal || !lngVal)) {
+                      const qParts = [houseNo, localityVal, cityVal, pincodeVal].filter(Boolean);
+                      const fallbackParts = [localityVal, cityVal, pincodeVal].filter(Boolean);
+                      const qStr = qParts.join(', ') || fallbackParts.join(', ');
+                      if (qStr.length >= 3) {
+                        setPinResolving(true);
+                        try {
+                          let hits = await searchLocations({ query: qStr, state: stateVal, city: cityVal, pincode: pincodeVal });
+                          if ((!hits || hits.length === 0) && fallbackParts.length > 0) {
+                            hits = await searchLocations({ query: fallbackParts.join(', '), state: stateVal, city: cityVal, pincode: pincodeVal });
+                          }
+                          if (hits && hits.length > 0 && hits[0].lat && hits[0].lng) {
+                            updateFields({ lat: hits[0].lat, lng: hits[0].lng });
+                          }
+                        } catch (e) { }
+                        finally {
+                          setPinResolving(false);
                         }
-                        if (hits && hits.length > 0 && hits[0].lat && hits[0].lng) {
-                          updateFields({ lat: hits[0].lat, lng: hits[0].lng });
-                        }
-                      } catch (e) { }
-                      finally {
-                        setPinResolving(false);
                       }
                     }
-                  }
-                }}
-                className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                <MapPin className="w-3 h-3" />
-                <span>{showPinMap ? 'Hide Pin Map' : 'Adjust Pin on Map'}</span>
-              </button>
+                  }}
+                  className="text-[11px] font-bold text-[#176B65] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <MapPin className="w-3 h-3" />
+                  <span>{showPinMap ? 'Hide Pin Map' : 'Adjust Pin on Map'}</span>
+                </button>
+              </div>
             </div>
             <input
               type="text"
               autoComplete="chrome-off"
               value={houseNo}
+              onFocus={() => {
+                if (hasUserEditedHouseNoRef.current && String(houseNo || '').trim().length >= 2) {
+                  setShowHouseDropdown(true);
+                }
+              }}
+              onBlur={() => setTimeout(() => setShowHouseDropdown(false), 180)}
               onChange={(e) => handleHouseNoChange(e.target.value)}
               placeholder="Shop No. or Building name"
               className="w-full min-w-0 bg-[#F3F1E9]/70 border border-[#DCE9E3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#283B3D] focus:outline-none focus:border-[#176B65]"
             />
+
+            {showHouseDropdown && (houseSearching || houseSuggestions.length > 0) && (
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 max-w-full bg-white border border-[#DCE9E3] rounded-2xl shadow-lg divide-y divide-[#DCE9E3]/60 max-h-56 overflow-y-auto">
+                {houseSearching && houseSuggestions.length === 0 ? (
+                  <div className="p-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#176B65]" />
+                    <span>Searching shops &amp; buildings...</span>
+                  </div>
+                ) : (
+                  houseSuggestions.map((loc) => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSelectHouseSuggestion(loc)}
+                      className="w-full text-left p-2.5 hover:bg-[#F3F1E9]/70 transition-colors flex items-start gap-2 cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#176B65] shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-[#283B3D] truncate">
+                          {loc.poiName || (loc.displayName ? loc.displayName.split(',')[0] : loc.locality)}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-medium truncate">
+                          {[loc.areaName || loc.locality, loc.city, loc.state, loc.pincode].filter(Boolean).join(', ') || loc.displayName}
+                        </div>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
           {showPinMap && (
